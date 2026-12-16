@@ -1,98 +1,69 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Ritmo backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+REST API for Ritmo, a music streaming platform with a cassette-tape concept: NestJS 11, Prisma 6, PostgreSQL 16. The API contract is in `../docs/ARCHITECTURE.md` (sections 7-8).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Prerequisites
 
-## Description
+- Node.js 22 and pnpm 10
+- Docker (PostgreSQL and Mailpit run in containers)
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+## Setup
 
 ```bash
-$ pnpm install
+# repo root: PostgreSQL on :5433 (databases ritmo and ritmo_test), Mailpit SMTP :1025, UI :8025
+docker compose up -d
+
+# backend/
+cp .env.example .env    # development values; change secrets for any shared environment
+pnpm install
+pnpm db:reset           # creates the schema in the dev database and runs the seed
+pnpm start:dev          # http://localhost:3000
 ```
 
-## Compile and run the project
+`pnpm db:migrate` applies new migrations after a schema change; `pnpm db:seed` runs the seed alone (it does nothing if the seed admin already exists).
+
+## URLs
+
+| What | URL |
+| --- | --- |
+| API | http://localhost:3000/api |
+| Developer console (HTML) | http://localhost:3000/ |
+| Swagger UI | http://localhost:3000/api/docs |
+| Health check | http://localhost:3000/api/health |
+| Mailpit (all emails sent in development) | http://localhost:8025 |
+
+## Seed accounts
+
+All seed data is synthetic: made-up names, generated covers and sine-tone audio.
+
+| Email | Password | Role |
+| --- | --- | --- |
+| `admin@ritmo.local` | value of `SEED_ADMIN_PASSWORD` (`Admin#12345` in `.env.example`) | Admin |
+| `artist@ritmo.local` | `Artist#12345` | Artist "Pita Kaset": 2 published albums, a draft, one pending review, one rejected |
+| `artist2@ritmo.local` | `Artist#12345` | Artist "Reel Neighbours": 2 published albums, editor of the listener's mixtape |
+| `listener@ritmo.local` | `Listener#12345` | Listener: public mixtape "Late Night Mixtape", likes, saves, follows |
+
+The seed also creates about 600 plays spread over the last 30 days (fixed random seed, so every reset gives the same data), with daily statistics computed from them.
+
+Keep `SEED_ADMIN_PASSWORD` in double quotes in `.env`: an unquoted `#` starts a comment. The seed refuses a missing or weak password.
+
+## Tests
+
+The tests are end-to-end tests against the separate `ritmo_test` database (settings in `.env.test`). They never touch the dev database.
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm test:e2e              # all specs; resets ritmo_test first
+pnpm test:e2e test/auth    # one spec by file name pattern
+pnpm test:cov              # with coverage; report in coverage-e2e/ (threshold 70% of lines)
+pnpm lint
+pnpm build
 ```
 
-## Run tests
+## Layout
 
-```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- `src/<feature>/`: one module per feature (controller, service, mapper, DTOs).
+- `src/jobs/`: scheduled jobs (release publisher, weekly report, admin digest, cleanup).
+- `prisma/`: schema, migrations, seed.
+- `public/`: the developer console and the pages the email links open.
+- `test/`: E2E specs, helpers and generated fixtures.
+- `uploads/`: stored files (git-ignored). Only `uploads/images` is served statically; audio is streamed through signed URLs.
