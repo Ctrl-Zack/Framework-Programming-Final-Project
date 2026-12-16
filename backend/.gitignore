@@ -1,0 +1,31 @@
+# compiled output
+/dist
+/node_modules
+/build
+
+# logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS and IDE
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# tests and coverage
+/coverage
+coverage-e2e/
+tmp-test-uploads/
+
+# env and runtime data
+.env
+uploads/
+
+# temp
+.temp
+.tmp
+*.tsbuildinfo
