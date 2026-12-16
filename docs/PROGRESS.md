@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B4. Release workflow and review (US-07, US-08)** — not started.
+**B5. Streaming and play counting (US-04)** — not started.
 
 ## Phase 1: backend
 
@@ -16,7 +16,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B1 | Guards, decorators, file services | Done | 2026-12-16 | build ok, lint 0 errors, E2E 24/24, dev server checked |
 | B2 | Auth (US-01) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 59/59, real flow checked |
 | B3 | Catalogue and uploads (US-02, US-11, profile) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 103/103, real flow checked |
-| B4 | Release workflow and review (US-07, US-08) | Not started | | |
+| B4 | Release workflow and review (US-07, US-08) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 121/121, real flow checked |
 | B5 | Streaming and play counting (US-04) | Not started | | |
 | B6 | Search and browse (US-03) | Not started | | |
 | B7 | Playlists and collaboration (US-05, US-06) | Not started | | |
@@ -118,6 +118,25 @@ Deviations and choices:
 - Featured artists are sorted by name; `PATCH` with `featuredArtistIds: []` clears them.
 - Upload `originalName` is decoded from latin1 to UTF-8, HTML-stripped and cut to 255 characters; it is stored only in the database.
 - `ApiFile` decorator documents multipart bodies in Swagger.
+
+### B4. Release workflow and review (US-07, US-08) — Done (2026-12-16)
+
+Built: `ReleasesModule` with one transition function over the plan's state-machine table (submit, reopen, unpublish; admin approve, reject, takedown), status log, admin review queue with genre / submission-day / status filters; events `release.submitted`, `release.status_changed`, `release.published`; `JobsModule` with `ReleasePublisherJob` (00:00 Asia/Jakarta); `test/utils/factories.ts` with `createPublishedAlbum`.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 121/121 (`releases` 18): every case listed in the plan, plus: events and payloads for submit, approve and reject; `confirmRights: false` 400; another artist 403; track without audio named in the 422; queue ordering and every filter, invalid date 400; short reason 400; unpublish of a DRAFT 409; takedown of a REJECTED 409; unknown album 404, non-UUID 400; the publisher job does nothing before the date, publishes once on the day and never twice; status log 403 for another artist and a listener, 404 for an unknown album; factory output.
+- Real run on the dev server: submit empty album 422 with both problems; submit → queue → reject → reopen → resubmit → approve (publishedAt set) → anonymous 200 → status log with all 6 entries and actors → unpublish → anonymous 404.
+
+Not verified: the cron trigger firing at 00:00 Jakarta in a running server (the job logic is tested through `run(now)`).
+
+Choices the plan did not specify:
+- Every transition, including submit and the owner's unpublish, emits `release.status_changed`; B10 decides which ones send E4.
+- `reopen` keeps the old `rightsConfirmedAt` and `submittedAt`; the next submit requires `confirmRights: true` again and overwrites both.
+- Submit checks in this order: ownership (404 / 403), state machine (409), verified email (403), missing items (422).
+- A transition updates the album only if its status is still the one read (conditional update), so two parallel requests cannot both succeed; the loser gets 409.
+- Admin actions and the status log treat soft-deleted albums as missing (404).
+- For the real run, one dev user was promoted to ADMIN and one artist marked verified directly in the dev database (`rel_admin_<n>`, `rel_artist_<n>`), because admins come from the B12 seed and verification emails from B10.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
