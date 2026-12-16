@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B7. Playlists and collaboration (US-05, US-06)** — not started.
+**B8. Library, account deletion, reports, user admin (US-08, US-09, US-12)** — not started.
 
 ## Phase 1: backend
 
@@ -19,7 +19,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B4 | Release workflow and review (US-07, US-08) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 121/121, real flow checked |
 | B5 | Streaming and play counting (US-04) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 142/142, real flow checked |
 | B6 | Search and browse (US-03) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 159/159, real flow checked |
-| B7 | Playlists and collaboration (US-05, US-06) | Not started | | |
+| B7 | Playlists and collaboration (US-05, US-06) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 184/184, real flow checked |
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Not started | | |
 | B9 | Analytics (US-10) | Not started | | |
 | B10 | Email and jobs | Not started | | |
@@ -172,6 +172,26 @@ Choices the plan did not specify:
 - `yearTo`/`yearFrom` above the current Jakarta year is 400 (from the plan's "1900 to current year"), checked in the service.
 - Playlist search returns PUBLIC playlists only; UNLISTED ones stay out of search (the plan says `visibility: 'PUBLIC'`).
 - Trending breaks ties in plays by track id, so the order is stable.
+
+### B7. Playlists and collaboration (US-05, US-06) — Done (2026-12-16)
+
+Built: `PlaylistsModule`: access resolver (`OWNER` / accepted `EDITOR` / `VIEWER` / null; private without a role is 404), create / get / patch / delete, 640x640 WebP cover (no quota), add / remove / reorder entries (positions rewritten 0..n-1 in one transaction, ADR-017), collaborators (invite by username, change role, remove or leave), `GET /me/invites`, accept / decline, `GET /me/playlists?scope=`; event `playlist.invited`; `PlaylistDetail`, entry, collaborator and invite mappers.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 184/184 (`playlists` 25): every case listed in the plan, plus: create defaults and text cleaning; validation 400s; anonymous 401; unverified PUBLIC 403 on PATCH, UNLISTED allowed; partial PATCH keeps fields; anonymous on private 404, on public 200; delete cascades entries and collaborators; cover upload, replacement and delete remove the files on disk; editor cover 403; hidden / unknown track 404; 500-entry limit 422; reorder with extra, duplicate or foreign ids 400; removing another playlist's entry 404; invite errors (self 409, pending / accepted 409, non-owner 403, bad role 400); 20-collaborator limit 422 and declined seat freed; declined re-invite; invites list and accept / decline 404 when nothing is pending; editor reorder and remove; collaborator list filtering for owner / accepted viewer / stranger / anonymous; role change; editor removing someone else 403; `/me/playlists` scopes, ordering, pending invites excluded.
+- Real run on the dev server: unverified PUBLIC 403; create, add (40 s), duplicate 409, cover served as WebP; invitee 404 before accepting; invite → `/me/invites` → accept → editor sees `myRole: EDITOR`; editor rename 403; shared list; delete 204 removes the cover file (served URL 404 afterwards).
+
+Not verified: the invite email (E5); it is sent in B10 from the `playlist.invited` event.
+
+Decisions: ADR-042 (declined invitees may be re-invited; pending + accepted count towards 20).
+
+Choices the plan did not specify:
+- Adding, removing and reordering entries bumps the playlist's `updatedAt`, so changed playlists rise in `/me/playlists`.
+- `invitedBy` in an invite is the playlist owner (only owners can invite).
+- PATCH, cover and collaborator endpoints on a private playlist return 404 to strangers (not 403), so its existence is not revealed; on a public or unlisted playlist they get 403.
+- A pending invitee may remove their own row with `DELETE /playlists/:id/collaborators/:me` (same as declining, but the row is gone).
+- Sending `description: ""` in PATCH clears the description.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

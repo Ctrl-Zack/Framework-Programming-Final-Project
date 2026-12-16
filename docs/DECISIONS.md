@@ -45,6 +45,7 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 039 | `finale/` is the only repository | Accepted |
 | 040 | `sanitize-html` pinned to 2.17.5 | Accepted |
 | 041 | Track number edits, numbering gaps, deleted albums in `/me/albums` | Accepted |
+| 042 | Re-inviting declined collaborators and the collaborator limit | Accepted |
 
 ---
 
@@ -171,3 +172,6 @@ Context: `sanitize-html` 2.17.6+ depends on `htmlparser2` 12, which is ESM-only;
 
 ### ADR-041 Track number edits, numbering gaps, deleted albums in `/me/albums`
 Context: the US-07 edit-rules table and B3 leave three behaviours open. Decision (user, 2026-12-16): changing `trackNumber` is a structural change, allowed only while the album is `DRAFT` (409 otherwise); deleting a track leaves a gap in the numbering (new tracks still get max + 1, the artist renumbers with `PATCH` if wanted); `GET /me/albums` leaves out soft-deleted (`deletedAt` set) albums, consistent with `GET /albums/:id` returning 404 for them. Consequences: no renumbering transaction; a deleted album disappears from every artist view.
+
+### ADR-042 Re-inviting declined collaborators and the collaborator limit
+Context: US-06 and B7 say inviting "an existing collaborator" is 409 and a playlist has at most 20 collaborators, but not how a DECLINED invite counts. Decision (user, 2026-12-16): a DECLINED invitee may be invited again; the row is reset to `PENDING` with the new role and invite time, and `playlist.invited` is emitted again. Only `PENDING` and `ACCEPTED` rows are "existing" (409) and only they count towards the limit of 20 (422). Consequences: a decline never blocks a seat or a later invite; pending invites still count, so an owner cannot send unlimited invites.
