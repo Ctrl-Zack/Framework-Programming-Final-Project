@@ -7,5 +7,6 @@ import { PlaylistsService } from './playlists.service';
   imports: [FilesModule],
   controllers: [PlaylistsController],
   providers: [PlaylistsService],
+  exports: [PlaylistsService], // reports check playlist visibility
 })
 export class PlaylistsModule {}
