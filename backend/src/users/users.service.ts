@@ -1,4 +1,10 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
+import { randomUUID } from 'crypto';
+import { verifyPassword } from '../auth/crypto';
 import { Prisma } from '@prisma/client';
 import type { AuthUser } from '../common/guards/jwt-auth.guard';
 import { MediaService } from '../files/media.service';
@@ -112,5 +118,37 @@ export class UsersService {
       });
     });
     return this.getMe(user.id);
+  }
+
+  /**
+   * Deletes the account (US-12). Plays stay as anonymous plays so artists' statistics remain
+   * correct; the artist's own albums (and their tracks) are deleted; every owned file goes too.
+   */
+  async deleteAccount(userId: string, password: string): Promise<void> {
+    const user = await this.prisma.user.findUniqueOrThrow({
+      where: { id: userId },
+      include: { artist: true },
+    });
+    if (!(await verifyPassword(user.passwordHash, password)))
+      throw new ForbiddenException('Wrong password');
+
+    const files = await this.prisma.$transaction(async (tx) => {
+      const assets = await tx.fileAsset.findMany({
+        where: { ownerId: userId },
+        select: { id: true, storedPath: true },
+      });
+      // One random key for all of this user's plays: still one listener in the statistics, but no longer linked to them.
+      await tx.play.updateMany({
+        where: { userId },
+        data: { userId: null, listenerKey: `deleted:${randomUUID()}` },
+      });
+      if (user.artist)
+        await tx.album.deleteMany({ where: { artistId: user.artist.id } }); // cascades tracks
+      await tx.fileAsset.deleteMany({ where: { ownerId: userId } });
+      await tx.user.delete({ where: { id: userId } }); // cascades tokens, playlists, library rows, profile
+      return assets;
+    });
+    // Files go only after the commit, so a failed transaction never loses a file.
+    for (const f of files) await this.storage.remove(f.storedPath);
   }
 }
