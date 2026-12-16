@@ -16,14 +16,28 @@ Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + 
 
 ## Project rules
 
-- Start each session by finding the current step: read the relevant step in `BACKEND_PLAN.md` or `FRONTEND_PLAN.md` and check which earlier steps are done. When a decision is made, add an ADR to `DECISIONS.md` and remove the resolved row from `OPEN_QUESTIONS.md`.
+- Start each session by reading `PROGRESS.md` and the current step in `BACKEND_PLAN.md` or `FRONTEND_PLAN.md`. Update `PROGRESS.md` whenever a step's status changes (status, date, gate result, what was and was not verified, deviations from the plan). When a decision is made, add an ADR to `DECISIONS.md` and remove the resolved row from `OPEN_QUESTIONS.md`.
 - Do not build anything listed as a non-goal (`PRODUCT_SPEC.md` section 2), a known limitation (`OPEN_QUESTIONS.md` section C), or beyond a cut line (`BACKEND_PLAN.md` section 7) unless the user asks.
 - Seed data, fixtures and demo content are synthetic: no real personal data, generated sine-tone audio or licence-safe music only, no commercial recordings, no real brand names (`SECURITY_COMPLIANCE.md` sections 4-5). `.env` stays git-ignored; only development values in `.env.example` and `.env.test`.
 - The API contract (`ARCHITECTURE.md` sections 7-8) is frozen after phase 1. Changing it needs an ADR and a backend step with tests.
 - Before submission, walk the checklist in `SECURITY_COMPLIANCE.md` section 7 and the delivery checklist in `IMPLEMENTATION_PLAN.md` section 4.
 - Docs and code comments are in English.
 
+## Repository layout
+
+```
+finale/                  git repo root (remote: origin)
+  CLAUDE.md
+  docker-compose.yml     PostgreSQL :5433, Mailpit :1025 / UI :8025
+  docker/                postgres-init.sql (creates ritmo_test)
+  backend/               NestJS API
+  frontend/              React app (phase 2)
+  docs/                  every planning document below
+```
+
 ## Documents (read before working)
+
+All documents are in `docs/`; references to them elsewhere in this file and in the docs omit the folder.
 
 | File | Use |
 | --- | --- |
@@ -35,6 +49,7 @@ Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + 
 | `DECISIONS.md` | Why things are the way they are; add an ADR for new significant choices |
 | `SECURITY_COMPLIANCE.md` | Security rules and the pre-submission checklist |
 | `OPEN_QUESTIONS.md` | Unresolved items and their defaults |
+| `PROGRESS.md` | Status of every step; read first, update when a step's status changes |
 
 If code and documents disagree, stop and ask which is right, then update the document in the same change.
 

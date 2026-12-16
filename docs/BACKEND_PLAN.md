@@ -29,7 +29,7 @@ The plan removes guesswork. Versions are pinned, the database schema and the err
 ### 1.1 Scaffold commands (B0 runs these)
 
 ```bash
-mkdir ritmo && cd ritmo && git init
+# from the repo root (finale/, already a git repo, ADR-039)
 pnpm dlx @nestjs/cli@11 new backend --package-manager pnpm --skip-git --strict
 cd backend
 ```
@@ -59,7 +59,7 @@ Rules:
 
 ### 1.2 Files to write verbatim in B0
 
-**`ritmo/docker-compose.yml`**
+**`docker-compose.yml`** (repo root)
 
 ```yaml
 services:
@@ -87,7 +87,7 @@ volumes:
   pgdata:
 ```
 
-**`ritmo/docker/postgres-init.sql`**
+**`docker/postgres-init.sql`**
 
 ```sql
 CREATE DATABASE ritmo_test;

@@ -356,10 +356,12 @@ Jobs are not scheduled in tests; tests call each job's `run()` directly.
 ## 11. Repository layout
 
 ```
-ritmo/
+finale/                        git repo root (ADR-039)
+  CLAUDE.md
+  README.md
   docker-compose.yml           PostgreSQL 16 (:5433) + Mailpit (:1025/:8025)
   docker/postgres-init.sql     creates ritmo_test
   backend/                     NestJS API, prisma/, test/, public/ (dev console), uploads/ (ignored)
   frontend/                    React app (phase 2)
-  *.md                         these documents
+  docs/*.md                    these documents
 ```
