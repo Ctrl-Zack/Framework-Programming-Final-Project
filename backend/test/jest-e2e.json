@@ -1,0 +1,13 @@
+{
+  "rootDir": "..",
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "testEnvironment": "node",
+  "testRegex": "test/.*\\.e2e-spec\\.ts$",
+  "transform": { "^.+\\.(t|j)s$": "ts-jest" },
+  "setupFiles": ["<rootDir>/test/setup-env.ts"],
+  "testTimeout": 30000,
+  "collectCoverageFrom": ["src/**/*.ts", "!src/main.ts", "!src/**/*.module.ts", "!src/**/dto/**", "!src/**/*.d.ts"],
+  "coverageDirectory": "coverage-e2e",
+  "coverageReporters": ["text-summary", "text", "html"],
+  "coverageThreshold": { "global": { "lines": 70, "statements": 70 } }
+}
