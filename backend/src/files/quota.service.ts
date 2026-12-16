@@ -17,6 +17,23 @@ export class QuotaService {
     private readonly events: EventEmitter2,
   ) {}
 
+  /** Cheap check before writing to disk; `reserve` stays the authoritative check inside the transaction. */
+  async assertFits(artistId: string, bytes: number): Promise<void> {
+    const artist = await this.prisma.artistProfile.findUnique({
+      where: { id: artistId },
+      select: { storageUsedBytes: true, storageQuotaBytes: true },
+    });
+    if (!artist) throw new NotFoundException('Artist not found');
+    const remaining = Math.max(
+      0,
+      artist.storageQuotaBytes - artist.storageUsedBytes,
+    );
+    if (bytes > remaining)
+      throw new PayloadTooLargeException(
+        `Storage quota exceeded: ${remaining} bytes remaining`,
+      );
+  }
+
   /**
    * Adds `bytes` to the artist's usage inside the caller's transaction.
    * The increment only happens if the result still fits, so two parallel uploads cannot both pass.
