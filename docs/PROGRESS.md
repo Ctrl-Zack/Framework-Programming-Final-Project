@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B9. Analytics (US-10)** — not started.
+**B10. Email and scheduled jobs** — not started.
 
 ## Phase 1: backend
 
@@ -21,7 +21,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B6 | Search and browse (US-03) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 159/159, real flow checked |
 | B7 | Playlists and collaboration (US-05, US-06) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 184/184, real flow checked |
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 205/205, real flow checked |
-| B9 | Analytics (US-10) | Not started | | |
+| B9 | Analytics (US-10) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 219/219, real flow checked |
 | B10 | Email and jobs | Not started | | |
 | B11 | HTML developer console | Not started | | |
 | B12 | Seed, end-to-end flows, coverage, hardening | Not started | | |
@@ -213,6 +213,23 @@ Choices the plan did not specify:
 - Top 5 ties are broken by title (tracks) and artist name (artists); "last 30 days" is a rolling 30 x 24 hours.
 - An artist's tracks deleted with the account disappear from other users' playlists (entries cascade); the remaining positions keep their order with gaps until the next reorder.
 - A resolution note is optional, 1-500 characters when sent.
+
+### B9. Analytics (US-10) — Done (2026-12-16)
+
+Built: `AnalyticsModule` (`@Roles('ARTIST', 'ADMIN')`): artist resolution (own profile; admin needs `artistId`), `summary` (day / week / month KPIs against the previous window, totals, storage), `plays` and `followers` series (zero-filled Jakarta days, default 30, max 366), `top-tracks`, `status-breakdown` (zero-filled), `alerts` (STORAGE, PLAY_DROP, REJECTED). Exports `AnalyticsService` for the weekly report in B10.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 219/219 (`analytics` 14): every case listed in the plan, plus: window edges (00:00 Jakarta on the first day counts, data just before the windows does not); unique listeners counted once per window; drafts not counted as published; storage block; day and month periods and 33.3 rounding; `period=year` 400; custom range values; exactly 366 days ok; invalid date 400; followers bucketed at 23:00 / 01:00 Jakarta; top tracks include hidden tracks and respect `limit` (51 400); soft-deleted albums skipped in the breakdown; no alerts for a healthy artist; storage critical at 100%; play drop threshold (9 plays ignored, exactly half not a drop); rejected alerts skip rejections older than 30 days and reopened albums; anonymous 401; artist with own id 200; admin unknown artist 404, non-UUID 400.
+- Real run on the dev server (Stream Band artist from B5): week summary (3 plays, 3 unique listeners: a user, a guest and the anonymised deleted account), 30-day series, followers series, top tracks, status breakdown, no alerts; admin without `artistId` 400 and with it 200; a 3-year range 400.
+
+Not verified: nothing beyond the gate items.
+
+Choices the plan did not specify:
+- Alert messages: `Storage is <pct>% full`, `"<title>" fell from <a> to <b> plays week over week`, `"<title>" was rejected; see the status log for the reason`.
+- Ranges: only `from` given -> `to` is today; only `to` given -> `from` is 29 days earlier. The same defaults apply to `top-tracks` and `followers`.
+- The play-drop windows are the last 7 Jakarta days (today included) and the 7 days before; "fell below half" is strictly less than half.
+- `totals.allTimePlays` sums `playCount` over all of the artist's tracks, hidden ones included.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
