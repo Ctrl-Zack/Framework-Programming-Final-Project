@@ -12,7 +12,9 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
 import { FilesModule } from './files/files.module';
 import { HealthModule } from './health/health.module';
+import { JobsModule } from './jobs/jobs.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { ReleasesModule } from './releases/releases.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -37,6 +39,8 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     CatalogModule,
+    ReleasesModule,
+    JobsModule,
     HealthModule,
   ],
   // Order matters: rate limit first, then authenticate, then check the role.
