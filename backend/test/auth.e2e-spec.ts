@@ -92,6 +92,20 @@ describe('Auth (US-01)', () => {
       expect(((res.body as Body).user as Body).displayName).toBe('Alice');
     });
 
+    it('keeps &, <, >, quotes as plain text (no HTML entities stored) (ADR-045)', async () => {
+      const res = await register({
+        ...valid,
+        displayName: `Tom & "Jerry" <i>x</i> 1 < 2 > 0 it's`,
+      }).expect(201);
+      expect(((res.body as Body).user as Body).displayName).toBe(
+        `Tom & "Jerry" x 1 < 2 > 0 it's`,
+      );
+      const stored = await ctx.prisma.user.findFirstOrThrow({
+        where: { username: valid.username.toLowerCase() },
+      });
+      expect(stored.displayName).toBe(`Tom & "Jerry" x 1 < 2 > 0 it's`);
+    });
+
     it('400 for a weak password with a messages array', async () => {
       const res = await register({ ...valid, password: 'weakpass' }).expect(
         400,
