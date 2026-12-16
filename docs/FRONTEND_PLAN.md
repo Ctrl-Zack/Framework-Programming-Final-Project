@@ -1,0 +1,255 @@
+# Ritmo: Frontend Plan (iterative, after the backend)
+
+The frontend is a React single-page app that turns the API into a cassette-tape world: albums are tapes with coloured shells and J-card labels, playlists are mixtapes, the player is a 3D tape deck whose reels spin with the music. It starts only after the backend gate B12 is green and the API contract (`ARCHITECTURE.md` sections 7-8) is frozen.
+
+Work in iterations F0-F8. Each iteration ends with something usable and a short review: run it, record a 30-second screen capture, decide what to change. Unlike the backend, iterating on look and feel here is expected.
+
+## 1. Principles
+
+1. **Function first, 3D second.** F1 delivers every screen in plain 2D. 3D is layered on from F2. If 3D runs late, the app is still complete.
+2. **3D is decoration with a DOM twin.** Every action exists as a normal button, link or form. Screen readers and keyboard users never need the canvas.
+3. **One canvas.** A single persistent `<Canvas>` renders all 3D regions through drei `<View>`, so there are no repeated WebGL contexts.
+4. **Render on demand.** `frameloop="demand"`; animation runs only while audio plays, the user drags a model, or a transition plays.
+5. **Lite mode.** No WebGL, `prefers-reduced-motion: reduce`, or the user toggle in settings -> 2D cassette illustrations with the same features.
+6. **No backend changes.** If the UI truly needs something new, record an ADR in `DECISIONS.md` first and add it as a small backend step with tests.
+7. **Generic designs.** No real brands, logos or recognisable product designs of tape or player manufacturers.
+
+## 2. Stack
+
+| Concern | Choice | Notes |
+| --- | --- | --- |
+| Build | Vite + React 19 + TypeScript (strict) | `pnpm create vite frontend --template react-ts` |
+| Routing | React Router 7 (`createBrowserRouter`, data routers not required) | |
+| Server state | TanStack Query 5 | One query key factory per resource |
+| Client state | Zustand 5 | `auth`, `player`, `ui` stores |
+| Forms | React Hook Form + Zod + `@hookform/resolvers` | Zod schemas mirror backend DTO rules |
+| Styling | Tailwind CSS 4 (`@tailwindcss/vite`) | Design tokens as CSS variables |
+| 2D motion | `motion` (`motion/react`) | Page and card transitions |
+| 3D | `three`, `@react-three/fiber` 9, `@react-three/drei` 10 | `View`, `useGLTF`, `Environment`, `ContactShadows`, `Html` |
+| Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable` | Mixtape track order |
+| Charts | Recharts | Analytics (2D, retro themed) |
+| Icons | `lucide-react` | |
+| Fonts | Self-hosted OFL fonts: a display face, a body face, and a handwriting face for tape labels (see `OPEN_QUESTIONS.md`) | `@font-face` from `/fonts` |
+| Tests | Vitest + Testing Library; Playwright for smoke tests | |
+| Asset tools | Blender (authoring), `gltf-transform` CLI (optimise), `gltfjsx` (typed components) | |
+
+Check version compatibility at setup: `@react-three/fiber` 9 and `@react-three/drei` 10 require React 19.
+
+## 3. Visual direction
+
+- **Mood:** late-80s / early-90s bedroom tape culture: warm, tactile, slightly worn. Dark "shelf" background, warm spot lighting, soft contact shadows, film grain overlay in CSS (cheap) rather than post-processing.
+- **Palette tokens:** `--ink` near-black, `--paper` warm off-white for labels, accent from each tape's `cassetteColor`, status colours for release states.
+- **Typography:** condensed display face for headings, readable sans for UI, handwriting face only on tape labels and mixtape titles.
+- **Cassette styles** (`cassetteStyle`):
+
+| Style | Material look |
+| --- | --- |
+| `CLASSIC` | Matte plastic in `cassetteColor`, paper label |
+| `CHROME` | Glossy, higher metalness, light streak in the environment map |
+| `METAL` | Dark smoked shell, metallic label strip |
+| `CLEAR` | Semi-transparent shell (opacity, not physical transmission) showing reels and tape |
+
+## 4. 3D assets
+
+### 4.1 Models and naming contract
+
+Code relies on these node names. Any model swap must keep them.
+
+| File | Nodes (exact names) | Purpose |
+| --- | --- | --- |
+| `cassette.glb` | `Shell`, `Window`, `Label` (UV 0-1 over the printable area), `ReelL`, `ReelR` (rotate around local Y), `TapeL`, `TapeR` (tape packs, scaled on X/Z), `Screws` | Album and mixtape tape |
+| `deck.glb` | `Body`, `Lid` (hinge pivot at the lid's bottom edge), `CassetteSlot` (empty transform where the tape snaps in), `BtnPlay`, `BtnStop`, `BtnRew`, `BtnFF`, `BtnEject` (each pivot set for a press offset), `VuLeft`, `VuRight` (needles) | Player |
+| `shelf.glb` | `Shelf`, `SlotAnchor_00` ... `SlotAnchor_11` (empty transforms) | Library and home hero |
+| `case.glb` (optional) | `CaseBack`, `CaseLid`, `JCard` | Album page "open the case" moment |
+
+Scale: 1 unit = 1 cm; cassette about 10 x 6.4 x 1.2 units. Y up, facing +Z.
+
+### 4.2 Budgets
+
+| Item | Budget |
+| --- | --- |
+| `cassette.glb` | under 300 KB, under 8k triangles |
+| `deck.glb` | under 800 KB, under 25k triangles |
+| `shelf.glb` | under 300 KB |
+| Total GLB download | under 1.5 MB (Draco compressed) |
+| Textures | max 1024 px, WebP inside GLB; labels drawn at runtime |
+| Visible 3D cassettes at once | 12 (more fall back to 2D cards) |
+| Draw calls on the heaviest screen | under 150 |
+| Frame rate | 60 fps on an integrated-GPU laptop at DPR up to 1.75 |
+| JS | Initial route chunk under 250 KB gzip; three.js and 3D code in a lazy chunk |
+
+### 4.3 Pipeline
+
+1. Author in Blender (or start from a CC0 model; record source and licence in `frontend/public/models/CREDITS.md`). Apply transforms, name nodes per 4.1, one material per distinct surface.
+2. Export glTF binary (`.glb`), Y up, with only the needed attributes.
+3. Optimise: `pnpm dlx @gltf-transform/cli optimize in.glb public/models/cassette.glb --compress draco --texture-compress webp --texture-size 1024`.
+4. Generate typed components: `pnpm dlx gltfjsx public/models/cassette.glb --types --output src/three/models/CassetteModel.tsx`, then keep only the structure the code needs.
+5. Self-host the Draco decoder: copy `node_modules/three/examples/jsm/libs/draco/gltf/` to `public/draco/` and load with `useGLTF('/models/cassette.glb', '/draco/')`. Never load decoders from a CDN.
+6. `useGLTF.preload(...)` for models of the current route.
+
+### 4.4 Runtime label textures
+
+- `useLabelTexture({ coverUrl, title, artistName, color, style })` draws into an offscreen 1024x640 canvas: paper background, cover image on the left, title and artist in the handwriting font, a coloured stripe. Returns a cached `CanvasTexture` (LRU cache of 48 keyed by album id + updatedAt).
+- Set `texture.colorSpace = THREE.SRGBColorSpace` and `texture.flipY = false` (glTF UV convention). Wait for `document.fonts.load(...)` before drawing.
+- Cover images must come from the same origin (they do, through the Vite proxy) and load with `img.crossOrigin = 'anonymous'`, otherwise the canvas becomes tainted and WebGL cannot use it.
+
+## 5. Application architecture
+
+### 5.1 Folders
+
+```
+frontend/
+  public/            models/, draco/, fonts/, textures/ (env map), favicon
+  src/
+    main.tsx, router.tsx, App.tsx
+    api/             client.ts (fetch wrapper), types.ts (copy of ARCHITECTURE section 8), endpoints/*.ts, queryKeys.ts
+    stores/          auth.ts, player.ts, ui.ts
+    features/
+      auth/          LoginPage, RegisterPage, VerifyEmailPage, ResetPasswordPage, ForgotPasswordPage
+      home/          HomePage, NewReleasesShelf, TrendingList
+      search/        SearchPage, FilterPanel, ResultTabs
+      album/         AlbumPage, TrackList, CaseOpenScene
+      artist/        ArtistPage
+      player/        PlayerBar, DeckView, Queue, usePlayReporter
+      mixtapes/      MixtapePage, MixtapeEditor, CollaboratorsDialog, InvitesPage
+      library/       LibraryPage, HistoryPage
+      studio/        StudioHome (analytics), AlbumsList, AlbumEditor, CassetteDesigner, UploadDropzone, StatusTimeline
+      admin/         ReviewQueue, ReportsPage, UsersPage, StatsPage
+      settings/      SettingsPage (profile, avatar, email prefs, Lite mode, delete account)
+    three/
+      SceneRoot.tsx  (the one Canvas, lights, environment, View.Port)
+      models/        CassetteModel.tsx, DeckModel.tsx, ShelfModel.tsx
+      Cassette3D.tsx, Deck3D.tsx, Shelf3D.tsx, useLabelTexture.ts, materials.ts, useWebGLSupport.ts
+    components/      Button, Dialog, Toast, Pagination, EmptyState, CassetteCard2D (Lite mode), ...
+    lib/             format (durations, dates), cn, zod schemas
+  tests/             Playwright specs
+```
+
+### 5.2 API client and auth
+
+- Vite dev server proxies `/api` and `/uploads` to `http://localhost:3000` with `xfwd: true`. Everything is same-origin: the refresh cookie works, images can be drawn into canvases, and audio can feed Web Audio.
+- `api/client.ts`: `request<T>(method, path, { body?, form? })` adds `Authorization: Bearer <token>` from the auth store; on 401 calls `POST /api/auth/refresh` **once** (a shared in-flight promise so parallel 401s trigger one refresh), retries, and on a second 401 clears auth and sends the user to `/login?next=...`. Errors become `ApiError { status, message: string | string[] }`.
+- On app start: call refresh; while it runs show a splash; result sets `user` or anonymous.
+- The access token lives only in the Zustand store (memory). Nothing goes into `localStorage` except UI preferences (Lite mode, volume).
+- Route guards: `<RequireAuth>`, `<RequireRole roles={['ARTIST']}>`, `<RequireRole roles={['ADMIN']}>`.
+- Set `APP_URL=http://localhost:5173` in `backend/.env` so email links open the React routes `/verify-email` and `/reset-password`.
+
+### 5.3 Player engine
+
+- `stores/player.ts` owns one `HTMLAudioElement` created outside React. State: `queue`, `index`, `status` (`idle | loading | playing | paused | error`), `currentTime`, `duration`, `volume`, `shuffle`, `repeat`, `previewOnly`.
+- `playTrack(track, queue?)`: `GET /tracks/:id/stream-url` -> `audio.src = url` -> `play()`. On `error` (for example an expired stream token after a long pause): fetch a fresh URL once, restore `currentTime`, resume.
+- Guests: when `previewOnly` and `currentTime >= 30`, pause and show "Log in to hear the full track".
+- `usePlayReporter`: accumulates real listening time from `timeupdate` deltas under 1.5 s (seeks do not count) and posts `{ listenedSec }` once per track start when it reaches `min(30, duration)`.
+- Media Session API: title, artist, artwork, and play/pause/next/previous handlers.
+- Keyboard: Space play/pause, Left/Right seek 5 s, Shift+Left/Right previous/next, M mute (ignored while typing in inputs).
+- 3D reads player state with `usePlayerStore.getState()` inside `useFrame` (no React re-render per frame). Reel speed eases toward the target; tape packs: `TapeL` scale `lerp(1, 0.35, progress)`, `TapeR` scale `lerp(0.35, 1, progress)`.
+- Optional VU meters: Web Audio `AnalyserNode` via `createMediaElementSource(audio)`, created on the first user-initiated play (autoplay policy). Disabled in Lite mode.
+
+### 5.4 3D scene architecture
+
+- `SceneRoot` mounts once in the root layout: `<Canvas frameloop="demand" dpr={[1, 1.75]} eventSource={document.getElementById('root')!} className="fixed inset-0 pointer-events-none">` with `<View.Port />`, a small HDR or `Environment preset` loaded from `/textures`, and shared lights.
+- Pages place `<View className="h-64 w-full">...</View>` where 3D should appear; each View has its own camera and controls.
+- `Cassette3D` props: `{ color, style, label: { coverUrl, title, artistName }, spinning?, progress?, hoverTilt?, onClick? }`. Pointer hover tilts the tape a few degrees; click triggers the DOM action passed in.
+- `Deck3D`: tape snaps into `CassetteSlot` with a short animation when a track starts; buttons animate on state changes; lid opens on eject.
+- Invalidate frames on state changes; switch to `frameloop="always"` only while `status === 'playing'` and a deck or spinning tape is on screen.
+- Error boundary around the canvas: any WebGL or loader error switches the session to Lite mode and shows a toast.
+
+## 6. Screens
+
+| Route | Screen | 3D element (full mode) | Lite mode |
+| --- | --- | --- | --- |
+| `/` | Home: new releases, trending, genres | Shelf hero with up to 12 new-release tapes; hover pulls a tape out | 2D card row |
+| `/search` | Search with URL-synced filters, tabs, pagination | None (speed) | Same |
+| `/album/:id` | Album: tracks, play all, save, report | Large tape that rotates on drag; "Open case" shows J-card with tracklist | Cover + track list |
+| `/artist/:slug` | Artist: follow, discography, top tracks | Small spinning tape per album (max 6) | 2D grid |
+| `/mixtape/:id` | Mixtape: entries with drag reorder, collaborators | Mixtape tape with handwritten title; label updates while editing | 2D |
+| `/library` | Tape shelf: saved albums, liked tracks, followed artists, my mixtapes, shared with me | Shelf of saved tapes (paginated by 12) | 2D grid |
+| `/history` | Play history with date filter, top 5 | None | Same |
+| Player bar (global) | Controls, progress, volume, queue drawer | Expand button opens Deck view with spinning reels | 2D deck illustration |
+| `/studio` | Analytics dashboard | None (charts) | Same |
+| `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
+| `/admin/*` | Review queue, reports, users, stats | None | Same |
+| `/settings` | Profile, avatar, email prefs, Lite mode, delete account | None | Same |
+| `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly rotating tape beside the form | Static illustration |
+
+Uploads use `XMLHttpRequest` (not `fetch`) to report progress.
+
+## 7. Iterations
+
+Each iteration: build, self-review against its acceptance list, record a short clip, then adjust. Suggested durations assume part-time work.
+
+### F0. Setup and foundations (0.5-1 day)
+- Vite + React + TS strict, Tailwind 4, ESLint + Prettier, path alias `@/` (fine in Vite and Vitest).
+- Vite proxy (5.2), design tokens, fonts, base layout (sidebar, top search, bottom player slot).
+- `api/types.ts` copied from `ARCHITECTURE.md` section 8; API client with refresh; auth store; route guards.
+- Auth pages with Zod validation mirroring backend rules; verify and reset pages.
+- **Accept:** register -> email link from Mailpit opens `/verify-email` -> verified; login survives a page reload; logout clears the cookie; 401 retry works (shorten `JWT_ACCESS_TTL_SEC` to 30 in `.env` to test).
+
+### F1. All screens in 2D (2-3 days)
+- Every route in section 6 working in Lite-style 2D, including the player bar with queue, shuffle, repeat, preview limit and play reporting.
+- Studio: album CRUD, cover and track uploads with progress, bulk upload, submit with rights checkbox, reopen, unpublish, status timeline, colour and style fields.
+- Admin pages; mixtape editor with dnd-kit; collaborators and invites; library and history; settings.
+- Analytics with Recharts: KPI cards with change arrows, plays line chart (7/30/90 toggle), followers line, top tracks bar chart, status breakdown, alerts list.
+- **Accept:** every user story US-01..US-12 can be demonstrated without 3D. Playwright smoke test passes (section 9).
+
+### F2. 3D foundation (1-2 days)
+- Assets v1: `cassette.glb` (even a simple blockout first), pipeline per 4.3, `CREDITS.md`.
+- `SceneRoot`, `View` usage, `useWebGLSupport`, Lite-mode switch, error boundary fallback.
+- `Cassette3D` with label texture, four styles, hover tilt.
+- Use it on the album page and auth pages.
+- **Accept:** album page shows the tape in the right colour and style with a readable label; no console errors; Lite mode toggle works without reload; performance budget holds (check with the r3f `Perf` panel in dev only).
+
+### F3. The deck player (1-2 days)
+- `deck.glb`; Deck view opened from the player bar; tape inserts on play; reels spin with eased speed; tape packs follow progress; buttons press on state changes; eject on stop.
+- Optional VU meters with an analyser node.
+- **Accept:** reels stop within half a second of pause; no frames rendered when paused and idle (verify with the Perf panel); seeking updates tape packs immediately.
+
+### F4. Home and library shelves (1 day)
+- `shelf.glb`; home hero with up to 12 tapes; library shelf with pagination; hover pull-out; click navigates.
+- Keyboard: tapes are reachable through the DOM twin list; focus ring visible.
+- **Accept:** 60 fps on the shelf; navigation by keyboard alone reaches every tape.
+
+### F5. Mixtape editor polish (1 day)
+- Mixtape tape preview with handwritten title that updates as you type; colour picker; drag reorder with smooth animation; collaborator avatars on entries ("added by").
+- **Accept:** reorder of 50 entries stays smooth; failed reorder (e.g. lost permission) rolls back with a toast.
+
+### F6. Studio cassette designer and dashboard polish (1 day)
+- Designer: live 3D preview while changing colour and style, saved through `PATCH /albums/:id`.
+- Dashboard: retro chart theme, alert cards, storage gauge styled as a tape counter.
+- **Accept:** designer change appears on the album page and shelf after save.
+
+### F7. Accessibility, performance, quality pass (1 day)
+- Keyboard-only run through every user story; screen reader labels on controls; colour contrast AA; `prefers-reduced-motion` respected.
+- Bundle check (`vite build` output and `rollup-plugin-visualizer` once); lazy-load three.js chunk; preload models per route.
+- Error and empty states for every list; loading skeletons; toast for every mutation result.
+- **Accept:** Lighthouse accessibility at least 90 on Home, Album and Studio; no WebGL context loss when navigating quickly between 3D pages.
+
+### F8. Demo readiness (0.5 day)
+- Seed data looks good in 3D (colours and styles varied in `prisma/seed.ts`; adjust there if needed).
+- Demo script matching `PRODUCT_SPEC.md` section 10; rehearse once.
+- **Accept:** a fresh clone runs with `docker compose up -d`, backend `pnpm db:reset && pnpm start:dev`, frontend `pnpm dev`, and the full demo succeeds.
+
+## 8. Lite mode details
+
+- Detect WebGL with a test context; listen to `prefers-reduced-motion`; user toggle stored in `localStorage` (`ritmo.lite`).
+- `CassetteCard2D`: an SVG cassette outline filled with `cassetteColor`, label area showing cover and title, two reel circles that rotate with CSS when playing (and do not rotate with reduced motion).
+- The 3D chunk is never downloaded in Lite mode.
+
+## 9. Testing
+
+- Vitest + Testing Library: API client refresh logic (mocked fetch: one refresh for parallel 401s), player store (queue, shuffle, repeat, preview cutoff), play reporter (seek does not count), Zod schemas.
+- Playwright smoke (`tests/smoke.spec.ts`, runs against local backend with seed data, Lite mode forced for speed): login as listener -> search -> play a track for 3 s -> create a mixtape and add the track -> logout. Second spec: artist login -> studio dashboard renders KPIs.
+- Manual visual checklist per iteration: colours, label legibility, styles, Lite mode parity.
+
+The brief's required test coverage applies to the backend; frontend tests are for confidence.
+
+## 10. Risks
+
+| Risk | Mitigation |
+| --- | --- |
+| 3D assets take longer than expected | F1 already complete in 2D; start F2 with a blockout model; CC0 fallback |
+| Performance on weak laptops | Budgets, `frameloop="demand"`, DPR cap, max 12 tapes, Lite mode |
+| Label textures blurry or tainted | 1024 px canvas, same-origin images, `crossOrigin` set, sRGB colour space |
+| Audio stops after a long pause | Player re-requests the stream URL on error |
+| Brand or licence issues with models or fonts | Own or CC0 models, OFL fonts, credits file, generic designs |
+| Scope creep in visuals | Iteration acceptance lists; anything else goes to a later "nice to have" list |

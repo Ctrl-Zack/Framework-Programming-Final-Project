@@ -1,0 +1,140 @@
+# Ritmo: Decision Log
+
+Short architecture decision records. Add new ones at the end. Do not rewrite an accepted decision; add a new one that supersedes it and mark the old one `Superseded by ADR-xxx`.
+
+| # | Decision | Status |
+| --- | --- | --- |
+| 001 | Custom project: music streaming with cassette concept | Accepted |
+| 002 | Backend first in 2 days, then frontend iterations | Accepted |
+| 003 | NestJS 11 + PostgreSQL 16 + Prisma 6 | Accepted (lecturer check: Q1) |
+| 004 | Pin Prisma 6, not Prisma 7 | Accepted |
+| 005 | CommonJS-only backend dependencies | Accepted |
+| 006 | Own JWT guard instead of Passport | Accepted |
+| 007 | Access token in memory, rotating refresh token in httpOnly cookie | Accepted |
+| 008 | Refresh rotation with family revocation | Accepted |
+| 009 | `@node-rs/argon2` (argon2id) for passwords | Accepted |
+| 010 | Per-account login lockout plus global throttling | Accepted |
+| 011 | Local disk storage, UUID names, memory uploads, own signature check | Accepted |
+| 012 | Audio only through the stream endpoint with Range support | Accepted |
+| 013 | Signed stream token in the URL, 2-hour lifetime | Accepted |
+| 014 | Release state machine with explicit endpoints and audit log | Accepted |
+| 015 | Play counting rules and daily rollup table | Accepted |
+| 016 | Popularity = all-time play count; trending = last 7 days | Accepted |
+| 017 | Playlist positions without a unique constraint | Accepted |
+| 018 | 404 for invisible, 403 for visible but forbidden | Accepted |
+| 019 | Response mappers define the contract; sanitising interceptor as safety net | Accepted |
+| 020 | Domain events awaited with `emitAsync`; listeners swallow mail errors | Accepted |
+| 021 | Mail via nodemailer with TypeScript templates; Mailpit locally | Accepted |
+| 022 | Jakarta calendar days; timestamps stored in UTC | Accepted |
+| 023 | E2E tests against a real test database, single worker | Accepted |
+| 024 | Test fixtures generated in code | Accepted |
+| 025 | Cassette fields in the backend from day one | Accepted |
+| 026 | HTML developer console served by the API | Accepted |
+| 027 | React 19 + React Three Fiber for the frontend | Accepted |
+| 028 | One shared canvas with drei `View`, render on demand | Accepted |
+| 029 | Lite mode: full feature parity without WebGL | Accepted |
+| 030 | Vite proxy for same-origin development | Accepted |
+| 031 | Integer sizes instead of BigInt | Accepted |
+| 032 | One global role per user | Accepted |
+| 033 | Soft delete only for taken-down albums | Accepted |
+
+---
+
+### ADR-001 Custom project: music streaming with cassette concept
+Context: the brief allows a custom project assessed for complexity; the Advanced E-commerce Dashboard sets the bar. Decision: a music streaming platform mapped feature by feature to the E-commerce Dashboard (`PRODUCT_SPEC.md` section 3), presented through a cassette-tape visual concept. Consequences: the mapping table is the evidence for complexity; the 3D concept supports the "innovation" bonus but must not risk the core requirements.
+
+### ADR-002 Backend first in 2 days, then frontend iterations
+Context: the author wants a working local backend quickly and to iterate on visuals afterwards. Decision: phase 1 builds the full API, tests and an HTML console in two days following `BACKEND_PLAN.md`; phase 2 builds the React app. Consequences: the API contract must be complete before frontend work, including fields only the 3D UI uses (ADR-025).
+
+### ADR-003 NestJS 11 + PostgreSQL 16 + Prisma 6
+Context: the brief recommends NestJS and its testing tools; the model is relational with ordered and many-to-many relations. Decision: NestJS 11 on Express 5, PostgreSQL 16 in Docker (port 5433), Prisma 6. Consequences: parameterised queries by default; migrations in `prisma/migrations`. Switching to TypeORM would change data access code but not the architecture.
+
+### ADR-004 Pin Prisma 6, not Prisma 7
+Context: Prisma 7 changed generator output, configuration loading and client setup, and most examples and AI training data reflect Prisma 6. Decision: `prisma@^6` and `@prisma/client@^6`, classic `prisma-client-js` generator, no `prisma.config.ts`. Consequences: predictable setup for vibecoding; upgrade is a later, separate task.
+
+### ADR-005 CommonJS-only backend dependencies
+Context: Jest with ts-jest cannot load ESM-only packages without extra configuration, a common failure in vibecoded NestJS projects. Decision: only CommonJS packages; `music-metadata` pinned at 7.14.0; own file signature check instead of `file-type`; `crypto.randomUUID` instead of `uuid`. Consequences: slightly older metadata library; zero ESM configuration.
+
+### ADR-006 Own JWT guard instead of Passport
+Context: Passport adds strategies and indirection the author must explain line by line, and makes optional authentication on public routes awkward. Decision: one `JwtAuthGuard` using `JwtService`, global via `APP_GUARD`, with `@Public()` routes attaching a user when a valid token is present and never failing. The guard loads the user from the database each request. Consequences: role changes and suspension apply immediately; one extra indexed query per request.
+
+### ADR-007 Access token in memory, rotating refresh token in httpOnly cookie
+Decision: 15-minute access JWT returned in the body and kept in memory; 7-day refresh token in cookie `ritmo_rt` (httpOnly, SameSite=Strict, path `/api/auth`, Secure outside local HTTP). Consequences: XSS cannot read tokens from storage; reload triggers a refresh call; cross-site requests cannot use the cookie.
+
+### ADR-008 Refresh rotation with family revocation
+Decision: store SHA-256 hashes with a `familyId`; rotate on each use; presenting a revoked token revokes the family. Consequences: stolen tokens are detected on reuse; clients must share one in-flight refresh to avoid revoking themselves.
+
+### ADR-009 `@node-rs/argon2` for passwords
+Context: the `argon2` package needs native compilation that often fails on student machines. Decision: `@node-rs/argon2` (prebuilt binaries), argon2id, 19 MiB memory, 2 iterations. Consequences: no build toolchain needed.
+
+### ADR-010 Per-account login lockout plus global throttling
+Decision: 5 failed logins within 15 minutes lock the account for 15 minutes (429), stored on the user row; `@nestjs/throttler` limits requests per IP (skipped in tests). Consequences: brute force is slowed per account and per IP; lockout behaviour is testable without timing hacks.
+
+### ADR-011 Local disk storage, UUID names, memory uploads, own signature check
+Decision: Multer memory storage with per-route limits; content checked by signature; images re-encoded by sharp to WebP; files written under `uploads/{audio,images}/<uuid>` and tracked in `FileAsset`; disk file removed if the database step fails. Consequences: meets "local server storage"; simple cleanup; memory use bounded by the 10-file, 20 MB limits.
+
+### ADR-012 Audio only through the stream endpoint with Range support
+Decision: images are static; audio is only served by `GET /tracks/:id/stream` with 206/416 handling and a byte cap for guests. Consequences: access rules apply to audio; browsers can seek. The guest cap is exact only for constant-bitrate files (Q7).
+
+### ADR-013 Signed stream token in the URL, 2-hour lifetime
+Context: `<audio>` cannot send an Authorization header, and a 5-minute token breaks seeking after a pause. Decision: `stream-url` issues a JWT bound to user and track with a separate secret, valid 2 hours; the player re-requests on error. Consequences: token appears in URLs, so the URL is never logged and the error filter strips query strings.
+
+### ADR-014 Release state machine with explicit endpoints and audit log
+Decision: one transition table; explicit endpoints for submit, reopen, unpublish, approve, reject, takedown; every change logged. No implicit transitions on edit. Consequences: mirrors the order lifecycle of the E-commerce project; illegal transitions return 409 and are easy to test.
+
+### ADR-015 Play counting rules and daily rollup table
+Decision: count at `min(30, duration)` seconds listened, ignore repeats within 30 s per listener and track, and update `Play`, `Track.playCount` and `TrackDailyStat` in one transaction. Unique listeners per window are computed from `Play`. Consequences: fast dashboard queries; denormalised counters must stay consistent (tested).
+
+### ADR-016 Popularity = all-time play count; trending = last 7 days
+Context: sorting paginated search results by a windowed aggregate needs raw SQL. Decision: search popularity sorts by `Track.playCount`; trending uses a 7-day `groupBy` on the rollup. Consequences: simple, correct pagination; "popular" is all-time.
+
+### ADR-017 Playlist positions without a unique constraint
+Context: PostgreSQL checks non-deferrable unique constraints row by row, so shifting positions can collide. Decision: index `(playlistId, position)` without uniqueness; every change rewrites positions 0..n-1 in one transaction. Consequences: no collision errors; O(n) writes per reorder, fine at 500 entries.
+
+### ADR-018 404 for invisible, 403 for visible but forbidden
+Decision: callers who may not see a private resource get 404; callers who can see it but not change it get 403. Consequences: existence is not leaked; tests assert both.
+
+### ADR-019 Response mappers define the contract
+Context: `@Exclude` does not work on plain Prisma objects. Decision: every response is built by a mapper matching `ARCHITECTURE.md` section 8; a global interceptor strips sensitive keys as a second line of defence. Consequences: stable contract for the frontend; no accidental leaks.
+
+### ADR-020 Domain events awaited with `emitAsync`
+Decision: services `await emitAsync`; listeners catch and log mail errors. Consequences: requests wait for local SMTP (fast with Mailpit) but never fail because of it; tests can assert mail calls without waiting.
+
+### ADR-021 Mail via nodemailer with TypeScript templates; Mailpit locally
+Context: template files need build asset copying; mailer modules add many peer dependencies. Decision: plain nodemailer and template functions with HTML escaping. Consequences: no asset configuration; templates are covered by tests.
+
+### ADR-022 Jakarta calendar days; timestamps in UTC
+Decision: day boundaries for release dates, rollups and analytics use UTC+7 (no DST); `releaseDate` and rollup dates are `@db.Date`; timestamps are UTC. Cron jobs use `Asia/Jakarta`.
+
+### ADR-023 E2E tests against a real test database
+Decision: `ritmo_test` database, reset before each run and truncated before each test, `--runInBand`; mail service mocked; schedule module disabled; throttler skipped. Coverage collected from E2E runs with a 70% threshold. Consequences: tests exercise constraints and transactions; slower than mocks but trustworthy.
+
+### ADR-024 Test fixtures generated in code
+Decision: WAV and PNG fixtures are generated by functions; no binary files or copyrighted audio in the repo. The seed uses the same helpers. Consequences: deterministic, licence-free test and demo data.
+
+### ADR-025 Cassette fields in the backend from day one
+Decision: `Album.cassetteColor`, `Album.cassetteStyle` and `Playlist.cassetteColor` exist in the first migration and in every response. Consequences: the 3D frontend needs no backend changes.
+
+### ADR-026 HTML developer console served by the API
+Decision: plain HTML/JS in `backend/public`, no build step, CSP-compliant (external script only). Consequences: every user story is demonstrable at the end of day 2; it is a developer tool, replaced by the React app for the final demo.
+
+### ADR-027 React 19 + React Three Fiber for the frontend
+Decision: React 19, Vite, `@react-three/fiber` 9, `@react-three/drei` 10, Tailwind 4, TanStack Query, Zustand. Consequences: declarative 3D with React components; large ecosystem; React satisfies the brief's framework requirement.
+
+### ADR-028 One shared canvas with drei `View`, render on demand
+Decision: a single `<Canvas>` with `View` regions; `frameloop="demand"`, continuous only while playing or dragging. Consequences: one WebGL context, low idle cost, no context-loss issues when navigating.
+
+### ADR-029 Lite mode with full feature parity
+Decision: every feature works with 2D illustrations when WebGL is missing, motion is reduced, or the user opts out; the 3D chunk is not loaded then. Consequences: accessibility and robustness; 3D can never block the demo.
+
+### ADR-030 Vite proxy for same-origin development
+Decision: the frontend dev server proxies `/api` and `/uploads` to the backend. Consequences: refresh cookie, canvas textures and Web Audio all work without CORS edge cases; CORS stays configured for direct access.
+
+### ADR-031 Integer sizes instead of BigInt
+Decision: storage sizes are `Int` bytes. Consequences: JSON-safe; limits up to about 2 GB per artist, far above the 500 MB quota.
+
+### ADR-032 One global role per user
+Decision: `Role` on `User`; artists inherit listener abilities; admins are seed-only and cannot be artists. Consequences: simple RBAC.
+
+### ADR-033 Soft delete only for taken-down albums
+Decision: drafts and rejected albums are hard-deleted with their files; published albums must be unpublished first; taken-down albums are soft-deleted. Consequences: analytics history remains for anything that was ever public.
