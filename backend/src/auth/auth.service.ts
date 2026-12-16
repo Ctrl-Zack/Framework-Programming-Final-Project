@@ -13,9 +13,11 @@ import { JwtService } from '@nestjs/jwt';
 import { EmailTokenType, Prisma } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import { AuthEmailEvent, EVENTS } from '../common/events';
-import { slugify } from '../common/utils/slugify';
-import { uniqueSlug } from '../common/utils/unique-slug';
 import { PrismaService } from '../prisma/prisma.service';
+import {
+  assertArtistNameFree,
+  uniqueArtistSlug,
+} from '../users/artist-profile';
 import { Me, toMe } from '../users/users.mapper';
 import { hashPassword, newRawToken, sha256, verifyPassword } from './crypto';
 import { LoginDto } from './dto/login.dto';
@@ -56,7 +58,7 @@ export class AuthService {
         ? {
             create: {
               artistName: dto.artistName,
-              slug: await this.uniqueArtistSlug(tx, dto.artistName),
+              slug: await uniqueArtistSlug(tx, dto.artistName),
             },
           }
         : undefined;
@@ -281,29 +283,7 @@ export class AuthService {
     ) {
       throw new ConflictException('username is already taken');
     }
-    if (
-      dto.artistName &&
-      (await this.prisma.artistProfile.findFirst({
-        where: { artistName: { equals: dto.artistName, mode: 'insensitive' } },
-      }))
-    ) {
-      throw new ConflictException('artistName is already taken');
-    }
-  }
-
-  private async uniqueArtistSlug(
-    tx: Prisma.TransactionClient,
-    artistName: string,
-  ): Promise<string> {
-    const base = slugify(artistName);
-    const taken = await tx.artistProfile.findMany({
-      where: { slug: { startsWith: base } },
-      select: { slug: true },
-    });
-    return uniqueSlug(
-      base,
-      taken.map((a) => a.slug),
-    );
+    if (dto.artistName) await assertArtistNameFree(this.prisma, dto.artistName);
   }
 
   private async createEmailToken(

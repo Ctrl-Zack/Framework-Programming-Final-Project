@@ -30,6 +30,25 @@ export class StorageService implements OnModuleInit {
     return storedPath;
   }
 
+  /**
+   * Upload pattern: writes the file, then runs `fn` (the database transaction).
+   * If `fn` fails, the file is removed again so no orphan stays on disk.
+   */
+  async writeThen<T>(
+    kind: StorageKind,
+    ext: string,
+    buffer: Buffer,
+    fn: (storedPath: string) => Promise<T>,
+  ): Promise<T> {
+    const storedPath = await this.write(kind, ext, buffer);
+    try {
+      return await fn(storedPath);
+    } catch (err) {
+      await this.remove(storedPath);
+      throw err;
+    }
+  }
+
   /** Deletes a stored file; a file that is already gone is not an error. */
   async remove(storedPath: string): Promise<void> {
     try {
