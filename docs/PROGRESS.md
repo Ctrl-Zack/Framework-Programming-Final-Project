@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B11. Developer console** — not started.
+**B12. Seed, flows, coverage and hardening** — not started.
 
 ## Phase 1: backend
 
@@ -23,7 +23,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 205/205, real flow checked |
 | B9 | Analytics (US-10) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 219/219, real flow checked |
 | B10 | Email and jobs | Done | 2026-12-16 | build ok, lint 0 errors, E2E 233/233, Mailpit checked |
-| B11 | HTML developer console | Not started | | |
+| B11 | HTML developer console | Done | 2026-12-16 | build ok, lint 0 errors, E2E 238/238, browser gate passed |
 | B12 | Seed, end-to-end flows, coverage, hardening | Not started | | |
 
 ## Phase 2: frontend
@@ -249,6 +249,23 @@ Choices the plan did not specify:
 - E4 is sent for PUBLISHED even when the album is scheduled (approved with a future date); E5 waits for the actual release.
 - The weekly report counts the 7 Jakarta days ending on the run day, like the `week` summary.
 - One failing recipient in a job does not stop the others.
+
+### B11. Developer console — Done (2026-12-16)
+
+Built: `backend/public/` served at `/` (static serving was already set up in B1): `index.html`, `console.css`, `console.js` (in-memory token, refresh on load and once on 401, a small form builder, tabs Auth / Studio / Admin / Browse / Player / Playlists / Library / Analytics / Raw, track tables with Play buttons, a player that counts only real playback and reports once after min(30 s, duration), playlist up / down / remove, admin approve / reject / take down and suspend buttons, an SVG bar chart), `verify-email.html` and `reset-password.html` (targets of the email links) with `email-links.js`. `test/console.e2e-spec.ts` checks serving, the CSP, and that no HTML file has inline scripts or handlers and no script writes HTML from strings or uses browser storage.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors, E2E 238/238 (`console` 5).
+- Browser gate, run as a script in a real headless Microsoft Edge (puppeteer-core in the scratchpad, not a project dependency) against the dev server, Mailpit and dev database: register an artist and a listener in the console; open the verification links from Mailpit -> "Your email is verified"; artist: create album (colour and style kept), upload cover and a 40 s track, submit with the rights checkbox -> PENDING_REVIEW; admin: review queue -> Approve -> PUBLISHED; listener: search, Play, seek forward 5 s (seek works), "Play counted" at 35.3 s (the skipped seconds were not counted), stream answered 206 ranges; artist analytics: 1 play today, 30-bar chart; reset-password page from the emailed link changes the password.
+- Browser console: no CSP violations and no script errors. The only messages are the expected 401 from the session-restoring refresh when nobody is logged in.
+
+Not verified: interactive use by a person (clicks were scripted, the prompt dialogs for reject / take down / report notes were not opened); browsers other than Edge (Chromium); Claude in Chrome was not available in this session.
+
+Deviations from the plan: a sixth file, `email-links.js`, holds the script of the two email-link pages (the CSP forbids inline scripts); an empty `data:` favicon avoids a 404 on every page load.
+
+Choices the plan did not specify:
+- Reject, take down and report-resolution notes are asked with the browser's `prompt()`; approve needs no input.
+- The player reports `listenedSec` as the whole seconds of real playback at the moment the threshold is reached.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
