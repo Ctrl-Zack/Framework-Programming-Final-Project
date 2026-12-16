@@ -5,7 +5,10 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
+import { FilesModule } from './files/files.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -27,9 +30,14 @@ import { PrismaModule } from './prisma/prisma.module';
     ...(process.env.NODE_ENV === 'test' ? [] : [ScheduleModule.forRoot()]),
     JwtModule.register({ global: true }),
     PrismaModule,
+    FilesModule,
     HealthModule,
   ],
-  // JwtAuthGuard and RolesGuard are added in B1.
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  // Order matters: rate limit first, then authenticate, then check the role.
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
 export class AppModule {}
