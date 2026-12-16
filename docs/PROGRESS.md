@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B8. Library, account deletion, reports, user admin (US-08, US-09, US-12)** — not started.
+**B9. Analytics (US-10)** — not started.
 
 ## Phase 1: backend
 
@@ -20,7 +20,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B5 | Streaming and play counting (US-04) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 142/142, real flow checked |
 | B6 | Search and browse (US-03) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 159/159, real flow checked |
 | B7 | Playlists and collaboration (US-05, US-06) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 184/184, real flow checked |
-| B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Not started | | |
+| B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 205/205, real flow checked |
 | B9 | Analytics (US-10) | Not started | | |
 | B10 | Email and jobs | Not started | | |
 | B11 | HTML developer console | Not started | | |
@@ -192,6 +192,27 @@ Choices the plan did not specify:
 - PATCH, cover and collaborator endpoints on a private playlist return 404 to strangers (not 403), so its existence is not revealed; on a public or unlisted playlist they get 403.
 - A pending invitee may remove their own row with `DELETE /playlists/:id/collaborators/:me` (same as declining, but the row is gone).
 - Sending `description: ""` in PATCH clears the description.
+
+### B8. Library, account deletion, reports, user admin (US-08, US-09, US-12) — Done (2026-12-16)
+
+Built: `LibraryModule` (idempotent likes / saves / follows, liked / saved / following lists, liked check, history with Jakarta day range and genre, top 5 tracks and artists over 30 days); `DELETE /me` in `UsersService` (password check, plays anonymised with one random `deleted:<uuid>` key, artist albums and all owned files deleted, files removed after commit, refresh cookie cleared); `AdminModule` (`POST /reports`, report list and resolve, user list with q / role / suspended, suspend / unsuspend with refresh-token revocation, platform stats zero-filled). `PlaylistsModule` now exports `PlaylistsService` for report visibility.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 205/205 (`library` 11, `admin` 10): every case listed in the plan, plus: hidden / unknown track like 404, anonymous 401, non-UUID 400; liked list ordering and pagination; hidden track leaves the liked list but the row stays; check endpoint with empty / non-UUID / 101 ids 400; taken-down album leaves the saved list and can still be unsaved; follow unknown 404; history inclusive range at 23:00 Jakarta, inverted range and bad date 400, hidden track kept; top stats ignore plays older than 30 days, other users and hidden tracks; deletion of an artist removes albums, tracks, file rows and files on disk without touching another artist; reports of drafts / private playlists 404 while the owner may report their own draft; report validation; filters; resolve by a listener 403; user list fields (no secrets); suspended login 403; non-boolean 400.
+- Real run on the dev server: like / save / follow 204 and the three lists; a play shows in history and top 5; report → admin stats (open reports 1) → dismiss; suspend → `/auth/me` 403 → unsuspend; account deletion 204, login 401, track `playCount` unchanged (3 → 3).
+
+Not verified: nothing beyond the gate items; deletion of an admin account was not tried (admins come from the seed in B12).
+
+Decisions: ADR-043 (library lists show only public items, history keeps all plays; report targets must be visible to the reporter).
+
+Choices the plan did not specify:
+- Suspending an already suspended user keeps the original `suspendedAt`; admins may suspend other admins (only self is 409).
+- `albumsByStatus` leaves out soft-deleted albums.
+- `/me/history` with `from` after `to` is 400.
+- Top 5 ties are broken by title (tracks) and artist name (artists); "last 30 days" is a rolling 30 x 24 hours.
+- An artist's tracks deleted with the account disappear from other users' playlists (entries cascade); the remaining positions keep their order with gaps until the next reorder.
+- A resolution note is optional, 1-500 characters when sent.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

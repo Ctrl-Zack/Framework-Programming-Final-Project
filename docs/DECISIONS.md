@@ -46,6 +46,7 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 040 | `sanitize-html` pinned to 2.17.5 | Accepted |
 | 041 | Track number edits, numbering gaps, deleted albums in `/me/albums` | Accepted |
 | 042 | Re-inviting declined collaborators and the collaborator limit | Accepted |
+| 043 | Non-public items in library lists; visibility of report targets | Accepted |
 
 ---
 
@@ -175,3 +176,6 @@ Context: the US-07 edit-rules table and B3 leave three behaviours open. Decision
 
 ### ADR-042 Re-inviting declined collaborators and the collaborator limit
 Context: US-06 and B7 say inviting "an existing collaborator" is 409 and a playlist has at most 20 collaborators, but not how a DECLINED invite counts. Decision (user, 2026-12-16): a DECLINED invitee may be invited again; the row is reset to `PENDING` with the new role and invite time, and `playlist.invited` is emitted again. Only `PENDING` and `ACCEPTED` rows are "existing" (409) and only they count towards the limit of 20 (422). Consequences: a decline never blocks a seat or a later invite; pending invites still count, so an owner cannot send unlimited invites.
+
+### ADR-043 Non-public items in library lists; visibility of report targets
+Context: US-09 and B8 do not say what happens to likes, saves and plays of content that is later hidden, taken down or unpublished, and B8 only says a report target "must exist". Decision (user, 2026-12-16): liked tracks, saved albums and "my top 5" show only items that are publicly visible now; the rows are kept, so an item reappears if it is published again, and `DELETE` always works. Play history keeps every play (it is a record of what was listened to). `POST /reports` answers 404 unless the reporter can see the target (public, or owner/admin for albums and tracks, or a playlist role / PUBLIC / UNLISTED for playlists), matching the rule that hidden resources are 404. Consequences: the library never offers unplayable items; nobody can probe private playlists or drafts by id through reports.
