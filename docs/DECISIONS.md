@@ -44,6 +44,7 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 038 | `PROGRESS.md` tracks step status | Accepted |
 | 039 | `finale/` is the only repository | Accepted |
 | 040 | `sanitize-html` pinned to 2.17.5 | Accepted |
+| 041 | Track number edits, numbering gaps, deleted albums in `/me/albums` | Accepted |
 
 ---
 
@@ -167,3 +168,6 @@ Context: the user made `finale/` the git repository (remote `origin` on GitHub) 
 
 ### ADR-040 `sanitize-html` pinned to 2.17.5
 Context: `sanitize-html` 2.17.6+ depends on `htmlparser2` 12, which is ESM-only; Node 22 loads it, but Jest fails with `Cannot use import statement outside a module` (the pitfall in `BACKEND_PLAN.md` section 6). 2.17.5 uses `htmlparser2` 10, which ships a CommonJS build. Decision: exact pin `sanitize-html@2.17.5`, like `music-metadata@7.14.0` (ADR-005). `@types/sanitize-html` still pulls `htmlparser2` 12, but only for types, never at runtime. Consequences: upgrading needs a CommonJS-compatible release or Jest ESM configuration.
+
+### ADR-041 Track number edits, numbering gaps, deleted albums in `/me/albums`
+Context: the US-07 edit-rules table and B3 leave three behaviours open. Decision (user, 2026-12-16): changing `trackNumber` is a structural change, allowed only while the album is `DRAFT` (409 otherwise); deleting a track leaves a gap in the numbering (new tracks still get max + 1, the artist renumbers with `PATCH` if wanted); `GET /me/albums` leaves out soft-deleted (`deletedAt` set) albums, consistent with `GET /albums/:id` returning 404 for them. Consequences: no renumbering transaction; a deleted album disappears from every artist view.

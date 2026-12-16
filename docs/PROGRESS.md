@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B3. Catalogue and uploads (US-02, US-11, profile)** — not started.
+**B4. Release workflow and review (US-07, US-08)** — not started.
 
 ## Phase 1: backend
 
@@ -15,7 +15,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B0 | Scaffold, Docker, env, Prisma schema, shared code, health | Done | 2026-12-16 | build ok, lint 0 errors, `test:e2e` 5/5, dev server checked |
 | B1 | Guards, decorators, file services | Done | 2026-12-16 | build ok, lint 0 errors, E2E 24/24, dev server checked |
 | B2 | Auth (US-01) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 59/59, real flow checked |
-| B3 | Catalogue and uploads (US-02, US-11, profile) | Not started | | |
+| B3 | Catalogue and uploads (US-02, US-11, profile) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 103/103, real flow checked |
 | B4 | Release workflow and review (US-07, US-08) | Not started | | |
 | B5 | Streaming and play counting (US-04) | Not started | | |
 | B6 | Search and browse (US-03) | Not started | | |
@@ -98,6 +98,29 @@ Deviations and choices the plan did not specify:
 - Concurrent use of one refresh token or email token: only one request wins (conditional update); the other gets reuse-detected 401 / 400.
 - Raw tokens are 32 random bytes (base64url) for refresh, verify and reset.
 
+### B3. Catalogue and uploads (US-02, US-11, profile) — Done (2026-12-16)
+
+Built: `CatalogModule` (`/albums` CRUD with the US-07 edit rules, cover upload, single and bulk track upload, `/tracks/:id` read / edit / replace audio / hide / delete, `/me/albums`, `/genres`, `/artists/:slug`); `UsersModule` (`PATCH /me`, `POST /me/avatar`, `POST /me/artist-profile`); mappers with Prisma include constants; visibility helpers; catalogue codes; the upload pattern (`StorageService.writeThen`) and a read-only quota pre-check (`QuotaService.assertFits`); Swagger multipart docs for every upload route.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 103/103 (`catalog` 29, `uploads` 15): every case listed in the plan, plus: colour defaults for all three types and uppercase storage; invalid calendar date 400; admin 403 on artist routes; published album public view without owner fields and without hidden tracks; full edit-rules matrix for PENDING_REVIEW / PUBLISHED / REJECTED / TAKEN_DOWN; REJECTED hard delete, PUBLISHED delete 409, TAKEN_DOWN soft delete; `/me/albums` filter and order; featured artists (replace, own artist 400, unknown 400, more than 5 400, clear); track number 409 and DRAFT only; hidden track 404 for others; artist page (published only, top tracks by plays, `following` null / true / false); `PATCH /me` merge and validation; artist upgrade 409 / 403; cover replacement deletes the old file; bulk partial failure keeps earlier tracks; delete keeps number gaps; avatar replace and not counted in storage.
+- Real run on the dev server: artist album `demo-tape` (DRAFT, `#E4572E`), cover served as `image/webp`, track `RTM-2026-000001` (6 s), owner view without `storedPath`, anonymous 404, `/me/albums`, storage 96,860 bytes, delete 204 → cover 404 and storage 0; audio not served statically; Swagger shows multipart bodies.
+
+Not verified: the 90% storage warning through a real upload (covered at service level in `files.e2e-spec.ts`); non-ASCII file names in uploads.
+
+Deviations and choices:
+- ADR-041 (user decisions): track number DRAFT only; gaps kept after delete; soft-deleted albums hidden from `/me/albums`.
+- Bug found and fixed: DTO fields not sent are `undefined` class fields (ES2022), so the `emailPrefs` merge filters them out. Keep this in mind for any `{ ...dto }` spread.
+- Replacing a cover or audio releases the old size before reserving the new one, so a replacement only needs the size difference in free quota.
+- Album and track ownership checks come before status checks (another artist gets 403, not 409).
+- The artist page (`/artists/:slug`) shows the public view to everyone, including the artist.
+- Featured artists are sorted by name; `PATCH` with `featuredArtistIds: []` clears them.
+- Upload `originalName` is decoded from latin1 to UTF-8, HTML-stripped and cut to 255 characters; it is stored only in the database.
+- `ApiFile` decorator documents multipart bodies in Swagger.
+
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
 - `pnpm` reports `@parcel/watcher` build script ignored; harmless (optional watcher backend).
+- The dev database has no genres until the B12 seed: creating an album in dev returns 400 `Unknown genre`. For the B3 real run the 10 fixed genres were inserted into `ritmo` by hand (the same rows the seed will create). Synthetic dev users from real runs: `demo_<n>`, `band_<n>`.
+- Do not put temporary `.ts` files in `backend/`: `nest start --watch` restarts on them.
