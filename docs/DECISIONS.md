@@ -37,6 +37,12 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 031 | Integer sizes instead of BigInt | Accepted |
 | 032 | One global role per user | Accepted |
 | 033 | Soft delete only for taken-down albums | Accepted |
+| 034 | Lecturer-dependent defaults (Q1, Q4, Q5) used until answered | Accepted (pending lecturer) |
+| 035 | Repository in `finale/ritmo/`, docs stay in `finale/docs/` | Superseded by ADR-039 |
+| 036 | `127.0.0.1` instead of `localhost` in `DATABASE_URL` | Accepted |
+| 037 | `dotenv` pinned to 16 | Accepted |
+| 038 | `PROGRESS.md` tracks step status | Accepted |
+| 039 | `finale/` is the only repository | Accepted |
 
 ---
 
@@ -138,3 +144,22 @@ Decision: `Role` on `User`; artists inherit listener abilities; admins are seed-
 
 ### ADR-033 Soft delete only for taken-down albums
 Decision: drafts and rejected albums are hard-deleted with their files; published albums must be unpublished first; taken-down albums are soft-deleted. Consequences: analytics history remains for anything that was ever public.
+
+### ADR-034 Lecturer-dependent defaults (Q1, Q4, Q5) used until answered
+Context: B0 depends on Q1 (Prisma or TypeORM), Q4 (pnpm) and Q5 (Docker), which the lecturer has not answered yet. Decision: the user approved the defaults on 2026-12-16: Prisma 6, pnpm 10, Docker for PostgreSQL and Mailpit. Consequences: the rows stay in `OPEN_QUESTIONS.md` until the lecturer answers; a different answer changes data access code (Q1) or the README (Q4, Q5), not the contract.
+
+### ADR-035 Repository in `finale/ritmo/`, docs stay in `finale/docs/`
+Superseded by ADR-039.
+Context: `BACKEND_PLAN.md` section 1.1 creates a new `ritmo/` repo. Decision: the git repo is `finale/ritmo/` (`backend/`, `docker-compose.yml`, `docker/`); the planning documents stay outside it in `finale/docs/`. Consequences: the docs are not versioned with the code; Claude Code started inside `ritmo/` does not load `finale/docs/CLAUDE.md` automatically.
+
+### ADR-036 `127.0.0.1` instead of `localhost` in `DATABASE_URL`
+Context: on the development machine Docker Desktop does not answer on `[::1]:5433`, and the Prisma engine tries IPv6 first, so `localhost` gives P1001. Decision: `.env`, `.env.example` and `.env.test` use `127.0.0.1:5433`. Consequences: none for the app; `resetDb` still guards on `ritmo_test` in the URL.
+
+### ADR-037 `dotenv` pinned to 16
+Context: `dotenv` 17+ ships its own `dotenv` binary (`dotenv run ...`), which shadows the `dotenv-cli` binary, so the `pretest:e2e` / `pretest:cov` scripts (`dotenv -e .env.test -- ...`) fail. Decision: `dotenv@^16` (no binary, same `config({ path, override })` API); `dotenv-cli` stays on the latest version. Consequences: upgrading `dotenv` later needs the scripts changed to the new CLI first.
+
+### ADR-038 `PROGRESS.md` tracks step status
+Context: the user asked for a progress record for every step done. Decision: `docs/PROGRESS.md` lists each backend and frontend step with status, date, gate result and deviations; it is updated whenever a step's status changes. Consequences: a new session reads it first to find the current step.
+
+### ADR-039 `finale/` is the only repository
+Context: the user made `finale/` the git repository (remote `origin` on GitHub) holding the docs, replacing the nested `ritmo/` repo from ADR-035. Decision: one repo rooted at `finale/` with `backend/`, `docker-compose.yml`, `docker/`, later `frontend/`, and `docs/`; `CLAUDE.md` sits at the root so Claude Code loads it. Consequences: docs and code are versioned together; the Docker Compose project name is now `finale` (containers `finale-postgres-1`, `finale-mailpit-1`, new volume `finale_pgdata`); the old `ritmo_pgdata` volume is unused.
