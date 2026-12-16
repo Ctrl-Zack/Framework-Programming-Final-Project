@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B2. Auth and account basics (US-01)** — not started.
+**B3. Catalogue and uploads (US-02, US-11, profile)** — not started.
 
 ## Phase 1: backend
 
@@ -14,7 +14,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | --- | --- | --- | --- | --- |
 | B0 | Scaffold, Docker, env, Prisma schema, shared code, health | Done | 2026-12-16 | build ok, lint 0 errors, `test:e2e` 5/5, dev server checked |
 | B1 | Guards, decorators, file services | Done | 2026-12-16 | build ok, lint 0 errors, E2E 24/24, dev server checked |
-| B2 | Auth (US-01) | Not started | | |
+| B2 | Auth (US-01) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 59/59, real flow checked |
 | B3 | Catalogue and uploads (US-02, US-11, profile) | Not started | | |
 | B4 | Release workflow and review (US-07, US-08) | Not started | | |
 | B5 | Streaming and play counting (US-04) | Not started | | |
@@ -76,6 +76,27 @@ Deviations from the plan:
 - The plan lists no new B1 tests; `test/files.e2e-spec.ts` and one health test were added because the project rules require tests for every feature.
 - `storage.threshold_crossed` payload, not specified by the plan: `{ artistId, usedBytes, quotaBytes }` (B10's E7 listener loads the artist user from `artistId`).
 - `QuotaService.reserve` throws 404 `Artist not found` for an unknown artist id (not specified; cannot happen from authenticated routes).
+
+### B2. Auth and account basics (US-01) — Done (2026-12-16)
+
+Built: `AuthModule` (`/auth/register`, `login`, `refresh`, `logout`, `me`, `verify-email`, `resend-verification`, `forgot-password`, `reset-password`); argon2id hashing; SHA-256 hashed refresh and email tokens; refresh rotation with family revocation; per-account lockout; `ritmo_rt` cookie; `users.mapper.ts` (`toMe`, `toUserRef`); `auth.verify_email` and `auth.password_reset` events; `createUser` in `test/utils/app.ts`; helpers `uniqueSlug`, `@Lowercase()`, `@CleanText()`.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 59/59 (`auth` 35): every case listed in the plan, plus: HTML stripped from display name; email login case-insensitive; same message for wrong password and unknown email; lock count restarts after 15 min; expired lock lets the user in and resets counters; deleted user's token 401; expired / suspended refresh 401; logout without cookie 204; expired verify and reset tokens 400; a reset token cannot verify an email; resend without token 401; weak new password 400; used reset token 400; duplicate artist name (any case) 409 and numbered slugs.
+- Real run on the dev server: register 201; login sets `ritmo_rt` with `Max-Age=604800; Path=/api/auth; HttpOnly; SameSite=Strict`; `/auth/me` without `passwordHash`; refresh 200; reusing the old cookie 401 `Refresh token reuse detected`, then the new cookie 401; logout 204; Swagger lists all 9 auth routes; `forgot-password` 10x 202 then 429 (throttle, which is off in tests).
+
+Not verified: emails (listeners and Mailpit arrive in B10; tests capture the events instead); access token expiry after 15 minutes (not time-travelled). The dev database `ritmo` now holds one synthetic user `demo_<n>@example.com` from the real run.
+
+Deviations and choices the plan did not specify:
+- `sanitize-html` pinned to 2.17.5 (ADR-040).
+- `createUser` (plan 2.14) reads `accessToken` through a typed cast; the verbatim code failed lint.
+- Artist name conflicts are checked case-insensitively (`Kaset Biru` = `KASET BIRU`); the slug gets `-2`, `-3` when only the slug collides.
+- Conflict messages name the field: `email is already registered`, `username is already taken`, `artistName is already taken`.
+- `resend-verification` creates a new token; earlier unused tokens stay valid until they expire.
+- Refresh for a suspended or deleted user answers 401 `Invalid refresh token` without revoking the family.
+- Concurrent use of one refresh token or email token: only one request wins (conditional update); the other gets reuse-detected 401 / 400.
+- Raw tokens are 32 random bytes (base64url) for refresh, verify and reset.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

@@ -43,6 +43,7 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 037 | `dotenv` pinned to 16 | Accepted |
 | 038 | `PROGRESS.md` tracks step status | Accepted |
 | 039 | `finale/` is the only repository | Accepted |
+| 040 | `sanitize-html` pinned to 2.17.5 | Accepted |
 
 ---
 
@@ -163,3 +164,6 @@ Context: the user asked for a progress record for every step done. Decision: `do
 
 ### ADR-039 `finale/` is the only repository
 Context: the user made `finale/` the git repository (remote `origin` on GitHub) holding the docs, replacing the nested `ritmo/` repo from ADR-035. Decision: one repo rooted at `finale/` with `backend/`, `docker-compose.yml`, `docker/`, later `frontend/`, and `docs/`; `CLAUDE.md` sits at the root so Claude Code loads it. Consequences: docs and code are versioned together; the Docker Compose project name is now `finale` (containers `finale-postgres-1`, `finale-mailpit-1`, new volume `finale_pgdata`); the old `ritmo_pgdata` volume is unused.
+
+### ADR-040 `sanitize-html` pinned to 2.17.5
+Context: `sanitize-html` 2.17.6+ depends on `htmlparser2` 12, which is ESM-only; Node 22 loads it, but Jest fails with `Cannot use import statement outside a module` (the pitfall in `BACKEND_PLAN.md` section 6). 2.17.5 uses `htmlparser2` 10, which ships a CommonJS build. Decision: exact pin `sanitize-html@2.17.5`, like `music-metadata@7.14.0` (ADR-005). `@types/sanitize-html` still pulls `htmlparser2` 12, but only for types, never at runtime. Consequences: upgrading needs a CommonJS-compatible release or Jest ESM configuration.
