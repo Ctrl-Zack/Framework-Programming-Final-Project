@@ -21,6 +21,14 @@ describe('Health and app configuration', () => {
     expect(res.body).toEqual({ status: 'ok' });
   });
 
+  it('public route ignores an invalid access token instead of failing', async () => {
+    const res = await request(ctx.app.getHttpServer())
+      .get('/api/health')
+      .set('Authorization', 'Bearer not-a-jwt')
+      .expect(200);
+    expect(res.body).toEqual({ status: 'ok' });
+  });
+
   it('unknown route returns 404 with the error shape', async () => {
     const res = await request(ctx.app.getHttpServer())
       .get('/api/does-not-exist?x=1')
