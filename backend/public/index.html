@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ritmo developer console</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/console.css">
+  <!-- No inline scripts or handlers: the CSP only allows scripts from this origin. -->
+  <script src="/console.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Ritmo <small>developer console</small></h1>
+    <span id="session">Not logged in</span>
+    <a href="/api/docs" target="_blank" rel="noopener">Swagger</a>
+    <a href="http://localhost:8025" target="_blank" rel="noopener">Mailpit</a>
+  </header>
+  <nav id="tabs"></nav>
+  <main id="sections"></main>
+  <footer id="player">
+    <span id="now-playing">Nothing playing</span>
+    <audio id="audio" controls preload="none"></audio>
+    <span id="play-status"></span>
+  </footer>
+</body>
+</html>
