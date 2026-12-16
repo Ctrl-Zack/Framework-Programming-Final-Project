@@ -67,11 +67,12 @@ export class AnalyticsService {
 
   // ---------- summary ----------
 
+  /** `today` defaults to the current Jakarta day; the weekly report job passes its own. */
   async summary(
     artist: ArtistProfile,
     period: keyof typeof PERIOD_DAYS,
+    today = jakartaDateKey(),
   ): Promise<AnalyticsSummary> {
-    const today = jakartaDateKey();
     const n = PERIOD_DAYS[period];
     const current: Window = { from: addDays(today, -(n - 1)), to: today };
     const previous: Window = {
