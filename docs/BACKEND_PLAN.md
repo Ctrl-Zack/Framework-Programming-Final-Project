@@ -46,7 +46,7 @@ Then:
 
 ```bash
 pnpm add @nestjs/config@^4 @nestjs/jwt@^11 @nestjs/swagger@^11 @nestjs/throttler@^6 @nestjs/event-emitter@^3 @nestjs/schedule@^6
-pnpm add @prisma/client@^6 @node-rs/argon2@^2 cookie-parser helmet@^8 sharp@^0.34 music-metadata@7.14.0 nodemailer sanitize-html class-validator class-transformer dotenv
+pnpm add @prisma/client@^6 @node-rs/argon2@^2 cookie-parser helmet@^8 sharp@^0.35.5 music-metadata@7.14.0 nodemailer sanitize-html class-validator class-transformer dotenv
 pnpm add -D prisma@^6 dotenv-cli @types/cookie-parser @types/nodemailer @types/sanitize-html @types/multer
 pnpm add -D jest@^29 ts-jest@^29 @types/jest@^29 supertest @types/supertest
 ```
@@ -114,7 +114,7 @@ SMTP_HOST=localhost
 SMTP_PORT=1025
 MAIL_FROM=Ritmo <no-reply@ritmo.local>
 THROTTLE_LIMIT=100
-SEED_ADMIN_PASSWORD=Admin#12345
+SEED_ADMIN_PASSWORD="Admin#12345"  # quoted: an unquoted # starts a comment in .env files
 ```
 
 `APP_URL` is the base for links in emails. It points to the dev console (`:3000`) during backend work and changes to `http://localhost:5173` when the React app exists.
@@ -138,7 +138,7 @@ SMTP_HOST=localhost
 SMTP_PORT=1025
 MAIL_FROM=Ritmo <no-reply@ritmo.local>
 THROTTLE_LIMIT=100000
-SEED_ADMIN_PASSWORD=Admin#12345
+SEED_ADMIN_PASSWORD="Admin#12345"  # quoted: an unquoted # starts a comment in .env files
 ```
 
 **`backend/.gitignore`** additions: `.env`, `uploads/`, `tmp-test-uploads/`, `coverage-e2e/`.

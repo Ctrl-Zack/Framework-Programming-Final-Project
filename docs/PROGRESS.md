@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B12. Seed, flows, coverage and hardening** — not started.
+**Backend phase complete (B0-B12).** Next: **F0** in `FRONTEND_PLAN.md`, when the user asks.
 
 ## Phase 1: backend
 
@@ -24,7 +24,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B9 | Analytics (US-10) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 219/219, real flow checked |
 | B10 | Email and jobs | Done | 2026-12-16 | build ok, lint 0 errors, E2E 233/233, Mailpit checked |
 | B11 | HTML developer console | Done | 2026-12-16 | build ok, lint 0 errors, E2E 238/238, browser gate passed |
-| B12 | Seed, end-to-end flows, coverage, hardening | Not started | | |
+| B12 | Seed, end-to-end flows, coverage, hardening | Done | 2026-12-16 | build ok, lint 0 errors, test:cov 240/240, lines 98.12%; seed demo ok |
 
 ## Phase 2: frontend
 
@@ -267,8 +267,36 @@ Choices the plan did not specify:
 - Reject, take down and report-resolution notes are asked with the browser's `prompt()`; approve needs no input.
 - The player reports `listenedSec` as the whole seconds of real playback at the moment the threshold is reached.
 
+### B12. Seed, flows, coverage and hardening — Done (2026-12-16)
+
+Built: `prisma/seed.ts` (4 verified accounts, 10 genres, 4 published albums of 5 tracks plus a DRAFT, a PENDING_REVIEW and a REJECTED album with status logs, 640x640 WebP covers with the title drawn by SVG, 45-90 s sine-tone WAVs, `FileAsset` rows, catalogue codes and the code counter, storage usage, a public 6-track mixtape with Reel Neighbours as accepted editor, follows / likes / saves with spread dates, about 600 plays over 30 days from `mulberry32(42)` with `TrackDailyStat` and `playCount` computed from the same plays); `test/flows.e2e-spec.ts` (flow 1 and flow 2 as in the plan); `backend/README.md` (replaces the Nest template); `sharp` ^0.35.5.
+
+Verified:
+- `pnpm db:reset` (user consented) migrates and seeds: "4 users, 7 albums, 25 tracks, 1 mixtape, 585 plays" (600 generated, the ones later than now today are dropped); a second `pnpm db:seed` prints "Seed skipped"; `uploads/` holds exactly the 25 audio and 8 image files of the seed.
+- `pnpm build` ok, `pnpm lint` 0 errors, `pnpm test:cov` 240/240 (`flows` 2), coverage lines 98.12%, statements 97.47%, branches 87.1%, functions 98.17%.
+- Console demo with the seed accounts in headless Edge against the dev server: listener sees 5 liked tracks, 2 saved albums, 2 follows, "Late Night Mixtape (6 tracks)", trending, plays a seeded track to "Play counted"; artist sees 305 plays and 41 unique listeners for the month and a 30-bar chart; admin's review queue shows "Waiting Room". Only console message: the expected 401 of the session-restoring refresh.
+- `SECURITY_COMPLIANCE.md` section 7 walk:
+  - Secrets: only `.env.example` and `.env.test` (development values) were ever committed; no `.env`.
+  - Routes: 82 routes; 19 `@Public()`, the rest authenticated by default, admin and artist routes `@Roles(...)`.
+  - DTOs with `forbidNonWhitelisted` (unknown fields 400, tested since B1).
+  - CORS: `http://localhost:3000,http://localhost:5173` (dev), `http://localhost:3000` (test).
+  - Refresh cookie from a real login: `HttpOnly; SameSite=Strict; Path=/api/auth; Max-Age=604800`.
+  - 401/403/404, upload rejections (wrong type, disguised, too small, 413 size and quota, 401), lockout 429 and suspension 403 are covered by the specs.
+  - 26 sampled responses (listener, artist, admin) contain no `passwordHash`, `tokenHash`, `storedPath`, `listenerKey`, lockout fields or file system paths.
+  - helmet headers on `/` (CSP, HSTS, nosniff, frame options, referrer policy); console without CSP errors (B11 and this run).
+  - `pnpm audit`: 3 high left, accepted in ADR-048 (sharp upgraded).
+  - Dev server log of the demo run: no passwords, JWTs, cookies or token query strings.
+  - Static: an image under `/uploads/images/` is 200; an audio file path under `/uploads/audio/` and `/uploads/` are 404.
+  - Model and font credits: not applicable until the frontend; demo audio is generated sine tones.
+
+Not verified: Swagger UI in a browser for CSP errors (it has no CSP by design, ADR in B1; only its JSON was loaded); refresh cookie in real browser devtools (checked on the `Set-Cookie` header instead); the delivery checklist in `IMPLEMENTATION_PLAN.md` section 4 (it is for final submission, after the frontend).
+
+Deviations from the plan: `SEED_ADMIN_PASSWORD` is quoted in the env files and the seed checks its strength (ADR-047); the seed clears old uploads on an empty database (ADR-046); `sharp` ^0.35.5 instead of ^0.34 (ADR-048). The seed's track audio is WAV, so its `FileAsset` rows are `audio/wav`.
+
+Choices the plan did not specify: seed usernames `admin`, `pitakaset`, `reelneighbours`, `listener`; album titles, colours and styles; a third of the plays come from the listener, the rest from 40 generated guest keys, earlier tracks of an album played more often.
+
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
 - `pnpm` reports `@parcel/watcher` build script ignored; harmless (optional watcher backend).
-- The dev database has no genres until the B12 seed: creating an album in dev returns 400 `Unknown genre`. For the B3 real run the 10 fixed genres were inserted into `ritmo` by hand (the same rows the seed will create). Synthetic dev users from real runs: `demo_<n>`, `band_<n>`.
+- The dev database is reset and seeded (B12): only the four seed accounts and their content; the hand-made genres and dev users from B2-B11 runs are gone.
 - Do not put temporary `.ts` files in `backend/`: `nest start --watch` restarts on them.
