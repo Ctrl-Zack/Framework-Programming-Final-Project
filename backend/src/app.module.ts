@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { JwtModule } from '@nestjs/jwt';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { AuthModule } from './auth/auth.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { validateEnv } from './config/env.validation';
@@ -31,6 +32,7 @@ import { PrismaModule } from './prisma/prisma.module';
     JwtModule.register({ global: true }),
     PrismaModule,
     FilesModule,
+    AuthModule,
     HealthModule,
   ],
   // Order matters: rate limit first, then authenticate, then check the role.
