@@ -15,6 +15,7 @@ import { HealthModule } from './health/health.module';
 import { JobsModule } from './jobs/jobs.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ReleasesModule } from './releases/releases.module';
+import { StreamModule } from './stream/stream.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { UsersModule } from './users/users.module';
     UsersModule,
     CatalogModule,
     ReleasesModule,
+    StreamModule,
     JobsModule,
     HealthModule,
   ],
