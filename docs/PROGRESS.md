@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B10. Email and scheduled jobs** — not started.
+**B11. Developer console** — not started.
 
 ## Phase 1: backend
 
@@ -22,7 +22,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B7 | Playlists and collaboration (US-05, US-06) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 184/184, real flow checked |
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 205/205, real flow checked |
 | B9 | Analytics (US-10) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 219/219, real flow checked |
-| B10 | Email and jobs | Not started | | |
+| B10 | Email and jobs | Done | 2026-12-16 | build ok, lint 0 errors, E2E 233/233, Mailpit checked |
 | B11 | HTML developer console | Not started | | |
 | B12 | Seed, end-to-end flows, coverage, hardening | Not started | | |
 
@@ -56,7 +56,7 @@ Not verified: Swagger UI rendering in a real browser (checked with `curl` only).
 Deviations from the plan:
 - `DATABASE_URL` uses `127.0.0.1` (ADR-036).
 - `dotenv` pinned to 16 (ADR-037).
-- `test/utils/app.ts` has no `MailService` override yet (added in B10) and no `createUser` (added in B2).
+- `test/utils/app.ts` got `createUser` in B2 and the `MailService` mock override in B10.
 - Health is not `@Public()` yet; B1 adds it with the decorator.
 
 Repo restructure (2026-12-16, ADR-039): `ritmo/` contents moved to the `finale/` root; `CLAUDE.md` moved to the root. Re-verified after the move: fresh `pnpm install`, `prisma migrate deploy` on the new Docker volume, build ok, lint 0 errors, dev server `/api/health` 200 and `/api/docs` 200. `pnpm test:e2e` not re-run yet (needs consent for `prisma migrate reset`).
@@ -182,7 +182,7 @@ Verified:
 - E2E 184/184 (`playlists` 25): every case listed in the plan, plus: create defaults and text cleaning; validation 400s; anonymous 401; unverified PUBLIC 403 on PATCH, UNLISTED allowed; partial PATCH keeps fields; anonymous on private 404, on public 200; delete cascades entries and collaborators; cover upload, replacement and delete remove the files on disk; editor cover 403; hidden / unknown track 404; 500-entry limit 422; reorder with extra, duplicate or foreign ids 400; removing another playlist's entry 404; invite errors (self 409, pending / accepted 409, non-owner 403, bad role 400); 20-collaborator limit 422 and declined seat freed; declined re-invite; invites list and accept / decline 404 when nothing is pending; editor reorder and remove; collaborator list filtering for owner / accepted viewer / stranger / anonymous; role change; editor removing someone else 403; `/me/playlists` scopes, ordering, pending invites excluded.
 - Real run on the dev server: unverified PUBLIC 403; create, add (40 s), duplicate 409, cover served as WebP; invitee 404 before accepting; invite → `/me/invites` → accept → editor sees `myRole: EDITOR`; editor rename 403; shared list; delete 204 removes the cover file (served URL 404 afterwards).
 
-Not verified: the invite email (E5); it is sent in B10 from the `playlist.invited` event.
+Not verified: the invite email (E6); it is sent in B10 from the `playlist.invited` event.
 
 Decisions: ADR-042 (declined invitees may be re-invited; pending + accepted count towards 20).
 
@@ -230,6 +230,25 @@ Choices the plan did not specify:
 - Ranges: only `from` given -> `to` is today; only `to` given -> `from` is 29 days earlier. The same defaults apply to `top-tracks` and `followers`.
 - The play-drop windows are the last 7 Jakarta days (today included) and the 7 days before; "fell below half" is strictly less than half.
 - `totals.allTimePlays` sums `playCount` over all of the artist's tracks, hidden ones included.
+
+### B10. Email and scheduled jobs — Done (2026-12-16)
+
+Built: `MailModule` (global; `MailService` over nodemailer to `SMTP_HOST:SMTP_PORT`, logs only subjects), `templates.ts` (E1-E9 with `esc()`, inline-styled HTML plus a text part, links on `APP_URL`), `MailListeners` (`@OnEvent` per event, each wrapped so a mail failure is only logged); jobs `WeeklyReportJob` (Mon 08:00), `AdminDigestJob` (07:00), `CleanupJob` (03:00), all Asia/Jakarta, each with `run()`; the test app now overrides `MailService` with the mock. `AnalyticsService.summary` takes an optional `today` so the weekly report can run for a chosen week. `cleanText` now decodes the entities sanitize-html adds (ADR-045).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 233/233 (`mail-jobs` 13, `auth` +1 for plain-text storage): every case listed in the plan, plus: E1 HTML escaping of the display name; unknown email on forgot-password sends nothing; the emailed reset token works; E5 skips followers with `newReleases: false` and suspended ones and includes followers with empty prefs; a future-dated release sends E5 only when the publisher job releases it; reopen sends nothing; unpublish sends E4 "taken down"; E6 names inviter, playlist and role; E7 not repeated while still above 90%; weekly report numbers, top tracks and the "no plays" case, opted-out and suspended artists skipped; admin digest skipped when empty and not sent to suspended admins; cleanup keeps valid and recently revoked tokens; `esc()` escapes all five characters.
+- Real run (dev server + Mailpit at :8025): register -> E1 in Mailpit from `no-reply@ritmo.local`, text part plain `Tom & "Jerry"`, HTML part escaped once, the emailed token verifies the account; forgot password -> E2; submit -> E3; approve -> E4 to the artist and E5 to a follower; invite -> E6; the three jobs run once through `run()` from a script (5 weekly reports, 3 admin digests, cleanup) and the emails arrive.
+
+Not verified: E7 in Mailpit (tested with the mock only; filling a 500 MB quota by hand was skipped); the cron triggers firing at their times in a running server (logic tested through `run()`); rendering in real mail clients (only Mailpit).
+
+Decisions: ADR-044 (empty digests skipped; suspended accounts get no E5/E8/E9), ADR-045 (`cleanText` stores plain text; `BACKEND_PLAN.md` section 2.9 updated).
+
+Choices the plan did not specify:
+- Email wording and links: E4 -> `/studio/albums/:id`, E5 -> `/album/:id`, E6 -> `/library`, E8 -> `/studio`, E9 -> `/admin` (routes from `FRONTEND_PLAN.md`).
+- E4 is sent for PUBLISHED even when the album is scheduled (approved with a future date); E5 waits for the actual release.
+- The weekly report counts the 7 Jakarta days ending on the run day, like the `week` summary.
+- One failing recipient in a job does not stop the others.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

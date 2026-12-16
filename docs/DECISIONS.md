@@ -47,6 +47,8 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 041 | Track number edits, numbering gaps, deleted albums in `/me/albums` | Accepted |
 | 042 | Re-inviting declined collaborators and the collaborator limit | Accepted |
 | 043 | Non-public items in library lists; visibility of report targets | Accepted |
+| 044 | Empty admin digests and suspended recipients | Accepted |
+| 045 | `cleanText` stores plain text (entities decoded) | Accepted |
 
 ---
 
@@ -179,3 +181,9 @@ Context: US-06 and B7 say inviting "an existing collaborator" is 409 and a playl
 
 ### ADR-043 Non-public items in library lists; visibility of report targets
 Context: US-09 and B8 do not say what happens to likes, saves and plays of content that is later hidden, taken down or unpublished, and B8 only says a report target "must exist". Decision (user, 2026-12-16): liked tracks, saved albums and "my top 5" show only items that are publicly visible now; the rows are kept, so an item reappears if it is published again, and `DELETE` always works. Play history keeps every play (it is a record of what was listened to). `POST /reports` answers 404 unless the reporter can see the target (public, or owner/admin for albums and tracks, or a playlist role / PUBLIC / UNLISTED for playlists), matching the rule that hidden resources are 404. Consequences: the library never offers unplayable items; nobody can probe private playlists or drafts by id through reports.
+
+### ADR-044 Empty admin digests and suspended recipients
+Context: B10 does not say whether the daily admin digest (E9) goes out when there is nothing to do, nor whether suspended accounts receive bulk emails. Decision (user, 2026-12-16): `AdminDigestJob.run()` sends nothing (returns 0) when there are no pending reviews and no open reports; the new-release notice (E5), the weekly report (E8) and the admin digest (E9) skip suspended accounts. Emails tied to the user's own action (E1, E2) and to their own content (E3, E4, E6, E7) are unaffected. Consequences: no daily noise; suspended users get no marketing-style mail.
+
+### ADR-045 `cleanText` stores plain text (entities decoded)
+Context: the verbatim `cleanText` in `BACKEND_PLAN.md` section 2.9 strips tags with sanitize-html, which also HTML-encodes the text it keeps, so "Rock & Roll" was stored as "Rock &amp; Roll". JSON clients (React) would show `&amp;`, and HTML emails would escape it twice. Found while testing E3 in B10. Decision (user, 2026-12-16): after stripping, decode `&lt; &gt; &quot; &#39;` and finally `&amp;`, so the database holds plain text; escaping happens at output (React by default, `esc()` in email templates). Section 2.9 updated. Consequences: stored text is what the user typed minus tags; rows written in development before this change may still contain `&amp;` (the seed in B12 recreates the dev data).

@@ -543,8 +543,15 @@ Unique slug: query existing slugs that start with the base (scoped per artist fo
 
 ```ts
 import sanitizeHtml from 'sanitize-html';
-export const cleanText = (v: string): string => sanitizeHtml(v, { allowedTags: [], allowedAttributes: {} }).trim();
+// sanitize-html HTML-encodes the text it keeps; decode it so plain text is stored (ADR-045). `&amp;` last.
+const ENTITIES: [RegExp, string][] = [[/&lt;/g, '<'], [/&gt;/g, '>'], [/&quot;/g, '"'], [/&#39;/g, "'"], [/&amp;/g, '&']];
+export const cleanText = (v: string): string => {
+  const stripped = sanitizeHtml(v, { allowedTags: [], allowedAttributes: {} });
+  return ENTITIES.reduce((text, [pattern, char]) => text.replace(pattern, char), stripped).trim();
+};
 ```
+
+The database holds plain text; whatever renders it escapes it (React does by default, emails use `esc()`).
 
 Apply `cleanText` in DTOs with `@Transform(({ value }) => (typeof value === 'string' ? cleanText(value) : value))` on every free-text field (display name, bio, titles, descriptions, lyrics, reasons, report details, notes).
 
