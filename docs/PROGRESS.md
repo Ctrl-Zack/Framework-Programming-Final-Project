@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B5. Streaming and play counting (US-04)** — not started.
+**B6. Search and browse (US-03)** — not started.
 
 ## Phase 1: backend
 
@@ -17,7 +17,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B2 | Auth (US-01) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 59/59, real flow checked |
 | B3 | Catalogue and uploads (US-02, US-11, profile) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 103/103, real flow checked |
 | B4 | Release workflow and review (US-07, US-08) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 121/121, real flow checked |
-| B5 | Streaming and play counting (US-04) | Not started | | |
+| B5 | Streaming and play counting (US-04) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 142/142, real flow checked |
 | B6 | Search and browse (US-03) | Not started | | |
 | B7 | Playlists and collaboration (US-05, US-06) | Not started | | |
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Not started | | |
@@ -137,6 +137,23 @@ Choices the plan did not specify:
 - A transition updates the album only if its status is still the one read (conditional update), so two parallel requests cannot both succeed; the loser gets 409.
 - Admin actions and the status log treat soft-deleted albums as missing (404).
 - For the real run, one dev user was promoted to ADMIN and one artist marked verified directly in the dev database (`rel_admin_<n>`, `rel_artist_<n>`), because admins come from the B12 seed and verification emails from B10.
+
+### B5. Streaming and play counting (US-04) — Done (2026-12-16)
+
+Built: `StreamModule`: `GET /tracks/:id/stream-url` (signed 2-hour token bound to user and track with `JWT_STREAM_SECRET`, or a token-less guest preview URL), `GET /tracks/:id/stream` (Range 206 / 200 / 416, guest cap `floor(size * 30 / duration)`, `Accept-Ranges`, `Cache-Control: private, no-store`), `POST /tracks/:id/plays` (threshold, 30 s repeat window, daily-salted guest hash, transaction for `Play`, `playCount` and `TrackDailyStat`); `parseRange` (plan 2.12).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 142/142 (`stream` 21): every case listed in the plan, plus: streamed bytes compared with the file on disk (start, middle, suffix range, full file, guest cap); headers; malformed Range 416; invalid token 401 without echoing it; token of a since-suspended user 401; tracks of 30 s or less not capped for guests; hidden and draft tracks for guest / listener / owner / admin; future-dated approved album not streamable; guest plays keyed by hash (no raw IP); short tracks count only when complete; listenedSec tolerance, negative and string 400; non-public plays (owner `counted: false`, others 404) and nothing written.
+- Real run on the dev server (40 s WAV, 640,044 bytes): guest URL `previewOnly: true`; listener token URL; `Range: bytes=0-99` → 206 `bytes 0-99/640044`, length 100; full download byte-identical to the upload; guest download 480,033 bytes; past-end range 416; plays 10 s false, 31 s true, repeat false, guest true, `playCount` 2; the server log contains no `token=`.
+
+Not verified: seeking in a real browser `<audio>` element (checked with `curl` and tests only).
+
+Choices the plan did not specify:
+- Owners and admins can stream non-public tracks with their token (owners always get the full file, never the preview cap).
+- A deleted (soft-deleted) album's tracks are 404 for everyone, owners included.
+- `stream-url` for a track without audio is 404 for everyone.
+- A missing file on disk answers 404 instead of 500.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
