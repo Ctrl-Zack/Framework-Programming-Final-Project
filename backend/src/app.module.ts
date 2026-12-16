@@ -17,6 +17,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ReleasesModule } from './releases/releases.module';
 import { AdminModule } from './admin/admin.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { MailModule } from './mail/mail.module';
 import { LibraryModule } from './library/library.module';
 import { PlaylistsModule } from './playlists/playlists.module';
 import { SearchModule } from './search/search.module';
@@ -52,6 +53,7 @@ import { UsersModule } from './users/users.module';
     LibraryModule,
     AdminModule,
     AnalyticsModule,
+    MailModule,
     JobsModule,
     HealthModule,
   ],

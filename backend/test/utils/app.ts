@@ -5,6 +5,7 @@ import request from 'supertest';
 import { hash } from '@node-rs/argon2';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
+import { MailService } from '../../src/mail/mail.service';
 import { PrismaService } from '../../src/prisma/prisma.service';
 import { GENRES } from '../../src/common/constants/genres';
 
@@ -16,10 +17,12 @@ export type Ctx = {
 
 export async function createTestApp(): Promise<Ctx> {
   const mail = { send: jest.fn().mockResolvedValue(undefined) };
-  // MailService does not exist yet; B10 adds `.overrideProvider(MailService).useValue(mail)` here.
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
-  }).compile();
+  })
+    .overrideProvider(MailService)
+    .useValue(mail)
+    .compile();
   const app = moduleRef.createNestApplication<NestExpressApplication>();
   configureApp(app);
   await app.init();
