@@ -6,14 +6,14 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B1. Common building blocks** — not started.
+**B2. Auth and account basics (US-01)** — not started.
 
 ## Phase 1: backend
 
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
 | B0 | Scaffold, Docker, env, Prisma schema, shared code, health | Done | 2026-12-16 | build ok, lint 0 errors, `test:e2e` 5/5, dev server checked |
-| B1 | Guards, decorators, file services | Not started | | |
+| B1 | Guards, decorators, file services | Done | 2026-12-16 | build ok, lint 0 errors, E2E 24/24, dev server checked |
 | B2 | Auth (US-01) | Not started | | |
 | B3 | Catalogue and uploads (US-02, US-11, profile) | Not started | | |
 | B4 | Release workflow and review (US-07, US-08) | Not started | | |
@@ -60,6 +60,22 @@ Deviations from the plan:
 - Health is not `@Public()` yet; B1 adds it with the decorator.
 
 Repo restructure (2026-12-16, ADR-039): `ritmo/` contents moved to the `finale/` root; `CLAUDE.md` moved to the root. Re-verified after the move: fresh `pnpm install`, `prisma migrate deploy` on the new Docker volume, build ok, lint 0 errors, dev server `/api/health` 200 and `/api/docs` 200. `pnpm test:e2e` not re-run yet (needs consent for `prisma migrate reset`).
+
+### B1. Common building blocks — Done (2026-12-16)
+
+Built: `@Public()`, `@Roles()`, `@CurrentUser()`; `JwtAuthGuard` (plan 2.6) and `RolesGuard`, registered as `APP_GUARD`s in the order throttler → JWT → roles; health marked `@Public()`; `detect-file-type.ts` (2.7); `FilesModule` with `StorageService`, `MediaService`, `QuotaService`; `imageUrl()`; `src/common/events.ts` with `storage.threshold_crossed`.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 24/24 (`health` 6, `files` 18): file signatures; image re-encode to square WebP, unsupported type, disguised file, too small, not square, corrupt → 400; audio probe ok, fake mp3, disguised image, too short → 400; storage write/remove with UUID names, missing file ignored; quota reserve up to the limit, 413 with remaining bytes and no change, release never below 0; 90% warning once per crossing and re-armed below 90%; public route with an invalid token → 200.
+- Dev server: `uploads/audio` and `uploads/images` created on start; `/api/health` 200 with and without a bad token; `/api/docs` 200.
+
+Not verified: `JwtAuthGuard` / `RolesGuard` rejection paths (401, 403 suspended, 403 role) — no protected route exists yet; they are covered by B2's auth tests. Tests ran with `prisma migrate deploy` + `jest` directly instead of `pnpm test:e2e` (the reset step needs user consent); same specs, same `ritmo_test` database.
+
+Deviations from the plan:
+- The plan lists no new B1 tests; `test/files.e2e-spec.ts` and one health test were added because the project rules require tests for every feature.
+- `storage.threshold_crossed` payload, not specified by the plan: `{ artistId, usedBytes, quotaBytes }` (B10's E7 listener loads the artist user from `artistId`).
+- `QuotaService.reserve` throws 404 `Artist not found` for an unknown artist id (not specified; cannot happen from authenticated routes).
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
