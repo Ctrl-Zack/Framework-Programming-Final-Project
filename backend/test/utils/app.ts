@@ -1,6 +1,8 @@
 import { Test } from '@nestjs/testing';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { rm } from 'fs/promises';
+import request from 'supertest';
+import { hash } from '@node-rs/argon2';
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/configure-app';
 import { PrismaService } from '../../src/prisma/prisma.service';
@@ -44,4 +46,51 @@ export async function closeTestApp(ctx: Ctx): Promise<void> {
   await rm(process.env.UPLOAD_DIR!, { recursive: true, force: true });
 }
 
-// createUser() is added in B2, once /api/auth/login exists.
+export const PASSWORD = 'Str0ng#Pass';
+
+export async function createUser(
+  ctx: Ctx,
+  opts: {
+    role?: 'LISTENER' | 'ARTIST' | 'ADMIN';
+    username?: string;
+    verified?: boolean;
+    artistName?: string;
+  } = {},
+) {
+  const role = opts.role ?? 'LISTENER';
+  const username = (
+    opts.username ??
+    `${role.toLowerCase()}_${Math.random().toString(36).slice(2, 8)}`
+  ).toLowerCase();
+  const user = await ctx.prisma.user.create({
+    data: {
+      email: `${username}@test.local`,
+      username,
+      displayName: username,
+      role,
+      passwordHash: await hash(PASSWORD),
+      emailVerifiedAt: opts.verified === false ? null : new Date(),
+      ...(role === 'ARTIST' && {
+        artist: {
+          create: {
+            artistName: opts.artistName ?? `Artist ${username}`,
+            slug: username.replace(/_/g, '-'),
+          },
+        },
+      }),
+    },
+    include: { artist: true },
+  });
+  const res = await request(ctx.app.getHttpServer())
+    .post('/api/auth/login')
+    .send({ email: user.email, password: PASSWORD })
+    .expect(200);
+  const cookie = res.headers['set-cookie'] as unknown as string[];
+  const { accessToken } = res.body as { accessToken: string };
+  return {
+    user,
+    token: accessToken,
+    cookie,
+    auth: { Authorization: `Bearer ${accessToken}` },
+  };
+}
