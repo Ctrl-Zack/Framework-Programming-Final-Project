@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**B6. Search and browse (US-03)** — not started.
+**B7. Playlists and collaboration (US-05, US-06)** — not started.
 
 ## Phase 1: backend
 
@@ -18,7 +18,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | B3 | Catalogue and uploads (US-02, US-11, profile) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 103/103, real flow checked |
 | B4 | Release workflow and review (US-07, US-08) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 121/121, real flow checked |
 | B5 | Streaming and play counting (US-04) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 142/142, real flow checked |
-| B6 | Search and browse (US-03) | Not started | | |
+| B6 | Search and browse (US-03) | Done | 2026-12-16 | build ok, lint 0 errors, E2E 159/159, real flow checked |
 | B7 | Playlists and collaboration (US-05, US-06) | Not started | | |
 | B8 | Library, account deletion, reports, user admin (US-08, US-09, US-12) | Not started | | |
 | B9 | Analytics (US-10) | Not started | | |
@@ -154,6 +154,24 @@ Choices the plan did not specify:
 - A deleted (soft-deleted) album's tracks are 404 for everyone, owners included.
 - `stream-url` for a track without audio is 404 for everyone.
 - A missing file on disk answers 404 instead of 500.
+
+### B6. Search and browse (US-03) — Done (2026-12-16)
+
+Built: `SearchModule`: `GET /search` (types all / tracks / albums / artists / playlists; filters q, genreId (repeatable), yearFrom/yearTo, minDuration/maxDuration, explicit, albumType; per-type sort tables with `id` as tie-breaker; `type=all` returns the top 5 of each without `meta`), `GET /browse/new-releases`, `GET /browse/trending` (7-day rollup, public tracks only); `src/playlists/playlists.mapper.ts` with `toPlaylistSummary` (needed for playlist search results; B7 reuses it).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` 0 errors.
+- E2E 159/159 (`search` 17, data seeded directly through Prisma): every case listed in the plan, plus: scheduled (future) albums excluded; year outside 1900..current 400; `explicit=true` and an invalid value 400; every sort in both orders for tracks, plus album, artist and playlist sorts; a sort that does not apply to the type 400; bad `order` and bad `type` 400; result shapes (TrackSummary, AlbumSummary without status, ArtistSummary followerCount, PlaylistSummary counts and owner); unlisted playlists excluded; trending excludes rows older than 7 days and hidden tracks, `limit` 1..50.
+- Real run on the dev server against data from earlier runs: `type=all`, case-insensitive track search, album year + genre filter, artist name sort, 400 messages for a bad sort and an inverted year range, new releases, trending from the B5 plays (unpublished album correctly absent).
+
+Not verified: search performance on a large catalogue (only small data sets).
+
+Choices the plan did not specify:
+- `type=all` ignores `sort`, `order`, `page` and `limit` (default sorts, top 5 each); the filters still apply to tracks and albums.
+- An empty or whitespace-only `q` means "no text filter" instead of 400.
+- `yearTo`/`yearFrom` above the current Jakarta year is 400 (from the plan's "1900 to current year"), checked in the service.
+- Playlist search returns PUBLIC playlists only; UNLISTED ones stay out of search (the plan says `visibility: 'PUBLIC'`).
+- Trending breaks ties in plays by track id, so the order is stable.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
