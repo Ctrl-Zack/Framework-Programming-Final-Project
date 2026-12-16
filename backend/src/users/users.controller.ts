@@ -1,19 +1,27 @@
 import {
   Body,
   Controller,
+  Delete,
+  HttpCode,
   Patch,
   Post,
   UploadedFile,
+  Res,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import type { Response } from 'express';
 import { ApiFile } from '../common/decorators/api-file.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { LIMITS } from '../common/files/detect-file-type';
 import type { AuthUser } from '../common/guards/jwt-auth.guard';
 import { requireFile, UploadedFileLike } from '../catalog/upload-utils';
-import { CreateArtistProfileDto, UpdateMeDto } from './dto/me.dto';
+import {
+  CreateArtistProfileDto,
+  DeleteAccountDto,
+  UpdateMeDto,
+} from './dto/me.dto';
 import { Me } from './users.mapper';
 import { UsersService } from './users.service';
 
@@ -24,6 +32,18 @@ export class UsersController {
   @Patch()
   update(@CurrentUser() user: AuthUser, @Body() dto: UpdateMeDto): Promise<Me> {
     return this.users.update(user.id, dto);
+  }
+
+  /** Also clears the refresh cookie; the account and its sessions are gone. */
+  @Delete()
+  @HttpCode(204)
+  async deleteAccount(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: DeleteAccountDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.users.deleteAccount(user.id, dto.password);
+    res.clearCookie('ritmo_rt', { path: '/api/auth' });
   }
 
   @Post('avatar')

@@ -46,3 +46,10 @@ export class CreateArtistProfileDto {
   @Length(2, 60)
   artistName: string;
 }
+
+export class DeleteAccountDto {
+  /** The current password, to confirm. */
+  @IsString()
+  @MaxLength(128)
+  password: string;
+}
