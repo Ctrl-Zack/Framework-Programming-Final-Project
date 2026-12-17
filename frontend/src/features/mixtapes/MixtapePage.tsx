@@ -147,7 +147,7 @@ function CoverUpload({ mixtape }: { mixtape: PlaylistDetail }) {
       }
       accept={IMAGE_TYPES}
       maxBytes={COVER_MAX_BYTES}
-      onFile={(f) => upload.mutate(f)}
+      onFiles={([f]) => upload.mutate(f!)}
     />
   );
 }
