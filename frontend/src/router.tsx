@@ -18,8 +18,12 @@ import { MixtapePage } from '@/features/mixtapes/MixtapePage';
 import { NotFoundPage } from '@/features/NotFoundPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { AlbumEditorPage } from '@/features/studio/AlbumEditorPage';
+import { AlbumsListPage } from '@/features/studio/AlbumsListPage';
+import { AnalyticsPage } from '@/features/studio/AnalyticsPage';
+import { StudioLayout } from '@/features/studio/StudioLayout';
 
-// Routes from FRONTEND_PLAN section 6. Screens marked Placeholder are built in later F1 parts.
+// Routes from FRONTEND_PLAN section 6. The admin Placeholder is built in F1d.
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
@@ -72,12 +76,17 @@ export const router = createBrowserRouter([
         ),
       },
       {
-        path: '/studio/*',
+        path: '/studio',
         element: (
           <RequireRole roles={['ARTIST']}>
-            <Placeholder title="Studio" />
+            <StudioLayout />
           </RequireRole>
         ),
+        children: [
+          { index: true, element: <AnalyticsPage /> },
+          { path: 'albums', element: <AlbumsListPage /> },
+          { path: 'albums/:id', element: <AlbumEditorPage /> },
+        ],
       },
       {
         path: '/admin/*',
