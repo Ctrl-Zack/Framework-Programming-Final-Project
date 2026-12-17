@@ -8,10 +8,13 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
+import { AlbumPage } from '@/features/album/AlbumPage';
+import { ArtistPage } from '@/features/artist/ArtistPage';
 import { HomePage } from '@/features/home/HomePage';
 import { NotFoundPage } from '@/features/NotFoundPage';
+import { SearchPage } from '@/features/search/SearchPage';
 
-// Routes from FRONTEND_PLAN section 6. Screens marked Placeholder are built in F1.
+// Routes from FRONTEND_PLAN section 6. Screens marked Placeholder are built in later F1 parts.
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
@@ -27,9 +30,9 @@ export const router = createBrowserRouter([
     element: <AppLayout />,
     children: [
       { path: '/', element: <HomePage /> },
-      { path: '/search', element: <Placeholder title="Search" /> },
-      { path: '/album/:id', element: <Placeholder title="Album" /> },
-      { path: '/artist/:slug', element: <Placeholder title="Artist" /> },
+      { path: '/search', element: <SearchPage /> },
+      { path: '/album/:id', element: <AlbumPage /> },
+      { path: '/artist/:slug', element: <ArtistPage /> },
       { path: '/mixtape/:id', element: <Placeholder title="Mixtape" /> },
       {
         path: '/library',
