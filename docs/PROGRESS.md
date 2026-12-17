@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F1. All screens in 2D** — in progress: F1a and F1b done; next **F1c** (studio and analytics), when the user asks (ADR-053).
+**F1. All screens in 2D** — in progress: F1a, F1b and F1c done; next **F1d** (admin pages, Playwright smoke test, US-01..US-12 walkthrough), when the user asks (ADR-053).
 
 ## Phase 1: backend
 
@@ -31,7 +31,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
-| F1 | All screens in 2D | In progress | 2026-12-17 | F1a, F1b: build ok, lint clean, Vitest 68/68, browser checks passed |
+| F1 | All screens in 2D | In progress | 2026-12-17 | F1a-F1c: build ok, lint clean, Vitest 81/81, browser checks passed |
 | F2 | 3D foundation | Not started | | |
 | F3 | The deck player | Not started | | |
 | F4 | Home and library shelves | Not started | | |
@@ -407,6 +407,49 @@ Deviations from the plan:
 - The bundle is 612 kB (dnd-kit and the new pages); route-level code splitting stays planned for F7.
 
 Dev data changed by the checks: the seed listener now has an avatar (a 1x1 test image scaled to 256x256); the test mixtape and the temporary accounts were deleted; Mailpit holds the invite and verification emails.
+
+### F1c. Studio and analytics — Done (2026-12-17)
+
+Part of F1 (ADR-053). Decisions: ADR-059 (track order by up / down), ADR-060 (featured artist picker). Dependencies added: `recharts` (the plan's chart library) and `react-is` matching React 19 (Recharts' peer; it otherwise resolved version 17). Built in `frontend/src`:
+- API: `endpoints/studio.ts` (my albums, album CRUD, cover, single and bulk track upload, track edit, replace audio, hide, delete, submit / reopen / unpublish, status log) and `endpoints/analytics.ts`.
+- `/studio` (artists only; others see "Not allowed") with Dashboard and Releases tabs.
+- Dashboard (US-10): KPI cards for today / 7 / 30 days with change against the previous period ("new" when it was 0), totals, storage meter, alerts with a link to the release, plays and new followers per day and top 10 tracks (Recharts) for 7 / 30 / 90 days, releases by status. Each chart has a "Show data" table. The last figures stay on screen while the next period loads.
+- Releases list: status filter in the URL, pagination, "New album" dialog with a live tape preview (colour, style).
+- Album editor (US-07, US-11):
+  - status badge and the one action each status allows (submit with the rights checkbox, reopen, unpublish), delete when allowed;
+  - banners for in review, rejected (with the admin's reason) and taken down;
+  - details form that disables what the status locks and sends only changed fields;
+  - cover upload; single upload (title suggested from the file name) and bulk upload of up to 10 files by drop or button, with progress;
+  - per track: move up / down, edit (title, explicit, lyrics, featured artists), hide / unhide, replace audio, delete;
+  - status timeline.
+- Shared: `features/studio/editRules.ts` (the spec's edit-rules table), `lib/dates.ts` (Asia/Jakarta day keys), `FilePicker` now takes several files and an accessible name for icon-only buttons, `lib/pickFiles.ts`, upload checks accept audio by extension when the browser gives no MIME type, `Dialog` has a wide variant.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 81/81. New: the edit-rules table cell by cell, owner actions, the three-step swap (order of calls, stops on failure), Jakarta day keys across midnight UTC+7 and month or year ends, file-count cap and audio by extension, short album lengths.
+- In headless Edge against both dev servers and the seeded dev database (admin actions by API, since the admin pages come in F1d):
+  - The seed listener opening `/studio` sees "Not allowed".
+  - Dashboard for the seed artist: 4 KPIs with change, totals, storage 14.3 MB of 500 MB, 1 alert ("Pencil Fix" play drop), 3 charts, releases by status. Switching to 30 days updates the KPIs; the chart range gives 7 and 90 daily rows.
+  - Releases: 5 albums, the Published filter gives 2.
+  - New EP with Chrome style (preview updates, default date today) -> editor as Draft.
+  - Submit too early: button disabled until the rights box is ticked, then 422 "Cover image is missing / Album has no tracks".
+  - A 900x400 cover is refused by the server ("Image must be at least 500x500 pixels"); a 600x600 one is accepted.
+  - Single upload with the title from the file name; a .txt is refused before any request; bulk upload of two WAVs; 3 tracks.
+  - Move up saves (three PATCH 200) and survives a reload. Edit: new title, explicit, lyrics, featured "Reel Neighbours" (the album's own artist is not offered). Hide / unhide; replace audio (0:12 -> 0:20); delete a track.
+  - Save details sends only the title (PATCH 200).
+  - Submit -> In review: uploads, track buttons and fields locked.
+  - Admin rejects -> banner with the reason; reopen -> Draft; timeline shows all four entries.
+  - Submit again, admin approves -> Published with a public page link: type, genre and date locked, title still editable, no move buttons, edit buttons kept, no delete.
+  - Unpublish -> Taken down, everything locked; delete -> back to Releases, gone.
+  - No console errors besides the expected 4xx responses.
+- After the run, two bugs were fixed and rechecked: the genre select showed "Choose…" on a fresh load (now waits for the genre list; recheck shows "Electronic"), and short albums read "0 min" (now "29 s"; unit test).
+
+Not verified: the 413 storage quota message (needs 500 MB of uploads; backend E2E covers it); a release date in the future (approval keeps it hidden until the midnight job; backend E2E covers it); dragging files from the desktop onto the drop zone (the script used the file button, which runs the same checks and upload); keyboard-only use and screen readers (F7); other browsers.
+
+Deviations from the plan:
+- The plan lists `CassetteDesigner` and `StatusTimeline` as studio components: the designer is the colour and style fields with a 2D preview inside `AlbumForm` (the full designer is F6); `StatusTimeline` is as planned.
+- The production bundle is now 1.1 MB (324 kB gzipped), mostly Recharts. Only artists need it; loading the studio routes on demand is the first item for F7 (performance).
+
+Dev data changed by the checks: two soft-deleted "Gate Tape EP Final" albums (taken down, then deleted) remain in the dev database as the spec requires, and their files still count towards Pita Kaset's storage (about 0.5 MB each); `pnpm db:reset` restores the seed. Mailpit holds the review emails.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

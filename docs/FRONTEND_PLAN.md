@@ -168,7 +168,7 @@ frontend/
 | `/invites` | Pending mixtape invites: accept or decline; count badge in the sidebar (ADR-057) | None | Same |
 | Player bar (global) | Controls, progress, volume, queue drawer | Expand button opens Deck view with spinning reels | 2D deck illustration |
 | `/studio` | Analytics dashboard | None (charts) | Same |
-| `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
+| `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline, track order by up / down (ADR-059), featured artists (ADR-060) | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
 | `/admin/*` | Review queue, reports, users, stats | None | Same |
 | `/settings` | Profile, avatar, email prefs, become an artist, Lite mode (from F2, ADR-058), delete account | None | Same |
 | `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly rotating tape beside the form | Static illustration |

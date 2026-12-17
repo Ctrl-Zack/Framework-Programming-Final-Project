@@ -62,6 +62,8 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 056 | Adding tracks to a mixtape from the track menu | Accepted |
 | 057 | Invites page with a sidebar badge | Accepted |
 | 058 | Lite mode toggle arrives with the 3D in F2 | Accepted |
+| 059 | Track order in the studio: up and down buttons | Accepted |
+| 060 | Featured artists picked from artist search | Accepted |
 
 ---
 
@@ -239,4 +241,10 @@ Context: `FRONTEND_PLAN.md` lists an `InvitesPage` but no route. Decision (user,
 
 ### ADR-058 Lite mode toggle arrives with the 3D in F2
 Context: settings should hold the Lite mode toggle, but in F1 every screen is already 2D, so the toggle would do nothing. Decision (user, 2026-12-17): F1b settings has profile, avatar, email preferences, resend verification, become an artist and delete account; the Lite mode toggle is built in F2 with WebGL detection, as F2's acceptance already requires. Consequences: nothing stored for Lite mode until F2.
+
+### ADR-059 Track order in the studio: up and down buttons
+Context: artists may reorder tracks while an album is a draft, but no screen was specified, and track numbers are unique per album (`PATCH /tracks/:id` with `trackNumber`; a duplicate is 409). Decision (user, 2026-12-17): each track has "Move up" and "Move down" buttons. A move swaps two neighbours with three requests: the first track moves to a free number above all others, the second takes its number, the first takes the second's (`features/studio/moveTrack.ts`). The album reloads afterwards. Consequences: no backend change and keyboard friendly; a long move takes several clicks; if a request fails midway the reloaded album shows the real order and a toast explains.
+
+### ADR-060 Featured artists picked from artist search
+Context: US-07 allows editing a track's featured artists (`featuredArtistIds`, at most 5, other artists only). Decision (user, 2026-12-17): the track editor has a search box that queries `GET /search?type=artists`, hides the album's own artist and those already chosen, and shows chosen artists as removable chips; they are saved with the other track fields. Consequences: no new endpoint; artists are found by name.
 
