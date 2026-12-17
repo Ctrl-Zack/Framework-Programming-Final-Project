@@ -1,9 +1,19 @@
-import { Heart, ListEnd, ListStart, MoreHorizontal, Pause, Play, Flag } from 'lucide-react';
+import {
+  Flag,
+  Heart,
+  ListEnd,
+  ListPlus,
+  ListStart,
+  MoreHorizontal,
+  Pause,
+  Play,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { TrackSummary } from '@/api/types';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { useLikedIds, useToggleLike } from '@/features/library/useLikes';
+import { AddToMixtapeDialog } from '@/features/mixtapes/AddToMixtapeDialog';
 import { ReportDialog } from '@/features/report/ReportDialog';
 import { cn } from '@/lib/cn';
 import { formatCount, formatDuration } from '@/lib/format';
@@ -32,6 +42,7 @@ export function TrackList({
 }: Props) {
   const liked = useLikedIds(tracks.map((t) => t.id));
   const [reporting, setReporting] = useState<TrackSummary | null>(null);
+  const [adding, setAdding] = useState<TrackSummary | null>(null);
   const playable = tracks.filter((t) => !unavailableIds?.has(t.id));
 
   if (tracks.length === 0) return <p className="text-muted">No tracks.</p>;
@@ -49,6 +60,7 @@ export function TrackList({
             available={!unavailableIds?.has(track.id)}
             onPlay={() => playerStore.getState().playList(playable, playable.indexOf(track))}
             onReport={() => setReporting(track)}
+            onAddToMixtape={() => setAdding(track)}
           />
         ))}
       </ol>
@@ -56,6 +68,7 @@ export function TrackList({
         target={reporting && { type: 'TRACK', id: reporting.id, name: reporting.title }}
         onClose={() => setReporting(null)}
       />
+      <AddToMixtapeDialog track={adding} onClose={() => setAdding(null)} />
     </>
   );
 }
@@ -69,6 +82,7 @@ type RowProps = {
   available: boolean;
   onPlay: () => void;
   onReport: () => void;
+  onAddToMixtape: () => void;
 };
 
 function TrackRow({
@@ -80,6 +94,7 @@ function TrackRow({
   available,
   onPlay,
   onReport,
+  onAddToMixtape,
 }: RowProps) {
   const isCurrent = usePlayer(
     (s) => s.queue[s.index]?.track.id === track.id && s.status !== 'idle',
@@ -164,22 +179,26 @@ function TrackRow({
           <Heart size={16} className={cn(liked && 'fill-accent text-accent')} />
         </button>
         <span className="w-12 text-right tabular-nums">{formatDuration(track.durationSec)}</span>
-        <TrackMenu track={track} available={available} onReport={requireLogin(onReport)} />
+        <TrackMenu
+          track={track}
+          available={available}
+          onReport={requireLogin(onReport)}
+          onAddToMixtape={requireLogin(onAddToMixtape)}
+        />
       </div>
     </li>
   );
 }
 
 /** "More" menu built on <details>, so it opens with keyboard and mouse without extra code. */
-function TrackMenu({
-  track,
-  available,
-  onReport,
-}: {
+type MenuProps = {
   track: TrackSummary;
   available: boolean;
   onReport: () => void;
-}) {
+  onAddToMixtape: () => void;
+};
+
+function TrackMenu({ track, available, onReport, onAddToMixtape }: MenuProps) {
   const close = (e: React.MouseEvent) =>
     e.currentTarget.closest('details')?.removeAttribute('open');
   const item = 'flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:bg-ink';
@@ -215,6 +234,16 @@ function TrackMenu({
               }}
             >
               <ListEnd size={16} /> Add to queue
+            </button>
+            <button
+              type="button"
+              className={item}
+              onClick={(e) => {
+                close(e);
+                onAddToMixtape();
+              }}
+            >
+              <ListPlus size={16} /> Add to mixtape…
             </button>
           </>
         )}
