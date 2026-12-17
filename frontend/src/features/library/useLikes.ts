@@ -24,6 +24,7 @@ export function useToggleLike() {
       libraryApi.likeTrack(trackId, liked),
     onSuccess: (_, { liked }) => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.likedIds });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
       toast(liked ? 'Added to liked tracks' : 'Removed from liked tracks');
     },
     onError: () => toast('Could not update your likes. Try again.', 'error'),

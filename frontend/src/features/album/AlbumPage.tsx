@@ -113,6 +113,7 @@ function SaveButton({ album }: { album: AlbumDetail }) {
         queryKeys.album(album.id),
         (old) => old && { ...old, saved },
       );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
       toast(saved ? 'Saved to your library' : 'Removed from your library');
     },
     onError: () => toast('Could not update your library. Try again.', 'error'),
