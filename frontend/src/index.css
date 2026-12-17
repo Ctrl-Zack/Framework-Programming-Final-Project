@@ -53,3 +53,22 @@
     @apply outline-2 outline-offset-2 outline-accent;
   }
 }
+
+/* Cassette reels (CassetteCard2D): spin while playing, never with reduced motion (FRONTEND_PLAN 8). */
+@keyframes reel-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.reel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.reel-spin {
+  animation: reel-spin 2.4s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-spin {
+    animation: none;
+  }
+}
