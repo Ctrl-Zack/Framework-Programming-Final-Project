@@ -30,3 +30,13 @@ export const formatCount = (n: number): string => n.toLocaleString('en-US');
 /** 1 -> "1 follower", 2 -> "2 followers" (thousands separated). */
 export const plural = (n: number, word: string): string =>
   `${formatCount(n)} ${word}${n === 1 ? '' : 's'}`;
+
+/** An ISO timestamp as a local date and time: "17 Dec 2026, 14:05". */
+export const formatDateTime = (iso: string): string =>
+  new Date(iso).toLocaleString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
