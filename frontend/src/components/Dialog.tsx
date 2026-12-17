@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 type Props = { open: boolean; onClose: () => void; title: string; children: ReactNode };
 
@@ -9,6 +9,7 @@ type Props = { open: boolean; onClose: () => void; title: string; children: Reac
  */
 export function Dialog({ open, onClose, title, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId(); // unique, as a page can hold several dialogs
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -20,11 +21,11 @@ export function Dialog({ open, onClose, title, children }: Props) {
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="dialog-title"
+      aria-labelledby={titleId}
       className="m-auto w-full max-w-md rounded-xl border border-shelf-line bg-shelf p-6 text-paper backdrop:bg-black/60"
     >
       <div className="mb-4 flex items-center justify-between">
-        <h2 id="dialog-title" className="text-xl">
+        <h2 id={titleId} className="text-xl">
           {title}
         </h2>
         <button
