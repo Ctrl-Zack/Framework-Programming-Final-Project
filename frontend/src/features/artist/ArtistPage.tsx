@@ -71,6 +71,7 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
         (old) =>
           old && { ...old, following, followerCount: old.followerCount + (following ? 1 : -1) },
       );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
       toast(following ? `Following ${artist.artistName}` : `Unfollowed ${artist.artistName}`);
     },
     onError: () => toast('Could not update following. Try again.', 'error'),
