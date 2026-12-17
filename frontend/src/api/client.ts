@@ -80,21 +80,18 @@ async function send<T>(method: string, path: string, options: RequestOptions): P
 }
 
 /**
- * Calls the API. On a 401 it refreshes the session once and retries; if the request still fails
- * with 401, the session is cleared and the session-expired handler runs.
+ * Runs `attempt`; on a 401 it refreshes the session once and runs it again. If the request still
+ * fails with 401, the session is cleared and the session-expired handler runs. Used by `request`
+ * and by uploads (`upload.ts`).
  */
-export async function request<T>(
-  method: string,
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
+export async function withRefresh<T>(attempt: () => Promise<T>): Promise<T> {
   try {
-    return await send<T>(method, path, options);
+    return await attempt();
   } catch (err) {
-    if (!(err instanceof ApiError) || err.status !== 401 || options.refresh === false) throw err;
+    if (!(err instanceof ApiError) || err.status !== 401) throw err;
     if (await refreshSession()) {
       try {
-        return await send<T>(method, path, options);
+        return await attempt();
       } catch (retryErr) {
         if (!(retryErr instanceof ApiError) || retryErr.status !== 401) throw retryErr;
       }
@@ -103,4 +100,10 @@ export async function request<T>(
     sessionExpiredHandler();
     throw err;
   }
+}
+
+/** Calls the API (JSON). Auth endpoints pass `refresh: false`, so a 401 is returned as is. */
+export function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
+  if (options.refresh === false) return send<T>(method, path, options);
+  return withRefresh(() => send<T>(method, path, options));
 }
