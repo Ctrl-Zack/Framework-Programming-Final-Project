@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passwordRule, registerSchema } from './schemas';
+import { mixtapeSchema, passwordRule, profileSchema, registerSchema } from './schemas';
 
 const valid = {
   email: 'fan@example.com',
@@ -41,5 +41,35 @@ describe('form schemas (mirror the backend DTOs)', () => {
     expect(registerSchema.safeParse({ ...valid, artistName: 'Tape Band' }).success).toBe(true);
     expect(registerSchema.safeParse({ ...valid, artistName: 'X' }).success).toBe(false);
     expect(registerSchema.safeParse({ ...valid, artistName: 'x'.repeat(61) }).success).toBe(false);
+  });
+});
+
+describe('mixtape and profile schemas', () => {
+  const mixtape = {
+    title: 'Late Night',
+    description: '',
+    visibility: 'PRIVATE',
+    cassetteColor: '#2E86AB',
+    allowDuplicates: false,
+  };
+
+  it('accepts a valid mixtape and trims the title', () => {
+    expect(mixtapeSchema.parse({ ...mixtape, title: '  Late Night ' }).title).toBe('Late Night');
+  });
+
+  it('refuses an empty title, a long description and a colour that is not #RRGGBB', () => {
+    expect(mixtapeSchema.safeParse({ ...mixtape, title: '   ' }).success).toBe(false);
+    expect(mixtapeSchema.safeParse({ ...mixtape, description: 'x'.repeat(501) }).success).toBe(
+      false,
+    );
+    expect(mixtapeSchema.safeParse({ ...mixtape, cassetteColor: 'blue' }).success).toBe(false);
+  });
+
+  it('limits the display name to 1-50 and the bio to 300 characters', () => {
+    expect(profileSchema.safeParse({ displayName: 'Ana', bio: '' }).success).toBe(true);
+    expect(profileSchema.safeParse({ displayName: '', bio: '' }).success).toBe(false);
+    expect(profileSchema.safeParse({ displayName: 'Ana', bio: 'x'.repeat(301) }).success).toBe(
+      false,
+    );
   });
 });
