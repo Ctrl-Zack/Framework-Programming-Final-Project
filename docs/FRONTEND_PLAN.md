@@ -165,11 +165,12 @@ frontend/
 | `/mixtape/:id` | Mixtape: entries with drag reorder, collaborators | Mixtape tape with handwritten title; label updates while editing | 2D |
 | `/library` | Tape shelf: saved albums, liked tracks, followed artists, my mixtapes, shared with me | Shelf of saved tapes (paginated by 12) | 2D grid |
 | `/history` | Play history with date filter, top 5 | None | Same |
+| `/invites` | Pending mixtape invites: accept or decline; count badge in the sidebar (ADR-057) | None | Same |
 | Player bar (global) | Controls, progress, volume, queue drawer | Expand button opens Deck view with spinning reels | 2D deck illustration |
 | `/studio` | Analytics dashboard | None (charts) | Same |
 | `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
 | `/admin/*` | Review queue, reports, users, stats | None | Same |
-| `/settings` | Profile, avatar, email prefs, Lite mode, delete account | None | Same |
+| `/settings` | Profile, avatar, email prefs, become an artist, Lite mode (from F2, ADR-058), delete account | None | Same |
 | `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly rotating tape beside the form | Static illustration |
 
 Uploads use `XMLHttpRequest` (not `fetch`) to report progress.

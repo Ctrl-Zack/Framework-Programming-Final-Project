@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F1. All screens in 2D** — in progress: F1a done; next **F1b** (mixtapes, collaborators, invites, library, history, settings), when the user asks (ADR-053).
+**F1. All screens in 2D** — in progress: F1a and F1b done; next **F1c** (studio and analytics), when the user asks (ADR-053).
 
 ## Phase 1: backend
 
@@ -31,7 +31,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
-| F1 | All screens in 2D | In progress | 2026-12-17 | F1a: build ok, lint clean, Vitest 54/54, browser check passed |
+| F1 | All screens in 2D | In progress | 2026-12-17 | F1a, F1b: build ok, lint clean, Vitest 68/68, browser checks passed |
 | F2 | 3D foundation | Not started | | |
 | F3 | The deck player | Not started | | |
 | F4 | Home and library shelves | Not started | | |
@@ -366,6 +366,47 @@ Not verified: pagination in the browser (the seed has exactly 20 public tracks, 
 Deviations from the plan: the play reporter is a class used by the player engine rather than a `usePlayReporter` hook, so it counts without React re-renders; `PlayerBar` and the queue are in `features/player` as planned. The production bundle is 533 kB (Vite warns above 500 kB); route-level code splitting is left for F7 (performance).
 
 Dev data changed by the checks: the seed listener now also saves "Side A Stories", there is one synthetic SPAM report on that album (useful for the admin pages in F1d), and extra plays from the runs.
+
+### F1b. Mixtapes, collaborators, invites, library, history, settings — Done (2026-12-17)
+
+Part of F1 (ADR-053). Decisions: ADR-056 (add from the track menu), ADR-057 (`/invites` with a badge), ADR-058 (Lite mode toggle in F2). Built in `frontend/src`:
+- API: `endpoints/playlists.ts` (mixtapes, entries, order, collaborators, invites), `endpoints/me.ts` (profile, avatar, artist profile, delete account, library lists, history, top 5), `upload.ts` (multipart over `XMLHttpRequest` for progress; the same refresh-once rule as `request`, now shared as `withRefresh` in `client.ts`).
+- Mixtape page `/mixtape/:id`: handwritten title on the tape, play, details dialog (title, description, visibility with "public" disabled until verified, colour, duplicates), cover upload with progress, delete. Entries reorder by drag with mouse, touch or keyboard (dnd-kit), shown at once and reloaded if the server refuses; remove; unavailable entries dimmed and skipped by play; "added by" on each entry. Owners and editors edit; viewers and guests only listen.
+- "Add to mixtape…" in every track menu (dialog with own and shared mixtapes, or a new one).
+- Collaborators dialog: the owner invites by username as editor or viewer, changes roles, removes; a collaborator sees the list and can leave.
+- `/invites`: accept (opens the mixtape) or decline; sidebar link with the pending count.
+- `/library`: liked tracks, saved albums, following, my mixtapes (with "New mixtape"), shared with me; tab and page in the URL. Lists refresh after like, save, follow and mixtape changes.
+- `/history`: plays with date range and genre filters in the URL, pagination, play from a row; "My top 5" tracks and artists for the last 30 days.
+- `/settings`: verification notice with resend, profile (display name, bio), avatar upload with progress, email preferences (save on change), become an artist (listeners), delete account with password.
+- Shared: `FilePicker` and `ProgressBar` (type and size checked before upload, limits in `lib/uploadLimits.ts`), dialog titles now have unique ids (several dialogs on one page).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 68/68. New: upload (token, progress, refresh after 401 and resend, server error message, field order), reorder (`moveEntry`), upload limits, file picker (accepts, refuses with a toast), mixtape and profile schemas.
+- In headless Edge against both dev servers and the seeded dev database, with three separate sessions (owner = seed listener, invitee = second seed artist, a new account) and a guest:
+  - Library tabs load (liked 6, saved albums 3, following 2, mixtapes 1, shared 0 with its empty text).
+  - Create "Night Bus Tape" from the library, edit to unlisted with a new colour (tape colour updates).
+  - Add three tracks from an album menu (201 each); adding one again shows "Track is already in this playlist" (409).
+  - Keyboard move (Space, ArrowDown twice, Space) and mouse drag each save the order (PUT 200); the order is the same after reload. Remove an entry (count and length update).
+  - Cover upload (stored as WebP, shown on the tape).
+  - Invite an unknown username shows "User not found"; invite the second artist as editor -> pending; Mailpit has "Mixtape invite: Night Bus Tape" for them.
+  - Invitee: sidebar badge "1 pending", invite row, Accept -> mixtape as editor with drag handles, badge gone; adds a track from their album; the owner sees "added by Reel Neighbours".
+  - The owner changes the role to viewer (PATCH 200); the invitee then has no drag handles or remove buttons, and leaves -> Library > Shared.
+  - A guest with the link sees the unlisted mixtape; after the owner makes it private, the guest gets "Not found".
+  - History: 20 rows per page, top 5 tracks and 2 artists; genre filter in the URL (API total 46 of 203 for Pop); a future date shows "No plays for these filters."
+  - Settings: profile save updates the top bar; avatar upload; email preference toggled and restored.
+  - Delete the mixtape -> Library > My mixtapes, gone.
+  - New account: verification notice, resend ("Sent. Check your inbox."), become an artist while unverified -> `/studio` with the Studio link; verify by the Mailpit link -> notice gone; delete with a wrong password shows "Wrong password", with the right one -> Home, logged out, and logging in again gives 401.
+  - No console errors besides the expected 401 / 403 / 404 / 409 responses.
+
+Not verified: drag on a touch screen (only mouse and keyboard); a mixtape at the 500-track or 20-collaborator limit (API messages are shown as returned, covered by backend E2E); the 422 "full" message in the dialog; decline in the browser (accept was used; decline is the same code path with another endpoint); keyboard-only use of the whole app and screen readers (F7); other browsers.
+
+Deviations from the plan:
+- The plan names a `MixtapeEditor`; editing lives in `MixtapePage` with `MixtapeEntries` (list and drag) and `MixtapeFormDialog` (details), so there is no separate editor screen.
+- Settings has no Lite mode toggle yet (ADR-058).
+- The spec allows unverified users to become artists (only submitting a release needs verification); the first draft of the settings text said otherwise and was corrected after the browser check.
+- The bundle is 612 kB (dnd-kit and the new pages); route-level code splitting stays planned for F7.
+
+Dev data changed by the checks: the seed listener now has an avatar (a 1x1 test image scaled to 256x256); the test mixtape and the temporary accounts were deleted; Mailpit holds the invite and verification emails.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

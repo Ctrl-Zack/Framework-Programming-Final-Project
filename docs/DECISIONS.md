@@ -59,6 +59,9 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 053 | F1 delivered in four reviewed parts | Accepted |
 | 054 | Player queue rules | Accepted |
 | 055 | Account-only actions for guests | Accepted |
+| 056 | Adding tracks to a mixtape from the track menu | Accepted |
+| 057 | Invites page with a sidebar badge | Accepted |
+| 058 | Lite mode toggle arrives with the 3D in F2 | Accepted |
 
 ---
 
@@ -227,4 +230,13 @@ Context: US-04 lists the player controls but not how the queue behaves. Decision
 
 ### ADR-055 Account-only actions for guests
 Context: guests see like, save, follow, report and "new mixtape" actions that need an account; `USER_FLOWS.md` only says "401: log in first". Decision (user, 2026-12-17): the buttons are shown to guests; a click sends them to `/login?next=<current page>` without calling the API, and they return to the page after logging in (`useRequireLogin`). Consequences: guests discover the features; no 401 round trips for these actions.
+
+### ADR-056 Adding tracks to a mixtape from the track menu
+Context: US-05 says tracks can be added to a mixtape but no screen says where. Decision (user, 2026-12-17): every track list's "More" menu has "Add to mixtape…", which opens a dialog with the mixtapes the user owns or shares (`GET /me/playlists?scope=all`) and "New mixtape" (create, then add). The API's 409 (already in the mixtape), 422 (full) and 403 (viewer) messages show in the dialog. Guests are sent to log in (ADR-055). Consequences: no search box on the mixtape page; one way to add, everywhere a track is listed.
+
+### ADR-057 Invites page with a sidebar badge
+Context: `FRONTEND_PLAN.md` lists an `InvitesPage` but no route. Decision (user, 2026-12-17): `/invites` (logged in) lists pending invites with Accept and Decline; the sidebar link shows the pending count, refreshed on window focus. Accepting opens the mixtape, which then appears under Library > Shared with me. Consequences: route added to the route table in `FRONTEND_PLAN.md` section 6.
+
+### ADR-058 Lite mode toggle arrives with the 3D in F2
+Context: settings should hold the Lite mode toggle, but in F1 every screen is already 2D, so the toggle would do nothing. Decision (user, 2026-12-17): F1b settings has profile, avatar, email preferences, resend verification, become an artist and delete account; the Lite mode toggle is built in F2 with WebGL detection, as F2's acceptance already requires. Consequences: nothing stored for Lite mode until F2.
 
