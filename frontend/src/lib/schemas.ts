@@ -64,3 +64,24 @@ export const artistNameSchema = z.object({
 
 export type MixtapeValues = z.infer<typeof mixtapeSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
+
+// Studio album (ARCHITECTURE 7.2): title 1-120, description up to 2000.
+export const albumSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title').max(120, 'At most 120 characters'),
+  type: z.enum(['SINGLE', 'EP', 'ALBUM']),
+  genreId: z.number({ error: 'Pick a genre' }).int().min(1, 'Pick a genre'),
+  releaseDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Pick a date'),
+  description: z.string().trim().max(2000, 'At most 2000 characters'),
+  cassetteColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'Pick a colour like #E4572E'),
+  cassetteStyle: z.enum(['CLASSIC', 'CHROME', 'METAL', 'CLEAR']),
+});
+
+// Track fields: title 1-120, lyrics up to 10,000.
+export const trackSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title').max(120, 'At most 120 characters'),
+  explicit: z.boolean(),
+  lyrics: z.string().trim().max(10_000, 'At most 10,000 characters'),
+});
+
+export type AlbumValues = z.infer<typeof albumSchema>;
+export type TrackValues = z.infer<typeof trackSchema>;

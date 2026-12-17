@@ -7,8 +7,9 @@ export function formatDuration(totalSec: number): string {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
-/** Album and mixtape lengths: 2520 -> "42 min"; 4500 -> "1 h 15 min". */
+/** Album and mixtape lengths: 2520 -> "42 min"; 4500 -> "1 h 15 min"; 29 -> "29 s". */
 export function formatLength(totalSec: number): string {
+  if (totalSec < 60) return `${totalSec} s`; // short drafts would otherwise read "0 min"
   const min = Math.round(totalSec / 60);
   return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
 }
@@ -40,3 +41,6 @@ export const formatDateTime = (iso: string): string =>
     hour: '2-digit',
     minute: '2-digit',
   });
+
+/** Bytes as megabytes with one decimal: 5242880 -> "5.0 MB". */
+export const formatMegabytes = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
