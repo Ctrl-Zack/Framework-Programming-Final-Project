@@ -29,7 +29,7 @@ Work in iterations F0-F8. Each iteration ends with something usable and a short 
 | Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable` | Mixtape track order |
 | Charts | Recharts | Analytics (2D, retro themed) |
 | Icons | `lucide-react` | |
-| Fonts | Self-hosted OFL fonts: a display face, a body face, and a handwriting face for tape labels (see `OPEN_QUESTIONS.md`) | `@font-face` from `/fonts` |
+| Fonts | Self-hosted OFL fonts: Oswald (display), Inter (body), Caveat (handwriting on tape labels) (ADR-050) | `@font-face` from `/fonts` |
 | Tests | Vitest + Testing Library; Playwright for smoke tests | |
 | Asset tools | Blender (authoring), `gltf-transform` CLI (optimise), `gltfjsx` (typed components) | |
 

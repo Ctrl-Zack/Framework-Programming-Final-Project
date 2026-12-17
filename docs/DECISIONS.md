@@ -49,6 +49,13 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 043 | Non-public items in library lists; visibility of report targets | Accepted |
 | 044 | Empty admin digests and suspended recipients | Accepted |
 | 045 | `cleanText` stores plain text (entities decoded) | Accepted |
+| 046 | The seed clears old uploads only on an empty database | Accepted |
+| 047 | Quoted `SEED_ADMIN_PASSWORD` and a strength check in the seed | Accepted |
+| 048 | `sharp` ^0.35.5; accepted `pnpm audit` findings | Accepted |
+| 049 | After sign-up the app shows "Check your email" | Accepted |
+| 050 | Fonts: Oswald, Inter, Caveat (resolves Q9) | Accepted |
+| 051 | `APP_URL` points to the React app | Accepted |
+| 052 | Frontend toolchain versions | Accepted |
 
 ---
 
@@ -196,4 +203,16 @@ Context: in `.env` files an unquoted `#` starts a comment, so `SEED_ADMIN_PASSWO
 
 ### ADR-048 `sharp` ^0.35.5; accepted `pnpm audit` findings
 Context: the B12 checklist requires no unresolved high or critical `pnpm audit` findings. Six high findings: three in `sharp` <0.35.5 (libvips, libheif, librsvg), reachable because uploaded images are decoded by sharp; one in `music-metadata` <=11.12.1 (infinite loop in the ASF parser); two in `deepmerge-ts` and `effect`, dependencies of the `prisma` CLI's config loader. Decision (user, 2026-12-16): upgrade `sharp` to ^0.35.5 (still CommonJS; the whole E2E suite and the seed pass); accept the other three. `music-metadata` stays pinned at 7.14.0 (ADR-005, later versions are ESM-only) and the ASF parser is unreachable, because `MediaService` only parses files whose signature is MP3, FLAC, WAV or OGG. `deepmerge-ts` and `effect` run only in the developer's `prisma` CLI, never in the API, and the CLI must stay on major 6. Consequences: `pnpm audit` still lists 3 high findings, all documented here; recheck when upgrading Prisma or replacing `music-metadata`. The install command in `BACKEND_PLAN.md` section 1 now says `sharp@^0.35.5`.
+
+### ADR-049 After sign-up the app shows "Check your email"
+Context: `POST /auth/register` returns only `{ user }` and does not log in; `FRONTEND_PLAN.md` does not say what the React app shows next. Decision (user, 2026-12-17): the register page replaces the form with a "Check your email" message naming the address and a link to log in. The user verifies from the emailed link, then logs in normally. No automatic login. Consequences: the first login usually happens with a verified email; the contract is unchanged.
+
+### ADR-050 Fonts: Oswald, Inter, Caveat (resolves Q9)
+Context: `OPEN_QUESTIONS.md` Q9 left the fonts open, with OFL self-hosted fonts as the default. Decision (user, 2026-12-17): Oswald (condensed display, headings), Inter (body and UI), Caveat (handwriting on tape labels and mixtape titles), all SIL OFL 1.1. The Latin variable-weight `.woff2` builds from Fontsource are copied into `frontend/public/fonts` with their licence texts and `CREDITS.md`, loaded by `@font-face` in `src/index.css`; no font package is a dependency. Consequences: no third-party font requests; other scripts (for example Cyrillic) fall back to system fonts.
+
+### ADR-051 `APP_URL` points to the React app
+Context: email links use `APP_URL`; during backend work it was the dev console on `:3000`. `FRONTEND_PLAN.md` 5.2 says to point it at the React app. Decision (user, 2026-12-17): `APP_URL=http://localhost:5173` in `backend/.env.example` (and the local `.env`); `.env.test` keeps `:3000`, so tests are unchanged. Consequences: verify, reset, studio, admin and invite links open React routes; routes not built yet (studio, admin, library) show F1 placeholders until F1. The console's `verify-email.html` and `reset-password.html` on `:3000` still work when opened directly.
+
+### ADR-052 Frontend toolchain versions
+Context: `create-vite` 9 scaffolds TypeScript 7, oxlint and React 19.3, and the latest packages do not all fit together or this machine's Node 22.14. Decision (2026-12-17): TypeScript `~6.0.3` (typescript-eslint 8 supports `<6.1`); ESLint 9 + typescript-eslint + Prettier as the plan says, replacing oxlint; React and React DOM `~19.3.1` (`@react-three/fiber` 9 needs `<19.4`); React Router `^7.18` (the plan's major, not 8), with `RouterProvider` imported from `react-router/dom` so navigations can use `flushSync`; jsdom `^29` (jsdom 30+ needs Node 22.22). In Vitest, `react-router` and `react-router/dom` are aliased to their ESM files, because Node resolves them to different builds (ESM and CommonJS) and hooks would not find the router. Consequences: revisit the pins when upgrading Node or typescript-eslint; the test alias is only in the `test` block of `vite.config.ts`.
 

@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**Backend phase complete (B0-B12).** Next: **F0** in `FRONTEND_PLAN.md`, when the user asks.
+**F1. All screens in 2D** — not started. (Backend B0-B12 and F0 are done.)
 
 ## Phase 1: backend
 
@@ -30,7 +30,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
-| F0 | Setup and foundations | Not started | | |
+| F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
 | F1 | All screens in 2D | Not started | | |
 | F2 | 3D foundation | Not started | | |
 | F3 | The deck player | Not started | | |
@@ -294,6 +294,41 @@ Not verified: Swagger UI in a browser for CSP errors (it has no CSP by design, A
 Deviations from the plan: `SEED_ADMIN_PASSWORD` is quoted in the env files and the seed checks its strength (ADR-047); the seed clears old uploads on an empty database (ADR-046); `sharp` ^0.35.5 instead of ^0.34 (ADR-048). The seed's track audio is WAV, so its `FileAsset` rows are `audio/wav`.
 
 Choices the plan did not specify: seed usernames `admin`, `pitakaset`, `reelneighbours`, `listener`; album titles, colours and styles; a third of the plays come from the listener, the rest from 40 generated guest keys, earlier tracks of an album played more often.
+
+### F0. Setup and foundations — Done (2026-12-17)
+
+Built in `frontend/`:
+- Vite 8 + React 19.3 + TypeScript 6.0 (strict), Tailwind 4, ESLint 9 + Prettier, `@/` alias, Vitest + Testing Library (ADR-052 for the version pins).
+- Vite proxy for `/api` and `/uploads` to `:3000` (`xfwd`).
+- Design tokens (`@theme` in `src/index.css`) and the self-hosted Oswald / Inter / Caveat fonts with licences and `public/fonts/CREDITS.md` (ADR-050). A generic cassette favicon replaces the Vite logo.
+- Layouts: `AppLayout` (sidebar, top search, bottom player slot) and `AuthLayout`.
+- `api/types.ts` generated from `ARCHITECTURE.md` section 8, plus `ApiErrorBody` and `AuthResponse`.
+- `api/client.ts`: bearer token, one shared refresh for parallel 401s, one retry, session-expired handler -> `/login?next=`; `ApiError` with message list.
+- Auth store (Zustand, token in memory only) with refresh on start-up behind a splash; `RequireAuth` / `RequireRole`.
+- Login, register (then "Check your email", ADR-049), verify-email, forgot-password and reset-password pages; Zod schemas mirroring the backend DTO rules (same password symbol set as class-validator); `safeNext` against open redirects.
+- Placeholder routes for the F1 screens, so guards and email links resolve.
+- Backend: `APP_URL=http://localhost:5173` in `.env.example` and local `.env` (ADR-051).
+
+Verified:
+- `pnpm build` ok; `pnpm lint` (ESLint + Prettier check) clean; `pnpm test` 29/29: client refresh logic (one refresh for 3 parallel 401s, retry, second 401 ends the session, auth endpoints never refresh, validation messages, 204, network error), schemas, `safeNext`, logout from a guarded page.
+- Acceptance in a real headless Microsoft Edge against both dev servers, Mailpit and the dev database:
+  - Guarded `/library` -> `/login?next=%2Flibrary`.
+  - Client-side field errors; 409 duplicate email message.
+  - Register -> "Check your email" -> the Mailpit link is on `localhost:5173` and `/verify-email` says "Your email is verified".
+  - Wrong password shows 401 "Invalid email or password"; login lands on `next`.
+  - Refresh cookie `HttpOnly`, `SameSite=Strict`, `Path=/api/auth`; nothing in local or session storage.
+  - Reload keeps the session (`POST /api/auth/refresh 200`).
+  - With `JWT_ACCESS_TTL_SEC=30` (set in the local `.env` for the run, then restored to 900): after 35 s `GET /auth/me 401 -> POST /auth/refresh 200 -> GET /auth/me 200`.
+  - Logout clears the cookie and lands on Home; a reload stays anonymous.
+  - Forgot password -> emailed link on `:5173` -> new password -> login with it.
+  - Expired token without a refresh cookie -> `/login?next=%2Fsettings`.
+  - No console errors apart from the expected 4xx responses; screenshots checked (fonts loaded, layout).
+
+Fixed during the gate: logging out on a guarded page redirected to `/login?next=...` instead of Home (the guard ran before the navigation rendered); logout now navigates with `flushSync` (needs `RouterProvider` from `react-router/dom`) before clearing the session, and a test covers it.
+
+Not verified: a person clicking through by hand (the flows were scripted); browsers other than Edge (Chromium); keyboard-only and screen-reader use (F7); Playwright smoke tests (planned for F1 onward, section 9).
+
+Deviations from the plan: TypeScript 6.0 instead of the scaffold's 7, jsdom 29, React pinned `~19.3` (ADR-052). `BACKEND_PLAN.md` still shows `APP_URL=http://localhost:3000` in the B0 env block, with its note that it changes to `:5173` for the React app.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

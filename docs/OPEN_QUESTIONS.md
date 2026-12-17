@@ -19,7 +19,6 @@ Every item has a default, so no item blocks the backend. When an answer arrives,
 | --- | --- | --- |
 | Q7 | Guest preview cap is approximate for variable-bitrate files. Acceptable? | Accept; mention in the video. Alternative later: pre-cut 30 s preview files with ffmpeg at upload |
 | Q8 | Where do the 3D models come from: authored in Blender, or CC0 bases modified? | Blockout first, then authored; CC0 only with credits |
-| Q9 | Which fonts (display, body, handwriting)? | OFL fonts chosen in F0, for example a condensed sans for display, a neutral sans for body, a marker-style hand for labels |
 | Q10 | Should liked tracks also appear as an automatic "Liked songs" mixtape? | No, separate list |
 | Q11 | Should unlisted mixtapes get a shareable short link? | No, the normal URL is enough |
 | Q12 | Do we show VU meters (Web Audio analyser) in the deck? | Optional in F3, off in Lite mode |
