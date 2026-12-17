@@ -1,0 +1,32 @@
+/** 75 -> "1:15"; 3725 -> "1:02:05". */
+export function formatDuration(totalSec: number): string {
+  const sec = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = String(sec % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
+/** Album and mixtape lengths: 2520 -> "42 min"; 4500 -> "1 h 15 min". */
+export function formatLength(totalSec: number): string {
+  const min = Math.round(totalSec / 60);
+  return min >= 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
+}
+
+/** "2024-03-15" -> "15 Mar 2024" (release dates are calendar days, shown without a time zone shift). */
+export function formatDate(day: string): string {
+  const [y, m, d] = day.slice(0, 10).split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d)).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+}
+
+/** 1234 -> "1,234". */
+export const formatCount = (n: number): string => n.toLocaleString('en-US');
+
+/** 1 -> "1 follower", 2 -> "2 followers" (thousands separated). */
+export const plural = (n: number, word: string): string =>
+  `${formatCount(n)} ${word}${n === 1 ? '' : 's'}`;
