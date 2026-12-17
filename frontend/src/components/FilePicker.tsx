@@ -1,22 +1,35 @@
 import { useId, useRef, type ReactNode } from 'react';
-import { fileProblem } from '@/lib/uploadLimits';
-import { toast } from '@/stores/ui';
+import { pickFiles } from '@/lib/pickFiles';
 
 type Props = {
   label: ReactNode;
   /** MIME types for the file dialog and the quick check. */
   accept: string[];
   maxBytes: number;
-  onFile: (file: File) => void;
+  /** Called with the files that pass the checks (at least one). */
+  onFiles: (files: File[]) => void;
+  /** More than 1 allows choosing several files (bulk upload). */
+  maxFiles?: number;
   disabled?: boolean;
   className?: string;
+  /** Accessible name when the label is only an icon. */
+  ariaLabel?: string;
 };
 
 /**
  * A button that opens the file dialog. It checks type and size first, so obviously wrong files
  * are refused without an upload; the server still does the real checks.
  */
-export function FilePicker({ label, accept, maxBytes, onFile, disabled, className }: Props) {
+export function FilePicker({
+  label,
+  accept,
+  maxBytes,
+  onFiles,
+  maxFiles = 1,
+  disabled,
+  className,
+  ariaLabel,
+}: Props) {
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -28,18 +41,17 @@ export function FilePicker({ label, accept, maxBytes, onFile, disabled, classNam
         accept={accept.join(',')}
         className="sr-only"
         tabIndex={-1}
+        multiple={maxFiles > 1}
         onChange={(e) => {
-          const file = e.target.files?.[0];
+          const files = [...(e.target.files ?? [])];
           e.target.value = ''; // choosing the same file again fires change again
-          if (!file) return;
-          const problem = fileProblem(file, accept, maxBytes);
-          if (problem) return toast(problem, 'error');
-          onFile(file);
+          pickFiles(files, accept, maxBytes, maxFiles, onFiles);
         }}
       />
       <button
         type="button"
         disabled={disabled}
+        aria-label={ariaLabel}
         onClick={() => input.current?.click()}
         className={
           className ??

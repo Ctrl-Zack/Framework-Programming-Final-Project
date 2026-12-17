@@ -4,15 +4,15 @@ import { useUiStore } from '@/stores/ui';
 import { FilePicker } from './FilePicker';
 
 describe('FilePicker', () => {
-  const onFile = vi.fn();
+  const onFiles = vi.fn();
   beforeEach(() => {
-    onFile.mockReset();
+    onFiles.mockReset();
     useUiStore.setState({ toasts: [] });
   });
 
   const choose = (file: File) => {
     const { container } = render(
-      <FilePicker label="Upload" accept={['image/png']} maxBytes={10} onFile={onFile} />,
+      <FilePicker label="Upload" accept={['image/png']} maxBytes={10} onFiles={onFiles} />,
     );
     fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
   };
@@ -20,13 +20,13 @@ describe('FilePicker', () => {
   it('passes a valid file on', () => {
     const file = new File(['12345'], 'a.png', { type: 'image/png' });
     choose(file);
-    expect(onFile).toHaveBeenCalledWith(file);
+    expect(onFiles).toHaveBeenCalledWith([file]);
     expect(screen.getByRole('button', { name: 'Upload' })).toBeTruthy();
   });
 
   it('refuses a wrong type with a toast and no upload', () => {
     choose(new File(['x'], 'a.gif', { type: 'image/gif' }));
-    expect(onFile).not.toHaveBeenCalled();
+    expect(onFiles).not.toHaveBeenCalled();
     expect(useUiStore.getState().toasts[0]?.message).toMatch(/not supported/);
   });
 });

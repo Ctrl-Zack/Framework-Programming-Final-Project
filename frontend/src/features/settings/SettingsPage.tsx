@@ -143,7 +143,7 @@ function AvatarUpload({ user }: { user: Me }) {
             }
             accept={IMAGE_TYPES}
             maxBytes={AVATAR_MAX_BYTES}
-            onFile={(f) => upload.mutate(f)}
+            onFiles={([f]) => upload.mutate(f!)}
           />
           <span className="text-xs text-muted">JPEG, PNG or WebP, up to 2 MB.</span>
         </div>
