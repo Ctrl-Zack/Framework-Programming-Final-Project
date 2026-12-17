@@ -1,0 +1,31 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { libraryApi } from '@/api/endpoints/library';
+import { queryKeys } from '@/api/queryKeys';
+import { useAuthStore } from '@/stores/auth';
+import { toast } from '@/stores/ui';
+
+/** Which of these tracks the user likes (one request for the whole list, max 100 ids). */
+export function useLikedIds(trackIds: string[]): Set<string> {
+  const loggedIn = useAuthStore((s) => s.status === 'authenticated');
+  const ids = [...new Set(trackIds)].slice(0, 100);
+  const query = useQuery({
+    queryKey: queryKeys.likedIdsFor(ids),
+    queryFn: () => libraryApi.likedIds(ids),
+    enabled: loggedIn && ids.length > 0,
+  });
+  return new Set(query.data?.likedIds ?? []);
+}
+
+/** Like or unlike a track, then refresh every "liked ids" lookup. */
+export function useToggleLike() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ trackId, liked }: { trackId: string; liked: boolean }) =>
+      libraryApi.likeTrack(trackId, liked),
+    onSuccess: (_, { liked }) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.likedIds });
+      toast(liked ? 'Added to liked tracks' : 'Removed from liked tracks');
+    },
+    onError: () => toast('Could not update your likes. Try again.', 'error'),
+  });
+}
