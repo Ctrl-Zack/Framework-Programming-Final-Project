@@ -10,26 +10,28 @@ import {
 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Toaster } from '@/components/Toaster';
 import { useLogout } from '@/features/auth/useLogout';
+import { PlayerBar } from '@/features/player/PlayerBar';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/auth';
 
 /** The main frame: sidebar navigation, top search bar, page content, and a slot for the player bar. */
 export function AppLayout() {
   return (
-    <div className="grid min-h-screen grid-cols-[14rem_1fr] grid-rows-[auto_1fr_auto]">
+    <div className="grid h-screen grid-cols-[14rem_1fr] grid-rows-[auto_1fr_auto]">
       <Sidebar />
       <TopBar />
       <main id="main" className="col-start-2 overflow-y-auto p-6">
         <Outlet />
       </main>
-      {/* The player bar arrives in F1; this slot keeps its place in the layout. */}
       <footer
         aria-label="Player"
-        className="col-span-2 border-t border-shelf-line bg-shelf px-6 py-3 text-sm text-muted"
+        className="sticky bottom-0 col-span-2 border-t border-shelf-line bg-shelf"
       >
-        Nothing playing
+        <PlayerBar />
       </footer>
+      <Toaster />
     </div>
   );
 }
