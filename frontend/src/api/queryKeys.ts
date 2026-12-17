@@ -1,4 +1,5 @@
 import type { SearchParams, SearchType } from './endpoints/browse';
+import type { DayRange, Period } from './endpoints/analytics';
 import type { HistoryFilters } from './endpoints/me';
 
 // Query key factory: every TanStack Query key is built here, so invalidation uses the same keys.
@@ -24,4 +25,15 @@ export const queryKeys = {
   library: (list: string, page: number) => ['library', list, page] as const,
   history: (filters: HistoryFilters, page: number) => ['history', filters, page] as const,
   top: ['top'] as const,
+  track: (id: string) => ['track', id] as const,
+  /** Every studio album list (any status, any page). */
+  myAlbums: ['my-albums'] as const,
+  myAlbumsPage: (status: string, page: number) => ['my-albums', status, page] as const,
+  statusLog: (albumId: string) => ['status-log', albumId] as const,
+  /** Everything on the analytics dashboard, refreshed together after uploads or releases. */
+  analytics: ['analytics'] as const,
+  summary: (period: Period) => ['analytics', 'summary', period] as const,
+  series: (kind: string, range: DayRange) => ['analytics', kind, range] as const,
+  statusBreakdown: ['analytics', 'status-breakdown'] as const,
+  alerts: ['analytics', 'alerts'] as const,
 };
