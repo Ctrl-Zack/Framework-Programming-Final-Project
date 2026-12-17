@@ -1,0 +1,55 @@
+@import 'tailwindcss';
+
+/* Self-hosted OFL fonts (licences in /fonts). Latin subset, variable weight. */
+@font-face {
+  font-family: 'Oswald';
+  src: url('/fonts/oswald-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Caveat';
+  src: url('/fonts/caveat-latin-wght-normal.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Design tokens (FRONTEND_PLAN 3): Tailwind turns each into utilities, e.g. bg-ink, text-paper, font-display. */
+@theme {
+  --color-ink: #15120e; /* page background, near-black */
+  --color-shelf: #221c16; /* panels: sidebar, cards, player */
+  --color-shelf-line: #3a3128; /* borders on the shelf */
+  --color-paper: #f2e9d8; /* warm off-white: text and tape labels */
+  --color-muted: #a99f8e; /* secondary text */
+  --color-accent: #e4572e; /* default accent; each tape uses its own cassetteColor */
+  --color-ok: #6bbf59;
+  --color-warn: #f2b33d;
+  --color-danger: #e5484d;
+
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  --font-hand: 'Caveat', 'Comic Sans MS', cursive;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-ink font-body text-paper antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display tracking-wide uppercase;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

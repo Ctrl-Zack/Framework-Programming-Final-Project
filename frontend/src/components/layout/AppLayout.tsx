@@ -1,0 +1,158 @@
+import {
+  Disc3,
+  Home,
+  Library,
+  LogOut,
+  Search,
+  Settings,
+  Shield,
+  SlidersHorizontal,
+} from 'lucide-react';
+import type { FormEvent, ReactNode } from 'react';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useLogout } from '@/features/auth/useLogout';
+import { cn } from '@/lib/cn';
+import { useAuthStore } from '@/stores/auth';
+
+/** The main frame: sidebar navigation, top search bar, page content, and a slot for the player bar. */
+export function AppLayout() {
+  return (
+    <div className="grid min-h-screen grid-cols-[14rem_1fr] grid-rows-[auto_1fr_auto]">
+      <Sidebar />
+      <TopBar />
+      <main id="main" className="col-start-2 overflow-y-auto p-6">
+        <Outlet />
+      </main>
+      {/* The player bar arrives in F1; this slot keeps its place in the layout. */}
+      <footer
+        aria-label="Player"
+        className="col-span-2 border-t border-shelf-line bg-shelf px-6 py-3 text-sm text-muted"
+      >
+        Nothing playing
+      </footer>
+    </div>
+  );
+}
+
+function Sidebar() {
+  const user = useAuthStore((s) => s.user);
+  return (
+    <nav
+      aria-label="Main"
+      className="row-span-2 flex flex-col gap-1 border-r border-shelf-line bg-shelf p-4"
+    >
+      <Link to="/" className="mb-6 font-display text-3xl tracking-widest uppercase">
+        Ritmo
+      </Link>
+      <SideLink to="/" icon={<Home size={18} />} end>
+        Home
+      </SideLink>
+      <SideLink to="/search" icon={<Search size={18} />}>
+        Search
+      </SideLink>
+      {user && (
+        <SideLink to="/library" icon={<Library size={18} />}>
+          Library
+        </SideLink>
+      )}
+      {user?.role === 'ARTIST' && (
+        <SideLink to="/studio" icon={<SlidersHorizontal size={18} />}>
+          Studio
+        </SideLink>
+      )}
+      {user?.role === 'ADMIN' && (
+        <SideLink to="/admin" icon={<Shield size={18} />}>
+          Admin
+        </SideLink>
+      )}
+    </nav>
+  );
+}
+
+function SideLink({
+  to,
+  icon,
+  end,
+  children,
+}: {
+  to: string;
+  icon: ReactNode;
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      className={({ isActive }) =>
+        cn(
+          'flex items-center gap-3 rounded-md px-3 py-2 hover:bg-ink',
+          isActive && 'bg-ink text-accent',
+        )
+      }
+    >
+      {icon}
+      {children}
+    </NavLink>
+  );
+}
+
+function TopBar() {
+  const navigate = useNavigate();
+  const onSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const q = new FormData(e.currentTarget).get('q')?.toString().trim() ?? '';
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+  };
+  return (
+    <header className="col-start-2 flex items-center gap-4 border-b border-shelf-line px-6 py-3">
+      <form role="search" onSubmit={onSearch} className="flex-1">
+        <label htmlFor="top-search" className="sr-only">
+          Search tracks, albums, artists and mixtapes
+        </label>
+        <input
+          id="top-search"
+          name="q"
+          type="search"
+          placeholder="Search tracks, albums, artists, mixtapes"
+          className="w-full max-w-lg rounded-full border border-shelf-line bg-shelf px-4 py-2 placeholder:text-muted"
+        />
+      </form>
+      <AccountMenu />
+    </header>
+  );
+}
+
+function AccountMenu() {
+  const user = useAuthStore((s) => s.user);
+  const logout = useLogout();
+  if (!user) {
+    return (
+      <div className="flex gap-2">
+        <Link to="/login" className="rounded-md px-3 py-2 hover:bg-shelf">
+          Log in
+        </Link>
+        <Link to="/register" className="rounded-md bg-accent px-3 py-2 font-semibold text-ink">
+          Sign up
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-2">
+      <Disc3 size={18} aria-hidden className="text-accent" />
+      <span className="text-sm">{user.displayName}</span>
+      <Link to="/settings" className="rounded-md p-2 hover:bg-shelf" aria-label="Settings">
+        <Settings size={18} />
+      </Link>
+      <button
+        type="button"
+        onClick={logout}
+        className="rounded-md p-2 hover:bg-shelf"
+        aria-label="Log out"
+      >
+        <LogOut size={18} />
+      </button>
+    </div>
+  );
+}
