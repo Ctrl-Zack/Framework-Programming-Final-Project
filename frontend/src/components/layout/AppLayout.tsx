@@ -1,7 +1,9 @@
 import {
   Disc3,
   Home,
+  History,
   Library,
+  Mail,
   LogOut,
   Search,
   Settings,
@@ -9,7 +11,10 @@ import {
   SlidersHorizontal,
 } from 'lucide-react';
 import type { FormEvent, ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { playlistsApi } from '@/api/endpoints/playlists';
+import { queryKeys } from '@/api/queryKeys';
 import { Toaster } from '@/components/Toaster';
 import { useLogout } from '@/features/auth/useLogout';
 import { PlayerBar } from '@/features/player/PlayerBar';
@@ -53,9 +58,15 @@ function Sidebar() {
         Search
       </SideLink>
       {user && (
-        <SideLink to="/library" icon={<Library size={18} />}>
-          Library
-        </SideLink>
+        <>
+          <SideLink to="/library" icon={<Library size={18} />}>
+            Library
+          </SideLink>
+          <SideLink to="/history" icon={<History size={18} />}>
+            History
+          </SideLink>
+          <InvitesLink />
+        </>
       )}
       {user?.role === 'ARTIST' && (
         <SideLink to="/studio" icon={<SlidersHorizontal size={18} />}>
@@ -156,5 +167,24 @@ function AccountMenu() {
         <LogOut size={18} />
       </button>
     </div>
+  );
+}
+
+/** Invites with the number of pending ones (ADR-057); refreshed when the window gets focus. */
+function InvitesLink() {
+  const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
+  const count = invites.data?.length ?? 0;
+  return (
+    <SideLink to="/invites" icon={<Mail size={18} />}>
+      Invites
+      {count > 0 && (
+        <span
+          className="ml-auto rounded-full bg-accent px-2 text-xs font-bold text-ink"
+          aria-label={`${count} pending`}
+        >
+          {count}
+        </span>
+      )}
+    </SideLink>
   );
 }

@@ -11,8 +11,13 @@ import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { AlbumPage } from '@/features/album/AlbumPage';
 import { ArtistPage } from '@/features/artist/ArtistPage';
 import { HomePage } from '@/features/home/HomePage';
+import { HistoryPage } from '@/features/library/HistoryPage';
+import { LibraryPage } from '@/features/library/LibraryPage';
+import { InvitesPage } from '@/features/mixtapes/InvitesPage';
+import { MixtapePage } from '@/features/mixtapes/MixtapePage';
 import { NotFoundPage } from '@/features/NotFoundPage';
 import { SearchPage } from '@/features/search/SearchPage';
+import { SettingsPage } from '@/features/settings/SettingsPage';
 
 // Routes from FRONTEND_PLAN section 6. Screens marked Placeholder are built in later F1 parts.
 export const router = createBrowserRouter([
@@ -33,12 +38,12 @@ export const router = createBrowserRouter([
       { path: '/search', element: <SearchPage /> },
       { path: '/album/:id', element: <AlbumPage /> },
       { path: '/artist/:slug', element: <ArtistPage /> },
-      { path: '/mixtape/:id', element: <Placeholder title="Mixtape" /> },
+      { path: '/mixtape/:id', element: <MixtapePage /> },
       {
         path: '/library',
         element: (
           <RequireAuth>
-            <Placeholder title="Library" />
+            <LibraryPage />
           </RequireAuth>
         ),
       },
@@ -46,7 +51,15 @@ export const router = createBrowserRouter([
         path: '/history',
         element: (
           <RequireAuth>
-            <Placeholder title="History" />
+            <HistoryPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/invites',
+        element: (
+          <RequireAuth>
+            <InvitesPage />
           </RequireAuth>
         ),
       },
@@ -54,7 +67,7 @@ export const router = createBrowserRouter([
         path: '/settings',
         element: (
           <RequireAuth>
-            <Placeholder title="Settings" />
+            <SettingsPage />
           </RequireAuth>
         ),
       },
