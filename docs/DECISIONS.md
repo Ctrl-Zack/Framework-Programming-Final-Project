@@ -56,6 +56,9 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 050 | Fonts: Oswald, Inter, Caveat (resolves Q9) | Accepted |
 | 051 | `APP_URL` points to the React app | Accepted |
 | 052 | Frontend toolchain versions | Accepted |
+| 053 | F1 delivered in four reviewed parts | Accepted |
+| 054 | Player queue rules | Accepted |
+| 055 | Account-only actions for guests | Accepted |
 
 ---
 
@@ -215,4 +218,13 @@ Context: email links use `APP_URL`; during backend work it was the dev console o
 
 ### ADR-052 Frontend toolchain versions
 Context: `create-vite` 9 scaffolds TypeScript 7, oxlint and React 19.3, and the latest packages do not all fit together or this machine's Node 22.14. Decision (2026-12-17): TypeScript `~6.0.3` (typescript-eslint 8 supports `<6.1`); ESLint 9 + typescript-eslint + Prettier as the plan says, replacing oxlint; React and React DOM `~19.3.1` (`@react-three/fiber` 9 needs `<19.4`); React Router `^7.18` (the plan's major, not 8), with `RouterProvider` imported from `react-router/dom` so navigations can use `flushSync`; jsdom `^29` (jsdom 30+ needs Node 22.22). In Vitest, `react-router` and `react-router/dom` are aliased to their ESM files, because Node resolves them to different builds (ESM and CommonJS) and hooks would not find the router. Consequences: revisit the pins when upgrading Node or typescript-eslint; the test alias is only in the `test` block of `vite.config.ts`.
+
+### ADR-053 F1 delivered in four reviewed parts
+Context: F1 (all screens in 2D) is the largest iteration; `CLAUDE.md` allows a named part of an iteration per request. Decision (user, 2026-12-17): F1a listening (home, search, album, artist, player bar, like / save / follow, report); F1b mixtapes, collaborators, invites, library, history, settings; F1c studio and analytics; F1d admin, Playwright smoke test and a US-01..US-12 walkthrough. Each part stops for review with tests, a browser check and commit commands. Consequences: F1 is "In progress" until F1d; the F1 acceptance (every user story, smoke test) is checked at the end of F1d.
+
+### ADR-054 Player queue rules
+Context: US-04 lists the player controls but not how the queue behaves. Decision (user, 2026-12-17): playing a track from a list (album, search, chart, mixtape, liked tracks) replaces the queue with that list's playable tracks, starting at that track. Shuffle reorders only the tracks after the current one; turning it off restores the list order and keeps the current track. Previous restarts the track when more than 3 s have played, otherwise goes to the previous item. At the end of the queue with repeat off, playback stops; repeat all wraps around; repeat one loops the track (each loop is a new play). "Play next" inserts after the current item, "Add to queue" appends; the playing item cannot be removed. The queue lives in memory only and is lost on reload. Consequences: implemented in `features/player/engine.ts` and covered by `engine.test.ts`.
+
+### ADR-055 Account-only actions for guests
+Context: guests see like, save, follow, report and "new mixtape" actions that need an account; `USER_FLOWS.md` only says "401: log in first". Decision (user, 2026-12-17): the buttons are shown to guests; a click sends them to `/login?next=<current page>` without calling the API, and they return to the page after logging in (`useRequireLogin`). Consequences: guests discover the features; no 401 round trips for these actions.
 

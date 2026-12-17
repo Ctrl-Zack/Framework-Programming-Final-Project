@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F1. All screens in 2D** — not started. (Backend B0-B12 and F0 are done.)
+**F1. All screens in 2D** — in progress: F1a done; next **F1b** (mixtapes, collaborators, invites, library, history, settings), when the user asks (ADR-053).
 
 ## Phase 1: backend
 
@@ -31,7 +31,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
-| F1 | All screens in 2D | Not started | | |
+| F1 | All screens in 2D | In progress | 2026-12-17 | F1a: build ok, lint clean, Vitest 54/54, browser check passed |
 | F2 | 3D foundation | Not started | | |
 | F3 | The deck player | Not started | | |
 | F4 | Home and library shelves | Not started | | |
@@ -329,6 +329,43 @@ Fixed during the gate: logging out on a guarded page redirected to `/login?next=
 Not verified: a person clicking through by hand (the flows were scripted); browsers other than Edge (Chromium); keyboard-only and screen-reader use (F7); Playwright smoke tests (planned for F1 onward, section 9).
 
 Deviations from the plan: TypeScript 6.0 instead of the scaffold's 7, jsdom 29, React pinned `~19.3` (ADR-052). `BACKEND_PLAN.md` still shows `APP_URL=http://localhost:3000` in the B0 env block, with its note that it changes to `:5173` for the React app.
+
+### F1a. Listening screens and player — Done (2026-12-17)
+
+Part of F1 (ADR-053). Built in `frontend/src`:
+- Player engine `features/player/engine.ts`: one audio element outside React, a Zustand store with the queue, shuffle, repeat, volume (saved in `localStorage` as a UI preference), guest preview cut at 30 s with "Log in to hear the full track", a new stream URL once after an audio error (expired token), and stale-answer protection when the user skips quickly. Queue rules per ADR-054.
+- `PlayReporter` (`features/player/playReporter.ts`): counts only small forward steps between time updates (seeks never count), reports once at min(30 s, duration) in whole seconds rounded up.
+- `PlayerBar` in the app layout (now playing, controls, seek and volume sliders, preview badge, queue drawer with jump and remove), Media Session metadata and actions, keyboard shortcuts (Space, arrows, Shift+arrows, M; ignored in fields).
+- Pages:
+  - Home: new releases as tapes with "Show more", trending top 20, genre chips.
+  - Search: URL-synced query, tabs, track filters, sort with the API's default direction, pagination; "all" shows the top 5 of each kind with "See all".
+  - Album: tape, play all, save, report, track list with hidden or no-audio tracks dimmed for owners.
+  - Artist: follow with live count, top tracks, discography.
+- Shared:
+  - `TrackList` with play / pause, like, and a "More" menu (play next, add to queue, report).
+  - `CassetteCard2D` (SVG tape per colour and style, reels spin while playing, still with reduced motion) and album / artist / mixtape cards.
+  - `Dialog` (native `<dialog>`), `ReportDialog`, toasts, `QueryState` (404 shows "Not found"), `Pagination`, `useRequireLogin` (ADR-055).
+- API: catalog, browse, stream, library and report endpoint modules; query keys.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 54/54: engine (list start, next / previous with the 3 s rule, repeat off / all / one, shuffle and unshuffle, play next / add / remove, play reporting with a seek, guest preview cut and replay, short tracks not cut, error retry with resume, stale answers, volume), reporter, search URL state, formatting, pagination, plus the F0 tests.
+- In headless Edge against both dev servers and the seeded dev database:
+  - Home shows 4 tapes, 20 trending tracks and 10 genres.
+  - Guest plays a trending track: PREVIEW badge, stops at 30 s with the login link; the guest play was posted (200).
+  - Guest like goes to `/login?next=%2F`; after login, back on Home.
+  - Jazz chip -> 5 tracks with the genre box checked; sort by title gives A-Z with the order menu on "Ascending".
+  - "tape" search shows the Mixtapes section; hide explicit + EP -> 6 results.
+  - Album: play all (no preview badge), "Play next" puts track 4 after the current one, shuffle reorders only upcoming items, repeat cycles to "one", Next, Space pauses, ArrowRight seeks +5 s.
+  - Save (PUT 204), report (POST 201), like and unlike (PUT / DELETE 204, liked ids refreshed).
+  - Navigating to the artist page keeps playback going; follow / unfollow updates the count (2 -> 1 -> 2).
+  - A logged-in play is posted after 30 s, streamed with a 206 range; the dev database has the listener's plays (30-31 s) and the guests' anonymous plays.
+  - An unknown album id shows "Not found". No console errors besides the expected 401 (session check) and that 404.
+
+Not verified: pagination in the browser (the seed has exactly 20 public tracks, one page at the default limit 20; covered by a component test); Media Session controls (headless browser has no system media UI); a person using it by hand, keyboard-only navigation and screen readers (F7); other browsers.
+
+Deviations from the plan: the play reporter is a class used by the player engine rather than a `usePlayReporter` hook, so it counts without React re-renders; `PlayerBar` and the queue are in `features/player` as planned. The production bundle is 533 kB (Vite warns above 500 kB); route-level code splitting is left for F7 (performance).
+
+Dev data changed by the checks: the seed listener now also saves "Side A Stories", there is one synthetic SPAM report on that album (useful for the admin pages in F1d), and extra plays from the runs.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
