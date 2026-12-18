@@ -3,7 +3,7 @@ import { playerStore, usePlayer } from '@/stores/player';
 
 /**
  * Media Session API: the operating system's media controls and lock screen show the track and
- * can play, pause, skip and go back (FRONTEND_PLAN 5.3).
+ * can play, pause, stop, skip and go back (FRONTEND_PLAN 5.3).
  */
 export function useMediaSession() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
@@ -34,6 +34,7 @@ export function useMediaSession() {
       ['pause', () => p().toggle()],
       ['nexttrack', () => p().next()],
       ['previoustrack', () => p().previous()],
+      ['stop', () => p().stop()],
     ];
     for (const [action, handler] of handlers)
       navigator.mediaSession.setActionHandler(action, handler);

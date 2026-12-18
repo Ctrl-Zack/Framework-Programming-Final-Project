@@ -200,6 +200,33 @@ describe('player engine', () => {
     expect(audio.src).toBe('/api/tracks/t2/stream');
   });
 
+  it('stop rewinds and keeps the queue; play starts the same track again', async () => {
+    state().playList(tracks, 1);
+    await flush();
+    audio.tick(40);
+    state().stop();
+    expect(state().status).toBe('idle');
+    expect(state().currentTime).toBe(0);
+    expect(audio.currentTime).toBe(0);
+    expect(audio.paused).toBe(true);
+    expect(now()).toBe('t2');
+    expect(ids()).toHaveLength(5);
+
+    state().toggle();
+    await flush();
+    expect(state().status).toBe('playing');
+    expect(now()).toBe('t2');
+    expect(streamUrl).toHaveBeenCalledTimes(2); // a fresh start, so a new play can be counted
+  });
+
+  it('stop while a track is still loading keeps it from starting', async () => {
+    state().playList(tracks, 0); // the stream URL has not arrived yet
+    state().stop();
+    await flush();
+    expect(state().status).toBe('idle');
+    expect(audio.play).not.toHaveBeenCalled();
+  });
+
   it('volume is clamped and unmutes', () => {
     state().toggleMute();
     state().setVolume(1.7);
