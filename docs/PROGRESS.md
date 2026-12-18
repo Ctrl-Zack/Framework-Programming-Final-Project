@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F1. All screens in 2D** — in progress: F1a, F1b and F1c done; next **F1d** (admin pages, Playwright smoke test, US-01..US-12 walkthrough), when the user asks (ADR-053).
+**F2. 3D foundation** — not started. (Backend B0-B12, F0 and F1 are done.)
 
 ## Phase 1: backend
 
@@ -31,7 +31,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | Step | Content | Status | Date | Gate result |
 | --- | --- | --- | --- | --- |
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
-| F1 | All screens in 2D | In progress | 2026-12-17 | F1a-F1c: build ok, lint clean, Vitest 81/81, browser checks passed |
+| F1 | All screens in 2D | Done | 2026-12-18 | Build ok, lint clean, Vitest 83/83, Playwright smoke 2/2, US-01..US-12 walkthrough passed |
 | F2 | 3D foundation | Not started | | |
 | F3 | The deck player | Not started | | |
 | F4 | Home and library shelves | Not started | | |
@@ -450,6 +450,55 @@ Deviations from the plan:
 - The production bundle is now 1.1 MB (324 kB gzipped), mostly Recharts. Only artists need it; loading the studio routes on demand is the first item for F7 (performance).
 
 Dev data changed by the checks: two soft-deleted "Gate Tape EP Final" albums (taken down, then deleted) remain in the dev database as the spec requires, and their files still count towards Pita Kaset's storage (about 0.5 MB each); `pnpm db:reset` restores the seed. Mailpit holds the review emails.
+
+### F1d. Admin pages, smoke tests, user story walkthrough — Done (2026-12-18)
+
+Part of F1 (ADR-053); this completes F1. Decisions: ADR-061 (reports record only; moderation on the album page), ADR-062 (Playwright with the bundled Chromium). Dependency added: `@playwright/test` (dev). Built in `frontend/`:
+- API: `endpoints/admin.ts` (stats, review queue with approve / reject / take down, reports with resolve, users with suspend).
+- `/admin` (admins only; others see "Not allowed") with Overview, Review queue, Reports and Users tabs:
+  - Overview: plays today, open reports, waiting for review, users; users by role, albums by status.
+  - Review queue: status tabs (pending is the API default, oldest submission first), genre and submission-date filters in the URL, approve, reject with a reason (10-500), take down published ones.
+  - Reports: open / dismissed / action taken tabs, reason filter, link to the target (a track report shows the track and links to its album), resolve with outcome and an optional note; resolved ones show who, when and the note.
+  - Users: search, role and state filters, suspend / unsuspend with a confirmation (your own row shows "you", no button).
+- Album page: admins get Approve / Reject (in review) and Take down (published); the reason dialog is shared with the queue.
+- Smoke tests: `playwright.config.ts`, `tests/smoke.spec.ts` (listener: search, play 3 s, new mixtape from the track menu, check, delete, log out; artist: studio KPIs), `tests/helpers.ts`. `tsconfig.node.json` now type-checks them.
+- Removed the unused `Placeholder` component.
+
+Bug found by the smoke test and fixed: "Add to mixtape…" -> "New mixtape" closed both dialogs, because closing a native `<dialog>` from code also fires its `close` event, which was reported as a user close. `Dialog` now reports only closes the user makes; `Dialog.test.tsx` covers both cases and fails without the fix. (The F1b check had created mixtapes from the Library button only.)
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 83/83 (new: the two `Dialog` close cases), `pnpm exec playwright test` 2/2 against the dev servers with the seed.
+- Admin flow in headless Edge (test release created through the API, so the seed's "Waiting Room" stays pending for demos):
+  - An artist opening `/admin` sees "Not allowed"; the admin has the Admin link and the overview figures.
+  - Queue lists "Waiting Room" first (oldest), then the test release; genre + date filter leaves only the test release.
+  - Reject with "too short" shows "At least 10 characters…"; a proper reason rejects it (Rejected tab, Mailpit "Release rejected: …").
+  - The artist reopens and resubmits (API); the admin opens the album page, plays the pending track (stream URL 200) and approves there.
+  - A listener's album report appears; "Open album" -> Take down with a reason -> Taken down; the report is resolved as action taken with a note and shows under that tab.
+  - A track report shows "“Paper Sleeve” on Side A Stories" linking to the album; dismissed with a note.
+  - Users: search "admin" shows the own row with "you"; suspending a temporary account signed in elsewhere: its next page load goes to `/login?next=%2Flibrary`, logging in shows "Account suspended"; after unsuspend it logs in again.
+
+User story walkthrough on the final F1 code (every phase's browser script rerun, plus the Playwright smoke tests):
+
+| Story | Shown by | Result |
+| --- | --- | --- |
+| US-01 Register, log in, stay logged in | F0 script (backend with `JWT_ACCESS_TTL_SEC=30` for the expiry steps) | Pass: validation messages, check-email screen, 409 duplicate, verify link, wrong password, httpOnly SameSite=Strict cookie, nothing in web storage, reload keeps the session, 401 -> refresh -> retry, logout, forgot / reset, expired session -> `/login?next=` |
+| US-02 Artist manages albums and tracks | F1c script | Pass: create, cover rules, single and bulk upload, featured artists |
+| US-03 Browse, search, filter | F1a script | Pass: home sections, genre chip, sorts with the right order, filters, "all" sections |
+| US-04 Persistent player | F1a script, smoke test | Pass: guest 30 s preview, queue, shuffle, repeat, keys, range 206, plays counted, playback across pages |
+| US-05 Mixtapes | F1b script, smoke test | Pass |
+| US-06 Collaborate on mixtapes | F1b script | Pass: invite, email, badge, accept, roles, leave |
+| US-07 Release lifecycle | F1c script, F1d script | Pass: submit 422 list, review lock, reject reason, reopen, approve, unpublish, delete, timeline |
+| US-08 Admin moderation | F1d script | Pass |
+| US-09 Library and history | F1a and F1b scripts | Pass |
+| US-10 Artist analytics | F1c script, smoke test | Pass |
+| US-11 Catalogue and storage | F1c script | Pass: hide, replace audio, storage meter |
+| US-12 Edit or delete content and account | F1b and F1c scripts | Pass: profile, avatar, album edit rules, delete account |
+
+Not verified: the over-quota upload message, a future release date and the 90% storage email (backend E2E covers them); the suspended user's open tab before it reloads (its next API call gets 403 and shows the error message; no automatic logout); keyboard-only use of every screen and screen readers, and Lighthouse (F7); "works in full mode" (there is no 3D mode until F2); browsers other than Edge and Playwright's Chromium.
+
+Deviations from the plan: Lite mode cannot be forced in the smoke tests until it exists (F2); the bundle is 1.1 MB (route splitting planned first in F7).
+
+Dev data: the F1d runs leave one soft-deleted test album per run (taken down, then deleted, as the spec requires) and extra plays and reports (the F1a script files one SPAM report per run). Albums and accounts left by failed attempts were removed, and six old `f0_fan_*` accounts from earlier F0 runs were deleted. `pnpm db:reset` restores the seed exactly.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

@@ -64,6 +64,8 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 058 | Lite mode toggle arrives with the 3D in F2 | Accepted |
 | 059 | Track order in the studio: up and down buttons | Accepted |
 | 060 | Featured artists picked from artist search | Accepted |
+| 061 | Report resolution records only; moderation on the album page | Accepted |
+| 062 | Playwright smoke tests with the bundled Chromium | Accepted |
 
 ---
 
@@ -247,4 +249,10 @@ Context: artists may reorder tracks while an album is a draft, but no screen was
 
 ### ADR-060 Featured artists picked from artist search
 Context: US-07 allows editing a track's featured artists (`featuredArtistIds`, at most 5, other artists only). Decision (user, 2026-12-17): the track editor has a search box that queries `GET /search?type=artists`, hides the album's own artist and those already chosen, and shows chosen artists as removable chips; they are saved with the other track fields. Consequences: no new endpoint; artists are found by name.
+
+### ADR-061 Report resolution records only; moderation on the album page
+Context: admins resolve reports as `DISMISSED` or `ACTION_TAKEN` with a note (US-08); the spec does not say whether resolving also acts on the target. Decision (user, 2026-12-18): resolving records the status and note only. Each report links to its target: album and mixtape pages by id, and for a track the album it is on (looked up with `GET /tracks/:id`). Admins see moderation buttons on the album page itself: Approve and Reject for an album in review (after listening; admins may stream unpublished tracks), Take down for a published one; the review queue offers the same actions. Consequences: one take-down path with a required reason; an admin takes down first, then resolves the report as action taken.
+
+### ADR-062 Playwright smoke tests with the bundled Chromium
+Context: `FRONTEND_PLAN.md` section 9 asks for two Playwright smoke specs against the local backend with seed data. Decision (user, 2026-12-18): `@playwright/test` with its bundled Chromium (`pnpm exec playwright install chromium` once). `playwright.config.ts` starts the Vite dev server unless one is running; the backend must be running with the seed. The specs clean up what they create (the listener spec deletes its mixtape). Consequences: works on any OS; about 140 MB browser download on first install.
 

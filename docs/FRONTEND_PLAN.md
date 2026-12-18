@@ -169,7 +169,7 @@ frontend/
 | Player bar (global) | Controls, progress, volume, queue drawer | Expand button opens Deck view with spinning reels | 2D deck illustration |
 | `/studio` | Analytics dashboard | None (charts) | Same |
 | `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline, track order by up / down (ADR-059), featured artists (ADR-060) | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
-| `/admin/*` | Review queue, reports, users, stats | None | Same |
+| `/admin`, `/admin/releases`, `/admin/reports`, `/admin/users` | Overview (stats), review queue, reports, users; approve / reject / take down also on the album page for admins (ADR-061) | None | Same |
 | `/settings` | Profile, avatar, email prefs, become an artist, Lite mode (from F2, ADR-058), delete account | None | Same |
 | `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly rotating tape beside the form | Static illustration |
 
@@ -239,7 +239,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 ## 9. Testing
 
 - Vitest + Testing Library: API client refresh logic (mocked fetch: one refresh for parallel 401s), player store (queue, shuffle, repeat, preview cutoff), play reporter (seek does not count), Zod schemas.
-- Playwright smoke (`tests/smoke.spec.ts`, runs against local backend with seed data, Lite mode forced for speed): login as listener -> search -> play a track for 3 s -> create a mixtape and add the track -> logout. Second spec: artist login -> studio dashboard renders KPIs.
+- Playwright smoke (`tests/smoke.spec.ts`, bundled Chromium per ADR-062, runs against local backend with seed data; Lite mode forced for speed once it exists in F2): login as listener -> search -> play a track for 3 s -> create a mixtape and add the track -> logout. Second spec: artist login -> studio dashboard renders KPIs.
 - Manual visual checklist per iteration: colours, label legibility, styles, Lite mode parity.
 
 The brief's required test coverage applies to the backend; frontend tests are for confidence.
