@@ -10,7 +10,7 @@ export type Cassette3DProps = {
   color: string;
   style: CassetteStyle;
   label: { coverUrl: string | null; title: string; artistName: string };
-  /** Reels turn (the tape is playing). */
+  /** Reels turn (the tape is playing); they speed up and slow down smoothly. */
   spinning?: boolean;
   /** 0-1: how much tape has moved from the left pack to the right one. */
   progress?: number;
@@ -23,7 +23,8 @@ export type Cassette3DProps = {
 };
 
 const MAX_TILT = 0.3; // radians
-const REEL_SPEED = 3; // radians per second
+const REEL_SPEED = 3; // radians per second for a reel with a half-full pack
+const REEL_EASE = 10; // speed easing: a stopped reel is still within about 0.4 s
 const SETTLED = 0.001;
 
 /**
@@ -52,9 +53,21 @@ export function Cassette3D({
   const reelL = useRef<Mesh>(null);
   const reelR = useRef<Mesh>(null);
   // Pointer state lives in a ref: changing it must not re-render React.
-  const motion = useRef({ tiltX: 0, tiltY: 0, dragX: 0, dragY: 0, clock: 0, dragging: false });
+  const motion = useRef({
+    tiltX: 0,
+    tiltY: 0,
+    dragX: 0,
+    dragY: 0,
+    clock: 0,
+    dragging: false,
+    reelSpeed: 0,
+  });
   const pointer = useRef({ x: 0, y: 0 });
   const invalidate = useThree((s) => s.invalidate);
+
+  // Tape packs: the left one empties as the right one fills (FRONTEND_PLAN 5.3).
+  const left = MathUtils.lerp(1, 0.35, progress);
+  const right = MathUtils.lerp(0.35, 1, progress);
 
   useFrame((state, delta) => {
     const g = group.current;
@@ -71,13 +84,16 @@ export function Cassette3D({
     const targetY = m.tiltY + m.dragY + sway;
     g.rotation.x = MathUtils.damp(g.rotation.x, targetX, 8, delta);
     g.rotation.y = MathUtils.damp(g.rotation.y, targetY, 8, delta);
-    if (spinning) {
-      // Both reels turn the same way, as in a real deck.
-      if (reelL.current) reelL.current.rotation.y -= delta * REEL_SPEED;
-      if (reelR.current) reelR.current.rotation.y -= delta * REEL_SPEED;
+    // Ease the reel speed towards its target, and snap to 0 when it is too slow to see.
+    m.reelSpeed = MathUtils.damp(m.reelSpeed, spinning ? REEL_SPEED : 0, REEL_EASE, delta);
+    if (!spinning && m.reelSpeed < 0.05) m.reelSpeed = 0;
+    if (m.reelSpeed > 0) {
+      // The tape runs at a constant speed, so the reel with less tape on it turns faster.
+      if (reelL.current) reelL.current.rotation.y -= delta * m.reelSpeed * (0.675 / left);
+      if (reelR.current) reelR.current.rotation.y -= delta * m.reelSpeed * (0.675 / right);
     }
     const moving =
-      spinning ||
+      m.reelSpeed > 0 ||
       autoRotate ||
       Math.abs(g.rotation.x - targetX) > SETTLED ||
       Math.abs(g.rotation.y - targetY) > SETTLED;
@@ -124,10 +140,6 @@ export function Cassette3D({
   };
   // Leaving the page while hovering or dragging must not leave a grab cursor behind.
   useEffect(() => () => void (document.body.style.cursor = ''), []);
-
-  // Tape packs: the left one empties as the right one fills (FRONTEND_PLAN 5.3).
-  const left = MathUtils.lerp(1, 0.35, progress);
-  const right = MathUtils.lerp(0.35, 1, progress);
 
   return (
     <group
