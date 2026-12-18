@@ -16,9 +16,10 @@ import { TextField } from '@/components/TextField';
 import { artistNameSchema, profileSchema, type ProfileValues } from '@/lib/schemas';
 import { AVATAR_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
+import { useLite, useLiteStore } from '@/stores/lite';
 import { toast } from '@/stores/ui';
 
-/** Account settings (US-12). Each section saves on its own. Lite mode comes with the 3D in F2 (ADR-058). */
+/** Account settings (US-12). Each section saves on its own; Display (Lite mode) is stored in this browser. */
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   if (!user) return null; // RequireAuth renders this page only with a user
@@ -28,9 +29,43 @@ export function SettingsPage() {
       {!user.emailVerified && <VerifyNotice />}
       <ProfileSection user={user} />
       <EmailPrefsSection user={user} />
+      <DisplaySection />
       {user.role === 'LISTENER' && <BecomeArtistSection />}
       <DangerSection />
     </div>
+  );
+}
+
+/**
+ * Lite mode switch (ADR-064). Applies at once, no reload; saved in this browser only. Without
+ * WebGL, or after 3D failed in this visit, Lite mode is forced and the switch is disabled.
+ */
+function DisplaySection() {
+  const lite = useLite();
+  const { webgl, failed, choice, reducedMotion, setChoice } = useLiteStore();
+  const forced = !webgl || failed;
+  let note = '2D cassette pictures instead of 3D tapes. Every feature works the same.';
+  if (!webgl) note = 'This browser cannot show 3D, so Lite mode is always on.';
+  else if (failed) note = '3D stopped working in this visit, so Lite mode is on until you reload.';
+  else if (choice === null && reducedMotion)
+    note = 'On because your system asks for reduced motion. You can turn it off.';
+  return (
+    <Section title="Display">
+      <label className="flex items-center gap-3">
+        <input
+          type="checkbox"
+          className="size-4 accent-accent"
+          checked={lite}
+          disabled={forced}
+          onChange={(e) => setChoice(e.target.checked)}
+          aria-describedby="lite-note"
+        />
+        <span>Lite mode</span>
+      </label>
+      <p id="lite-note" className="text-sm text-muted">
+        {note}
+      </p>
+    </Section>
   );
 }
 
