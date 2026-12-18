@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail } from '@/api/types';
 import { Button } from '@/components/Button';
 import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { toTrackSummary } from '@/features/player/toTrackSummary';
@@ -81,6 +82,7 @@ function Album({ album }: { album: AlbumDetail }) {
             <Button variant="ghost" onClick={requireLogin(() => setReporting(true))}>
               <Flag size={16} /> Report
             </Button>
+            <AdminAlbumActions album={album} />
           </div>
         </div>
       </header>
