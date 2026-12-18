@@ -7,9 +7,9 @@ import { libraryApi } from '@/api/endpoints/library';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
+import { Tape } from '@/components/Tape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { toTrackSummary } from '@/features/player/toTrackSummary';
 import { TrackList } from '@/features/player/TrackList';
@@ -18,7 +18,7 @@ import { formatDate, formatLength } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
 import { toast } from '@/stores/ui';
 
-/** Album page (FRONTEND_PLAN 6): tracks, play all, save, report. */
+/** Album page (FRONTEND_PLAN 6): the tape (3D, or 2D in Lite mode), tracks, play all, save, report. */
 export function AlbumPage() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: queryKeys.album(id), queryFn: () => catalogApi.album(id) });
@@ -43,14 +43,17 @@ function Album({ album }: { album: AlbumDetail }) {
   return (
     <article className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end gap-6">
-        <div className="w-72">
-          <CassetteCard2D
-            color={album.cassette.color}
-            style={album.cassette.style}
-            coverUrl={album.coverUrl}
-            spinning={spinning}
-          />
-        </div>
+        <Tape
+          className="w-80"
+          color={album.cassette.color}
+          style={album.cassette.style}
+          coverUrl={album.coverUrl}
+          title={album.title}
+          artistName={album.artist.artistName}
+          spinning={spinning}
+          hoverTilt
+          dragRotate
+        />
         <div className="flex flex-col gap-2">
           <p className="text-sm tracking-widest text-muted uppercase">
             {album.type} · {album.genre.name}
