@@ -3,6 +3,11 @@ import { ARTIST, LISTENER, logIn } from './helpers.ts';
 
 // FRONTEND_PLAN 9: the two smoke flows. Each run cleans up what it creates.
 
+// Lite mode for speed (FRONTEND_PLAN 9): the flows test features, not the 3D.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('ritmo.lite', 'true'));
+});
+
 test('listener: search, play for 3 s, make a mixtape with the track, log out', async ({ page }) => {
   const tape = `Smoke Tape ${Date.now()}`;
   await logIn(page, LISTENER);
