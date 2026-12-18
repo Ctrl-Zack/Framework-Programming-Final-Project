@@ -59,6 +59,8 @@ export type PlayerActions = {
   /** Replaces the queue with `tracks` and plays `tracks[start]`. */
   playList: (tracks: TrackSummary[], start?: number) => void;
   toggle: () => void;
+  /** Stops and rewinds the current track, keeping the queue (the deck ejects the tape). */
+  stop: () => void;
   seek: (seconds: number) => void;
   next: () => void;
   previous: () => void;
@@ -223,6 +225,14 @@ export function createPlayer(deps: PlayerDeps) {
         if (previewEnded) return; // the preview is over; logging in is the way on
         if (audio.paused) void audio.play().catch(() => undefined);
         else audio.pause();
+      },
+      stop: () => {
+        if (get().status === 'idle' || get().queue.length === 0) return;
+        loadId++; // a stream URL still on its way must not start playing
+        audio.pause();
+        audio.currentTime = 0;
+        // 'idle' is the stopped state: play starts the current track again from the top.
+        set({ status: 'idle', currentTime: 0, previewEnded: false, error: null });
       },
       seek: (seconds) => {
         const limit = get().previewOnly ? Math.min(get().duration, PREVIEW_SEC) : get().duration;
