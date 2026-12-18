@@ -118,7 +118,8 @@ function TopBar() {
     navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
   };
   return (
-    <header className="col-start-2 flex items-center gap-4 border-b border-shelf-line px-6 py-3">
+    // Opaque, so a 3D tape scrolling up under it stays hidden (the canvas is behind the page).
+    <header className="col-start-2 flex items-center gap-4 border-b border-shelf-line bg-ink px-6 py-3">
       <form role="search" onSubmit={onSearch} className="flex-1">
         <label htmlFor="top-search" className="sr-only">
           Search tracks, albums, artists and mixtapes
