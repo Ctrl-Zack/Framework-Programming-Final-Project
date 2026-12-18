@@ -27,7 +27,10 @@ export function Dialog({ open, onClose, title, children, wide = false }: Props) 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // The close event also fires when `open` turns false and the effect closes the dialog; only a
+      // close the user made (Escape) should be reported, or a dialog that hands over to another one
+      // (Add to mixtape -> New mixtape) would also close its parent.
+      onClose={() => open && onClose()}
       aria-labelledby={titleId}
       className={`m-auto w-full ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-xl border border-shelf-line bg-shelf p-6 text-paper backdrop:bg-black/60`}
     >
