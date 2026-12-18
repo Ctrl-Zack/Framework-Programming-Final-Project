@@ -1,13 +1,17 @@
 import { createBrowserRouter } from 'react-router';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { AuthLayout } from '@/components/layout/AuthLayout';
-import { Placeholder } from '@/components/Placeholder';
 import { RequireAuth, RequireRole } from '@/components/RequireAuth';
 import { ForgotPasswordPage } from '@/features/auth/ForgotPasswordPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
+import { AdminLayout } from '@/features/admin/AdminLayout';
+import { AdminStatsPage } from '@/features/admin/AdminStatsPage';
+import { ReportsPage } from '@/features/admin/ReportsPage';
+import { ReviewQueuePage } from '@/features/admin/ReviewQueuePage';
+import { UsersPage } from '@/features/admin/UsersPage';
 import { AlbumPage } from '@/features/album/AlbumPage';
 import { ArtistPage } from '@/features/artist/ArtistPage';
 import { HomePage } from '@/features/home/HomePage';
@@ -23,7 +27,7 @@ import { AlbumsListPage } from '@/features/studio/AlbumsListPage';
 import { AnalyticsPage } from '@/features/studio/AnalyticsPage';
 import { StudioLayout } from '@/features/studio/StudioLayout';
 
-// Routes from FRONTEND_PLAN section 6. The admin Placeholder is built in F1d.
+// Routes from FRONTEND_PLAN section 6.
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,
@@ -89,12 +93,18 @@ export const router = createBrowserRouter([
         ],
       },
       {
-        path: '/admin/*',
+        path: '/admin',
         element: (
           <RequireRole roles={['ADMIN']}>
-            <Placeholder title="Admin" />
+            <AdminLayout />
           </RequireRole>
         ),
+        children: [
+          { index: true, element: <AdminStatsPage /> },
+          { path: 'releases', element: <ReviewQueuePage /> },
+          { path: 'reports', element: <ReportsPage /> },
+          { path: 'users', element: <UsersPage /> },
+        ],
       },
       { path: '*', element: <NotFoundPage /> },
     ],
