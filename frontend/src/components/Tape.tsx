@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import type { CassetteStyle } from '@/api/types';
 import { cn } from '@/lib/cn';
 import { useLite, useReducedMotion } from '@/stores/lite';
+import { useUiStore } from '@/stores/ui';
 import { CassetteCard2D } from './CassetteCard2D';
 import { ThreeBoundary } from './ThreeBoundary';
 
@@ -29,6 +30,7 @@ type Props = {
 export function Tape({ className, coverUrl = null, title, artistName, ...tape }: Props) {
   const lite = useLite();
   const still = useReducedMotion();
+  const deckOpen = useUiStore((s) => s.deckOpen);
   const flat = (
     <CassetteCard2D
       color={tape.color}
@@ -46,6 +48,8 @@ export function Tape({ className, coverUrl = null, title, artistName, ...tape }:
           <Suspense fallback={flat}>
             <TapeView
               className="size-full"
+              // The deck panel covers the page: stop drawing this tape meanwhile.
+              visible={!deckOpen}
               {...tape}
               label={{ coverUrl, title, artistName }}
               // Reduced motion: no turning on its own, no spinning reels (3D chosen anyway).
