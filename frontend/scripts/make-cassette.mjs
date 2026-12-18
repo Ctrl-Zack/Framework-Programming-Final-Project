@@ -2,12 +2,9 @@
 // Node names follow FRONTEND_PLAN 4.1; a Blender model can replace this file if it keeps them.
 // Scale: 1 unit = 1 cm, about 10 x 6.4 x 1.2, Y up, the label facing +Z.
 // Run from frontend/: pnpm models
-import { Document, NodeIO } from '@gltf-transform/core';
-import { KHRDracoMeshCompression } from '@gltf-transform/extensions';
-import { draco, weld } from '@gltf-transform/functions';
-import draco3d from 'draco3dgltf';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { addMesh, material, newModel, roundedRect, writeModel } from './gltf.mjs';
 
 const OUT = 'public/models/cassette.glb';
 
@@ -18,20 +15,6 @@ const WINDOW = { left: -2.2, right: 2.2, bottom: -1.2, top: 0.4 };
 const REEL_X = 1.4;
 const REEL_Y = -0.4;
 const FRONT = SHELL.d / 2;
-
-/** A rectangle with rounded corners as a THREE.Shape (or a hole path). */
-function roundedRect(path, left, bottom, width, height, r) {
-  path.moveTo(left + r, bottom);
-  path.lineTo(left + width - r, bottom);
-  path.quadraticCurveTo(left + width, bottom, left + width, bottom + r);
-  path.lineTo(left + width, bottom + height - r);
-  path.quadraticCurveTo(left + width, bottom + height, left + width - r, bottom + height);
-  path.lineTo(left + r, bottom + height);
-  path.quadraticCurveTo(left, bottom + height, left, bottom + height - r);
-  path.lineTo(left, bottom + r);
-  path.quadraticCurveTo(left, bottom, left + r, bottom);
-  return path;
-}
 
 const windowHole = () =>
   roundedRect(
@@ -148,56 +131,8 @@ function screwsGeometry() {
 // Turns a reel or tape node so that its local Y axis points along +Z (out of the tape's face).
 const FACE_FORWARD = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
 
-/** Copies one three.js geometry into the glTF document as a named node with one material. */
-function addMesh(
-  doc,
-  parent,
-  name,
-  geometry,
-  material,
-  { translation, rotation, uv = false } = {},
-) {
-  const buffer = doc.getRoot().listBuffers()[0];
-  const accessor = (array, type) =>
-    doc.createAccessor().setArray(array).setType(type).setBuffer(buffer);
-  const primitive = doc
-    .createPrimitive()
-    .setAttribute(
-      'POSITION',
-      accessor(new Float32Array(geometry.attributes.position.array), 'VEC3'),
-    )
-    .setAttribute('NORMAL', accessor(new Float32Array(geometry.attributes.normal.array), 'VEC3'))
-    .setMaterial(material);
-  if (uv)
-    primitive.setAttribute(
-      'TEXCOORD_0',
-      accessor(new Float32Array(geometry.attributes.uv.array), 'VEC2'),
-    );
-  if (geometry.index)
-    primitive.setIndices(accessor(new Uint32Array(geometry.index.array), 'SCALAR'));
-  const node = doc.createNode(name).setMesh(doc.createMesh(name).addPrimitive(primitive));
-  if (translation) node.setTranslation(translation);
-  if (rotation) node.setRotation(rotation);
-  parent.addChild(node);
-  return node;
-}
-
-/** One material per surface; the app recolours Shell and paints Label at runtime. */
-function material(doc, name, color, { roughness = 0.7, metalness = 0, alpha } = {}) {
-  const m = doc
-    .createMaterial(name)
-    .setBaseColorFactor([...color, alpha ?? 1])
-    .setRoughnessFactor(roughness)
-    .setMetallicFactor(metalness);
-  if (alpha !== undefined) m.setAlphaMode('BLEND');
-  return m;
-}
-
 async function main() {
-  const doc = new Document();
-  doc.createBuffer();
-  const root = doc.createNode('Cassette');
-  doc.createScene('Scene').addChild(root);
+  const { doc, root } = newModel('Cassette');
 
   const reelMaterial = material(doc, 'Reel', [0.93, 0.91, 0.87], { roughness: 0.5 });
   const tapeMaterial = material(doc, 'Tape', [0.2, 0.12, 0.07], { roughness: 0.4 });
@@ -235,19 +170,7 @@ async function main() {
     material(doc, 'Screw', [0.75, 0.75, 0.72], { roughness: 0.35, metalness: 1 }),
   );
 
-  const io = new NodeIO().registerExtensions([KHRDracoMeshCompression]).registerDependencies({
-    'draco3d.encoder': await draco3d.createEncoderModule(),
-    'draco3d.decoder': await draco3d.createDecoderModule(),
-  });
-  await doc.transform(weld(), draco());
-  await io.write(OUT, doc);
-
-  const triangles = doc
-    .getRoot()
-    .listMeshes()
-    .flatMap((m) => m.listPrimitives())
-    .reduce((sum, p) => sum + p.getIndices().getCount() / 3, 0);
-  console.log(`${OUT}: ${triangles} triangles`);
+  await writeModel(doc, OUT);
 }
 
 main().catch((error) => {
