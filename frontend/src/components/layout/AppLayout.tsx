@@ -10,26 +10,39 @@ import {
   Shield,
   SlidersHorizontal,
 } from 'lucide-react';
-import type { FormEvent, ReactNode } from 'react';
+import { useEffect, type FormEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import { Toaster } from '@/components/Toaster';
 import { useLogout } from '@/features/auth/useLogout';
+import { DeckPanel } from '@/features/player/DeckPanel';
 import { PlayerBar } from '@/features/player/PlayerBar';
 import { cn } from '@/lib/cn';
 import { useAuthStore } from '@/stores/auth';
+import { useUiStore } from '@/stores/ui';
 
-/** The main frame: sidebar navigation, top search bar, page content, and a slot for the player bar. */
+/** The main frame: sidebar navigation, top search bar, page content (or the tape deck), player bar. */
 export function AppLayout() {
+  const deckOpen = useUiStore((s) => s.deckOpen);
+  const { pathname } = useLocation();
+  // Following a link (sidebar, now-playing title) closes the deck to show the new page.
+  useEffect(() => useUiStore.getState().setDeckOpen(false), [pathname]);
+
   return (
     <div className="grid h-screen grid-cols-[14rem_1fr] grid-rows-[auto_1fr_auto]">
       <Sidebar />
       <TopBar />
-      <main id="main" className="col-start-2 overflow-y-auto p-6">
+      {/* While the deck is open the page stays mounted (scroll, forms) but hidden and inert. */}
+      <main
+        id="main"
+        inert={deckOpen}
+        className={cn('col-start-2 row-start-2 overflow-y-auto p-6', deckOpen && 'invisible')}
+      >
         <Outlet />
       </main>
+      {deckOpen && <DeckPanel />}
       <footer
         aria-label="Player"
         className="sticky bottom-0 col-span-2 border-t border-shelf-line bg-shelf"

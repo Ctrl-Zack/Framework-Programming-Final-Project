@@ -10,8 +10,10 @@ function savedVolume(): number {
 }
 
 /** The one audio element of the app. It lives outside React, so playback survives navigation. */
+export const playerAudio = new Audio();
+
 export const playerStore = createPlayer({
-  audio: new Audio(),
+  audio: playerAudio,
   streamUrl: streamApi.streamUrl,
   reportPlay: streamApi.reportPlay,
   volume: savedVolume(),

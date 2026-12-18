@@ -1,4 +1,5 @@
 import {
+  CassetteTape,
   ListMusic,
   Pause,
   Play,
@@ -14,10 +15,13 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/format';
-import { playerStore, usePlayer } from '@/stores/player';
+import { useLiteStore, resolveLite } from '@/stores/lite';
+import { playerAudio, playerStore, usePlayer } from '@/stores/player';
+import { useUiStore } from '@/stores/ui';
 import { PREVIEW_SEC } from './engine';
 import { Queue } from './Queue';
 import { useMediaSession } from './useMediaSession';
+import { startVuMeter } from './vuMeter';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
 
 /** The global player bar (US-04). It lives in the app layout, so it survives page navigation. */
@@ -42,6 +46,7 @@ export function PlayerBar() {
         <Progress />
       </div>
       <div className="flex items-center justify-end gap-2">
+        <DeckToggle />
         <button
           type="button"
           onClick={() => setQueueOpen((o) => !o)}
@@ -205,5 +210,27 @@ function VolumeControl() {
         className="w-24 accent-accent"
       />
     </>
+  );
+}
+
+/** Opens or closes the tape deck panel (ADR-067). */
+function DeckToggle() {
+  const open = useUiStore((s) => s.deckOpen);
+  const toggle = () => {
+    // This click lets the browser start Web Audio, so the VU meters start here (3D only).
+    if (!open && !resolveLite(useLiteStore.getState())) void startVuMeter(playerAudio);
+    useUiStore.getState().setDeckOpen(!open);
+  };
+  return (
+    <button
+      id="deck-toggle"
+      type="button"
+      onClick={toggle}
+      aria-label="Tape deck"
+      aria-expanded={open}
+      className={cn('rounded-md p-2 hover:bg-ink', open && 'text-accent')}
+    >
+      <CassetteTape size={18} />
+    </button>
   );
 }
