@@ -85,3 +85,19 @@ export const trackSchema = z.object({
 
 export type AlbumValues = z.infer<typeof albumSchema>;
 export type TrackValues = z.infer<typeof trackSchema>;
+
+// Admin moderation (ReasonDto): reject and take-down reasons are 10-500 characters.
+export const reasonSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .min(10, 'At least 10 characters, so the artist knows what to fix')
+    .max(500, 'At most 500 characters'),
+});
+// Report resolution note (ResolveReportDto): optional, up to 500.
+export const resolveSchema = z.object({
+  status: z.enum(['DISMISSED', 'ACTION_TAKEN']),
+  note: z.string().trim().max(500, 'At most 500 characters'),
+});
+export type ReasonValues = z.infer<typeof reasonSchema>;
+export type ResolveValues = z.infer<typeof resolveSchema>;

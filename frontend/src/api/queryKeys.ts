@@ -1,4 +1,5 @@
 import type { SearchParams, SearchType } from './endpoints/browse';
+import type { ReleaseFilters, ReportFilters, UserFilters } from './endpoints/admin';
 import type { DayRange, Period } from './endpoints/analytics';
 import type { HistoryFilters } from './endpoints/me';
 
@@ -36,4 +37,10 @@ export const queryKeys = {
   series: (kind: string, range: DayRange) => ['analytics', kind, range] as const,
   statusBreakdown: ['analytics', 'status-breakdown'] as const,
   alerts: ['analytics', 'alerts'] as const,
+  /** Everything on the admin pages; moderation actions refresh it all (stats included). */
+  admin: ['admin'] as const,
+  adminStats: ['admin', 'stats'] as const,
+  adminReleases: (f: ReleaseFilters, page: number) => ['admin', 'releases', f, page] as const,
+  adminReports: (f: ReportFilters, page: number) => ['admin', 'reports', f, page] as const,
+  adminUsers: (f: UserFilters, page: number) => ['admin', 'users', f, page] as const,
 };
