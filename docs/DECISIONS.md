@@ -66,6 +66,10 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 060 | Featured artists picked from artist search | Accepted |
 | 061 | Report resolution records only; moderation on the album page | Accepted |
 | 062 | Playwright smoke tests with the bundled Chromium | Accepted |
+| 063 | First cassette model: a scripted blockout | Accepted |
+| 064 | Lite mode rules | Accepted |
+| 065 | Album tape interactions in F2 | Accepted |
+| 066 | three.js pinned to 0.182 | Accepted |
 
 ---
 
@@ -255,4 +259,16 @@ Context: admins resolve reports as `DISMISSED` or `ACTION_TAKEN` with a note (US
 
 ### ADR-062 Playwright smoke tests with the bundled Chromium
 Context: `FRONTEND_PLAN.md` section 9 asks for two Playwright smoke specs against the local backend with seed data. Decision (user, 2026-12-18): `@playwright/test` with its bundled Chromium (`pnpm exec playwright install chromium` once). `playwright.config.ts` starts the Vite dev server unless one is running; the backend must be running with the seed. The specs clean up what they create (the listener spec deletes its mixtape). Consequences: works on any OS; about 140 MB browser download on first install.
+
+### ADR-063 First cassette model: a scripted blockout (resolves Q8)
+Context: F2 needs `cassette.glb`; Blender is not installed on the development machine and a CC0 model would need checking for brand marks. Decision (user, 2026-12-18): `frontend/scripts/make-cassette.mjs` (`pnpm models`) builds the cassette from simple three.js shapes with the exact node names of `FRONTEND_PLAN.md` 4.1 and writes a Draco-compressed GLB with gltf-transform (1,596 triangles, 12.6 KB). The meshes are read by name in `src/three/models/cassette.ts` instead of a gltfjsx-generated component; a missing node throws, so the 3D falls back to Lite. Consequences: the model is reproducible and explainable; a Blender model can replace the file later if it keeps the node names and the label UV layout (label 8 x 5 cm, window hole as in the script).
+
+### ADR-064 Lite mode rules
+Context: `FRONTEND_PLAN.md` 8 lists three inputs (no WebGL, `prefers-reduced-motion`, a Settings toggle) without saying which wins. Decision (user, 2026-12-18): no WebGL, or a 3D failure in this visit (error boundary, lost WebGL context), always means Lite, and the toggle is shown disabled with the reason. Otherwise the Settings toggle decides, stored as `ritmo.lite` in `localStorage`; until the user touches it, reduced motion turns Lite on. A failure is not stored, so a reload tries 3D again. With reduced motion and 3D chosen anyway, tapes do not sway and reels do not spin. Consequences: `resolveLite` in `src/stores/lite.ts` is the single rule; switching applies without a reload; in Lite mode the three.js chunk is never requested.
+
+### ADR-065 Album tape interactions in F2
+Context: the screens table gives the album page "a large tape that rotates on drag" and an "Open case" J-card; F2's acceptance names only hover tilt. Decision (user, 2026-12-18): F2 builds hover tilt and drag-to-rotate (springs back on release). The optional "Open case" scene with `case.glb` moves to the nice-to-have list after F8. Consequences: the album tape is decoration only; every action stays a DOM button.
+
+### ADR-066 three.js pinned to 0.182
+Context: three 0.183 and later warn on every page that `THREE.Clock` is deprecated, and `@react-three/fiber` 9 still creates one. Decision (2026-12-18): `three` and `@types/three` `~0.182.0` (within drei 10's and fiber 9's ranges). Consequences: no console warning from the libraries; revisit when fiber 10 is stable.
 

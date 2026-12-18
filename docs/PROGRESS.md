@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F2. 3D foundation** — not started. (Backend B0-B12, F0 and F1 are done.)
+**F3. The deck player** — not started, next when the user asks. (Backend B0-B12, F0, F1 and F2 are done.)
 
 ## Phase 1: backend
 
@@ -32,7 +32,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | --- | --- | --- | --- | --- |
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
 | F1 | All screens in 2D | Done | 2026-12-18 | Build ok, lint clean, Vitest 83/83, Playwright smoke 2/2, US-01..US-12 walkthrough passed |
-| F2 | 3D foundation | Not started | | |
+| F2 | 3D foundation | Done | 2026-12-18 | Build ok, lint clean, Vitest 92/92, Playwright smoke 2/2 (Lite), browser check passed |
 | F3 | The deck player | Not started | | |
 | F4 | Home and library shelves | Not started | | |
 | F5 | Mixtape editor polish | Not started | | |
@@ -499,6 +499,38 @@ Not verified: the over-quota upload message, a future release date and the 90% s
 Deviations from the plan: Lite mode cannot be forced in the smoke tests until it exists (F2); the bundle is 1.1 MB (route splitting planned first in F7).
 
 Dev data: the F1d runs leave one soft-deleted test album per run (taken down, then deleted, as the spec requires) and extra plays and reports (the F1a script files one SPAM report per run). Albums and accounts left by failed attempts were removed, and six old `f0_fan_*` accounts from earlier F0 runs were deleted. `pnpm db:reset` restores the seed exactly.
+
+### F2. 3D foundation — Done (2026-12-18)
+
+Decisions: ADR-063 (scripted blockout model, resolves Q8), ADR-064 (Lite mode rules), ADR-065 (album tape: hover tilt and drag rotate; "Open case" is nice-to-have), ADR-066 (three pinned to 0.182). Dependencies added: `three` ~0.182, `@react-three/fiber` 9, `@react-three/drei` 10; dev: `@types/three`, `@gltf-transform/*`, `draco3dgltf` (model script), `r3f-perf` (dev panel). Built in `frontend/`:
+- Assets: `scripts/make-cassette.mjs` (`pnpm models`) writes `public/models/cassette.glb` with the 4.1 node names (1,596 triangles, 12.6 KB, Draco); the Draco decoder is self-hosted in `public/draco/`; `public/models/CREDITS.md`.
+- `three/` (a lazy chunk, never loaded in Lite mode): `SceneRoot` (the one canvas, fixed behind the page, demand frameloop, DPR up to 1.75, redraw on scroll and resize, Lite on a lost context, Perf panel with `?perf` in dev only), `TapeView` (a drei View with camera, lights, light-panel environment), `Cassette3D` (style materials, drawn label, reels spin while playing, tape packs follow `progress`, hover tilt, drag rotate with spring back, sway), `useLabelTexture` (1024 x 640 canvas: cover, handwritten title, artist, side letter, stripe; LRU cache of 48), `materials.ts` (CLASSIC matte, CHROME glossy with clearcoat, METAL dark smoked with a metal strip, CLEAR see-through), `models/cassette.ts`.
+- Outside the chunk: `lib/webgl.ts`, `stores/lite.ts` (`resolveLite`), `components/Tape.tsx` (3D or 2D, 2D while loading, hidden from screen readers), `components/ThreeBoundary.tsx` (error -> 2D + Lite for the visit + toast), `lib/lru.ts`.
+- Album page uses the tape (3D with hover tilt and drag rotate); auth pages show a swaying tape beside the form on wide screens; Settings has a Display section with the Lite mode switch; the top bar is opaque now. Playwright smoke tests force Lite mode.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 92/92 (new: Lite rule and store, LRU cache, and that a Lite-mode tape never renders the 3D view, with a full-mode control case; the test was checked to fail when Lite is off), `pnpm exec playwright test` 2/2.
+- Bundle: three.js and drei are in lazy chunks (236 KB + 42 KB gzip); the main chunk grew by 5 KB; `r3f-perf` is not in the production build.
+- Headless Edge against the dev servers (SwiftShader WebGL unless noted):
+  - Album page in all four seed styles (CLASSIC, CHROME, METAL, CLEAR): right colour and material, label readable (handwritten title, artist, cover); screenshots checked by eye.
+  - Render on demand: 0 frames requested in 2 s idle; hover tilt changes the picture and settles back to the same image after leaving; drag rotates and springs back; 0 frames again after settling; reels turn while the album plays and frames stop after pause.
+  - Scrolling: the tape moves with the page and is hidden under the top bar.
+  - Draw calls: 8 per frame on the album page (budget 150), counted by wrapping WebGL's draw calls. On this laptop's integrated GPU (AMD Radeon, D3D11) at DPR 1.75 the drag runs at about 148 frames per second (headless, not vsync-limited).
+  - Login page: the tape sways (label stays in view).
+  - Settings: Lite on removes the canvas and shows 2D tapes, Lite off brings 3D back, both without a reload; stored as `ritmo.lite`.
+  - Lite mode: no request for three.js, drei, the 3D modules, the model or the decoder on four album pages and the login page.
+  - Blocked model download: toast "3D stopped working, so Lite mode is on for this visit.", 2D tape, nothing stored.
+  - Reduced motion, toggle untouched: 2D. No WebGL (`--disable-3d-apis`): 2D, switch checked and disabled with "This browser cannot show 3D, so Lite mode is always on."
+  - No console errors other than the guests' expected 401 session check. The F1a listening check (play, queue, keys, save, like, follow, plays counted) passes again with the 3D album page.
+  - Production build (`vite preview`) on the GPU: console clean. In dev on Windows, three.js passes on the D3D shader compiler's notes as warnings (X4122, X4008); the production build turns shader checks off (`checkShaderErrors`), so they do not appear there.
+
+Bug found and fixed during the check: switching to Lite unmounts the canvas, three.js then drops the WebGL context on purpose, and the context-loss handler took that as a failure (toast, Lite locked for the visit). A lost context now counts only while the app still wants 3D.
+
+Not verified: the r3f Perf panel shows FPS but its call and triangle counters read 0 with Views (draw calls were counted directly instead); real-world frame pacing on other laptops; Firefox and Safari; how the tape looks on a high-DPI screen to a person (screenshots were at DPR 1).
+
+Deviations from the plan: WebGL detection lives in `lib/webgl.ts` (not `three/useWebGLSupport.ts`) so it stays out of the 3D chunk; the cassette meshes are read by a hook instead of a gltfjsx component (ADR-063); the label cache key is the drawn inputs instead of album id + updatedAt; light panels instead of an HDR file in `/textures`; the auth tape sways instead of turning fully, so its blank back never shows; spinning reels and tape packs exist in `Cassette3D` now, and their deck behaviour (eased speed, packs following progress) is F3.
+
+Dev data: none changed (the F1a recheck left the seed as it was: save, like and follow restored; one more play and one SPAM report, as on every F1a run).
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

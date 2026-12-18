@@ -80,16 +80,16 @@ Scale: 1 unit = 1 cm; cassette about 10 x 6.4 x 1.2 units. Y up, facing +Z.
 
 ### 4.3 Pipeline
 
-1. Author in Blender (or start from a CC0 model; record source and licence in `frontend/public/models/CREDITS.md`). Apply transforms, name nodes per 4.1, one material per distinct surface.
+1. Author in Blender (or start from a CC0 model; record source and licence in `frontend/public/models/CREDITS.md`). Apply transforms, name nodes per 4.1, one material per distinct surface. The first `cassette.glb` is a scripted blockout instead: `pnpm models` runs `scripts/make-cassette.mjs`, which builds, Draco-compresses and writes it (ADR-063).
 2. Export glTF binary (`.glb`), Y up, with only the needed attributes.
 3. Optimise: `pnpm dlx @gltf-transform/cli optimize in.glb public/models/cassette.glb --compress draco --texture-compress webp --texture-size 1024`.
-4. Generate typed components: `pnpm dlx gltfjsx public/models/cassette.glb --types --output src/three/models/CassetteModel.tsx`, then keep only the structure the code needs.
+4. Generate typed components: `pnpm dlx gltfjsx public/models/cassette.glb --types --output src/three/models/CassetteModel.tsx`, then keep only the structure the code needs. (The cassette uses `src/three/models/cassette.ts` instead: a hook that reads the meshes by name and fails on a missing node, ADR-063.)
 5. Self-host the Draco decoder: copy `node_modules/three/examples/jsm/libs/draco/gltf/` to `public/draco/` and load with `useGLTF('/models/cassette.glb', '/draco/')`. Never load decoders from a CDN.
 6. `useGLTF.preload(...)` for models of the current route.
 
 ### 4.4 Runtime label textures
 
-- `useLabelTexture({ coverUrl, title, artistName, color, style })` draws into an offscreen 1024x640 canvas: paper background, cover image on the left, title and artist in the handwriting font, a coloured stripe. Returns a cached `CanvasTexture` (LRU cache of 48 keyed by album id + updatedAt).
+- `useLabelTexture({ coverUrl, title, artistName, color, style })` draws into an offscreen 1024x640 canvas: paper background, cover image on the left, title and artist in the handwriting font, a coloured stripe. Returns a cached `CanvasTexture` (LRU cache of 48 keyed by the drawn inputs, so a changed title or colour, also in the F6 designer preview, draws a new label; evicted textures are disposed). The canvas also leaves the window hole blank and adds a side letter.
 - Set `texture.colorSpace = THREE.SRGBColorSpace` and `texture.flipY = false` (glTF UV convention). Wait for `document.fonts.load(...)` before drawing.
 - Cover images must come from the same origin (they do, through the Vite proxy) and load with `img.crossOrigin = 'anonymous'`, otherwise the canvas becomes tainted and WebGL cannot use it.
 
@@ -119,7 +119,8 @@ frontend/
     three/
       SceneRoot.tsx  (the one Canvas, lights, environment, View.Port)
       models/        CassetteModel.tsx, DeckModel.tsx, ShelfModel.tsx
-      Cassette3D.tsx, Deck3D.tsx, Shelf3D.tsx, useLabelTexture.ts, materials.ts, useWebGLSupport.ts
+      TapeView.tsx (one tape in a View), Cassette3D.tsx, Deck3D.tsx, Shelf3D.tsx, useLabelTexture.ts, materials.ts
+    (WebGL detection is `lib/webgl.ts` and the Lite rule `stores/lite.ts`, outside `three/`, so Lite mode never loads the 3D chunk; `components/Tape.tsx` switches between 3D and `CassetteCard2D`)
     components/      Button, Dialog, Toast, Pagination, EmptyState, CassetteCard2D (Lite mode), ...
     lib/             format (durations, dates), cn, zod schemas
   tests/             Playwright specs
@@ -147,7 +148,7 @@ frontend/
 
 ### 5.4 3D scene architecture
 
-- `SceneRoot` mounts once in the root layout: `<Canvas frameloop="demand" dpr={[1, 1.75]} eventSource={document.getElementById('root')!} className="fixed inset-0 pointer-events-none">` with `<View.Port />`, a small HDR or `Environment preset` loaded from `/textures`, and shared lights.
+- `SceneRoot` mounts once in the root layout: `<Canvas frameloop="demand" dpr={[1, 1.75]} eventSource={document.getElementById('root')!} className="fixed inset-0 pointer-events-none">` with `<View.Port />`. Built: the canvas is `fixed` at `z-index: -1` behind the page (opaque bars hide tapes that scroll under them), and redraws on scroll and resize. Each View has its own camera, lights and an `Environment` made of drei `Lightformer`s (drawn locally, no HDR download), because a View renders its own scene.
 - Pages place `<View className="h-64 w-full">...</View>` where 3D should appear; each View has its own camera and controls.
 - `Cassette3D` props: `{ color, style, label: { coverUrl, title, artistName }, spinning?, progress?, hoverTilt?, onClick? }`. Pointer hover tilts the tape a few degrees; click triggers the DOM action passed in.
 - `Deck3D`: tape snaps into `CassetteSlot` with a short animation when a track starts; buttons animate on state changes; lid opens on eject.
@@ -160,7 +161,7 @@ frontend/
 | --- | --- | --- | --- |
 | `/` | Home: new releases, trending, genres | Shelf hero with up to 12 new-release tapes; hover pulls a tape out | 2D card row |
 | `/search` | Search with URL-synced filters, tabs, pagination | None (speed) | Same |
-| `/album/:id` | Album: tracks, play all, save, report | Large tape that rotates on drag; "Open case" shows J-card with tracklist | Cover + track list |
+| `/album/:id` | Album: tracks, play all, save, report | Large tape: hover tilt, drag to rotate (ADR-065); "Open case" J-card is nice-to-have after F8 | 2D cassette with the cover + track list |
 | `/artist/:slug` | Artist: follow, discography, top tracks | Small spinning tape per album (max 6) | 2D grid |
 | `/mixtape/:id` | Mixtape: entries with drag reorder, collaborators | Mixtape tape with handwritten title; label updates while editing | 2D |
 | `/library` | Tape shelf: saved albums, liked tracks, followed artists, my mixtapes, shared with me | Shelf of saved tapes (paginated by 12) | 2D grid |
@@ -171,7 +172,7 @@ frontend/
 | `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline, track order by up / down (ADR-059), featured artists (ADR-060) | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
 | `/admin`, `/admin/releases`, `/admin/reports`, `/admin/users` | Overview (stats), review queue, reports, users; approve / reject / take down also on the album page for admins (ADR-061) | None | Same |
 | `/settings` | Profile, avatar, email prefs, become an artist, Lite mode (from F2, ADR-058), delete account | None | Same |
-| `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly rotating tape beside the form | Static illustration |
+| `/login`, `/register`, `/verify-email`, `/reset-password`, `/forgot-password` | Auth | Slowly swaying tape beside the form (wide screens; still with reduced motion) | Static illustration |
 
 Uploads use `XMLHttpRequest` (not `fetch`) to report progress.
 
@@ -195,7 +196,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 
 ### F2. 3D foundation (1-2 days)
 - Assets v1: `cassette.glb` (even a simple blockout first), pipeline per 4.3, `CREDITS.md`.
-- `SceneRoot`, `View` usage, `useWebGLSupport`, Lite-mode switch, error boundary fallback.
+- `SceneRoot`, `View` usage, WebGL detection, Lite-mode switch (rules: ADR-064), error boundary fallback.
 - `Cassette3D` with label texture, four styles, hover tilt.
 - Use it on the album page and auth pages.
 - **Accept:** album page shows the tape in the right colour and style with a readable label; no console errors; Lite mode toggle works without reload; performance budget holds (check with the r3f `Perf` panel in dev only).
@@ -230,9 +231,12 @@ Each iteration: build, self-review against its acceptance list, record a short c
 - Demo script matching `PRODUCT_SPEC.md` section 10; rehearse once.
 - **Accept:** a fresh clone runs with `docker compose up -d`, backend `pnpm db:reset && pnpm start:dev`, frontend `pnpm dev`, and the full demo succeeds.
 
+### Nice to have (after F8)
+- Album page "Open case" with `case.glb` and the J-card tracklist (ADR-065).
+
 ## 8. Lite mode details
 
-- Detect WebGL with a test context; listen to `prefers-reduced-motion`; user toggle stored in `localStorage` (`ritmo.lite`).
+- Detect WebGL with a test context; listen to `prefers-reduced-motion`; user toggle stored in `localStorage` (`ritmo.lite`). Which wins: ADR-064 (no WebGL or a failure: always Lite; else the toggle; untouched toggle follows reduced motion).
 - `CassetteCard2D`: an SVG cassette outline filled with `cassetteColor`, label area showing cover and title, two reel circles that rotate with CSS when playing (and do not rotate with reduced motion).
 - The 3D chunk is never downloaded in Lite mode.
 
