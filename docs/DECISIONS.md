@@ -70,6 +70,8 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 064 | Lite mode rules | Accepted |
 | 065 | Album tape interactions in F2 | Accepted |
 | 066 | three.js pinned to 0.182 | Accepted |
+| 067 | Tape deck: scripted model, panel over the page, Stop ejects | Accepted |
+| 068 | VU meters from a Web Audio analyser | Accepted |
 
 ---
 
@@ -271,4 +273,10 @@ Context: the screens table gives the album page "a large tape that rotates on dr
 
 ### ADR-066 three.js pinned to 0.182
 Context: three 0.183 and later warn on every page that `THREE.Clock` is deprecated, and `@react-three/fiber` 9 still creates one. Decision (2026-12-18): `three` and `@types/three` `~0.182.0` (within drei 10's and fiber 9's ranges). Consequences: no console warning from the libraries; revisit when fiber 10 is stable.
+
+### ADR-067 Tape deck: scripted model, panel over the page, Stop ejects
+Context: F3 needs `deck.glb`, a place for the deck view and an "eject on stop", but the player had no stop and the plan does not say where the deck opens. Decision (user, 2026-12-18): `deck.glb` is a scripted blockout like the cassette (`scripts/make-deck.mjs`, shared helpers in `scripts/gltf.mjs`; 722 triangles, 14.8 KB), with the 4.1 node names plus `BtnXIcon`, `VuFace` and `VuMarks` meshes; `CassetteSlot` is a child of `Lid`, so the tape tilts out with the door. The deck opens from a button in the player bar as a panel over the page area (the page stays mounted, hidden and inert, so it keeps its state); Esc or the close button closes it and gives focus back; following a link closes it. The player gets `stop()`: pause, rewind to the start, keep the queue (status `idle`); the deck then opens its door and the tape rises; Play lowers it in, closes the door and starts the track again (a new play start). The deck keys work when clicked (REW = previous, Play = play/pause, FF = next, Stop and Eject = stop) and each has a DOM button (player bar, and Stop in the panel); the media session gets a stop handler. Consequences: ADR-054 is unchanged except that Stop exists; Lite mode shows a 2D deck in the same panel.
+
+### ADR-068 VU meters from a Web Audio analyser (resolves Q12)
+Context: Q12 asked whether the deck shows VU meters; routing the audio element through Web Audio is permanent and could silence playback if it goes wrong. Decision (user, 2026-12-18): the first time the deck opens in full mode, inside that click, the audio element is routed to the speakers and to left / right analysers; if the audio context does not reach `running`, nothing is routed. Needles show the RMS level; a mono track drives both from the left channel. Never in Lite mode. Consequences: works only because audio is same-origin (the stream comes through the same origin as the app); the seed's sine tones give a steady, not a dancing, needle.
 

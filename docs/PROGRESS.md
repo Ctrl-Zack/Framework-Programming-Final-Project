@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F3. The deck player** — not started, next when the user asks. (Backend B0-B12, F0, F1 and F2 are done.)
+**F4. Home and library shelves** — not started, next when the user asks. (Backend B0-B12 and F0-F3 are done.)
 
 ## Phase 1: backend
 
@@ -33,7 +33,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F0 | Setup and foundations | Done | 2026-12-17 | build ok, lint 0 problems, Vitest 29/29, browser acceptance passed |
 | F1 | All screens in 2D | Done | 2026-12-18 | Build ok, lint clean, Vitest 83/83, Playwright smoke 2/2, US-01..US-12 walkthrough passed |
 | F2 | 3D foundation | Done | 2026-12-18 | Build ok, lint clean, Vitest 92/92, Playwright smoke 2/2 (Lite), browser check passed |
-| F3 | The deck player | Not started | | |
+| F3 | The deck player | Done | 2026-12-18 | Build ok, lint clean, Vitest 97/97, Playwright smoke 2/2, browser check passed |
 | F4 | Home and library shelves | Not started | | |
 | F5 | Mixtape editor polish | Not started | | |
 | F6 | Studio cassette designer and dashboard polish | Not started | | |
@@ -531,6 +531,34 @@ Not verified: the r3f Perf panel shows FPS but its call and triangle counters re
 Deviations from the plan: WebGL detection lives in `lib/webgl.ts` (not `three/useWebGLSupport.ts`) so it stays out of the 3D chunk; the cassette meshes are read by a hook instead of a gltfjsx component (ADR-063); the label cache key is the drawn inputs instead of album id + updatedAt; light panels instead of an HDR file in `/textures`; the auth tape sways instead of turning fully, so its blank back never shows; spinning reels and tape packs exist in `Cassette3D` now, and their deck behaviour (eased speed, packs following progress) is F3.
 
 Dev data: none changed (the F1a recheck left the seed as it was: save, like and follow restored; one more play and one SPAM report, as on every F1a run).
+
+### F3. The deck player — Done (2026-12-18)
+
+Decisions: ADR-067 (scripted deck model, deck panel over the page, Stop rewinds and ejects), ADR-068 (VU meters from a Web Audio analyser, resolves Q12). No new dependencies. Built in `frontend/`:
+- Model: `scripts/make-deck.mjs` writes `public/models/deck.glb` (722 triangles, 14.8 KB, Draco; budget 25k / 800 KB); the GLB helpers moved to `scripts/gltf.mjs` (`cassette.glb` comes out byte-identical); `pnpm models` builds both; credits updated.
+- Player: `stop()` in the engine (pause, rewind, keep the queue, cancel a load in flight); media session stop handler.
+- `three/`: `Deck3D` (door and tape insert / eject in two stages, latched Play key, FF / REW / Stop dips on track changes and stop, clickable keys, VU needles and a meter glow while playing), `DeckView`, `models/deck.ts`, `models/useModelNodes.ts` (shared, checks every named node), `StudioLights` (shared by all Views). `Cassette3D` reels now ease up and down (stopped within about 0.4 s) and turn faster on the emptier side.
+- Player bar: tape deck button. `DeckPanel` (the page underneath stays mounted, hidden and inert; Esc and the close button return focus to the deck button; following a link closes it), `Deck2D` for Lite mode, `vuMeter.ts`. Page tapes stop drawing while the deck covers them (`View visible`).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 97/97 (new: stop rewinds and keeps the queue, stop during loading, and the deck panel in Lite mode: 2D deck, Stop, ejected state, Esc and focus), `pnpm exec playwright test` 2/2.
+- Headless Edge on this laptop's integrated GPU (AMD Radeon, D3D11) against the dev servers, logged in as the seed listener:
+  - Deck opens with the tape in, door closed, needles deflected and the faces lit; the page underneath is hidden and inert; focus on the close button.
+  - Playing: frames every vsync (about 144 per second headless). Pause: the door area is identical 0.5 s and 0.9 s after pausing (reels already still), then 0 frames in 2 s while paused.
+  - Seek +40 s while paused: the tape packs swap sides at once (screenshots compared).
+  - Stop (DOM button): door opens, tape rises, "Tape ejected. Press Play to put it back in.", Stop disabled, bar at 0:00; then 0 frames. The 3D Play key plays again (tape in, door closed); the 3D FF key skips to the next track.
+  - VU: needles deflected while playing versus resting after Stop (screenshots differ). With the seed's steady sine tones the needles hold still.
+  - Esc closes and focuses the deck button; the album page is as it was. A sidebar link with the deck open closes it and navigates.
+  - Lite mode: the 2D deck with turning reels, no canvas.
+  - Draw calls with the deck open and playing: about 25 per frame at DPR 1.75 (budget 150).
+  - No console errors (only the 401 session check of the login page).
+- The F2 browser check passes again with the changed tape. In SwiftShader one frame falls just after the 0.5 s mark after pause, because software rendering draws only 18 frames a second.
+
+Not verified: that the sound is actually audible after the Web Audio routing (headless has no speakers; the analysers receive the signal, the bar's time advances, and the element is connected to the output); VU needles on real music (the seed has only steady tones); other browsers; keyboard-only use of the panel beyond Esc and focus (F7).
+
+Deviations from the plan: the deck opens as a panel, not a separate view (ADR-067); frames are requested from `useFrame` while things move instead of switching to `frameloop="always"`; the 3D Play key pauses too (play/pause), as the player bar does.
+
+Dev data: plays from the listener and a guest preview; no other changes.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

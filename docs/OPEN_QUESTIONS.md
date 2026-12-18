@@ -20,7 +20,6 @@ Every item has a default, so no item blocks the backend. When an answer arrives,
 | Q7 | Guest preview cap is approximate for variable-bitrate files. Acceptable? | Accept; mention in the video. Alternative later: pre-cut 30 s preview files with ffmpeg at upload |
 | Q10 | Should liked tracks also appear as an automatic "Liked songs" mixtape? | No, separate list |
 | Q11 | Should unlisted mixtapes get a shareable short link? | No, the normal URL is enough |
-| Q12 | Do we show VU meters (Web Audio analyser) in the deck? | Optional in F3, off in Lite mode |
 | Q13 | Sound effects (tape click, eject)? | Off by default, toggle in settings, only if time allows |
 
 ## C. Known limitations accepted for this project

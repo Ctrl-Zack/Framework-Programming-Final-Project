@@ -58,7 +58,7 @@ Code relies on these node names. Any model swap must keep them.
 | File | Nodes (exact names) | Purpose |
 | --- | --- | --- |
 | `cassette.glb` | `Shell`, `Window`, `Label` (UV 0-1 over the printable area), `ReelL`, `ReelR` (rotate around local Y), `TapeL`, `TapeR` (tape packs, scaled on X/Z), `Screws` | Album and mixtape tape |
-| `deck.glb` | `Body`, `Lid` (hinge pivot at the lid's bottom edge), `CassetteSlot` (empty transform where the tape snaps in), `BtnPlay`, `BtnStop`, `BtnRew`, `BtnFF`, `BtnEject` (each pivot set for a press offset), `VuLeft`, `VuRight` (needles) | Player |
+| `deck.glb` | `Body`, `Lid` (hinge pivot at the lid's bottom edge), `CassetteSlot` (empty transform where the tape snaps in), `BtnPlay`, `BtnStop`, `BtnRew`, `BtnFF`, `BtnEject` (each pivot set for a press offset), `VuLeft`, `VuRight` (needles). Built (ADR-067): `CassetteSlot` is a child of `Lid`; extra meshes `BtnRewIcon` ... `BtnEjectIcon`, `VuFace`, `VuMarks` | Player |
 | `shelf.glb` | `Shelf`, `SlotAnchor_00` ... `SlotAnchor_11` (empty transforms) | Library and home hero |
 | `case.glb` (optional) | `CaseBack`, `CaseLid`, `JCard` | Album page "open the case" moment |
 
@@ -138,6 +138,7 @@ frontend/
 ### 5.3 Player engine
 
 - `stores/player.ts` owns one `HTMLAudioElement` created outside React. State: `queue`, `index`, `status` (`idle | loading | playing | paused | error`), `currentTime`, `duration`, `volume`, `shuffle`, `repeat`, `previewOnly`.
+- `stop()` (ADR-067): pause, rewind, keep the queue; status `idle`, so play starts the track again.
 - `playTrack(track, queue?)`: `GET /tracks/:id/stream-url` -> `audio.src = url` -> `play()`. On `error` (for example an expired stream token after a long pause): fetch a fresh URL once, restore `currentTime`, resume.
 - Guests: when `previewOnly` and `currentTime >= 30`, pause and show "Log in to hear the full track".
 - `usePlayReporter`: accumulates real listening time from `timeupdate` deltas under 1.5 s (seeks do not count) and posts `{ listenedSec }` once per track start when it reaches `min(30, duration)`.
@@ -151,8 +152,8 @@ frontend/
 - `SceneRoot` mounts once in the root layout: `<Canvas frameloop="demand" dpr={[1, 1.75]} eventSource={document.getElementById('root')!} className="fixed inset-0 pointer-events-none">` with `<View.Port />`. Built: the canvas is `fixed` at `z-index: -1` behind the page (opaque bars hide tapes that scroll under them), and redraws on scroll and resize. Each View has its own camera, lights and an `Environment` made of drei `Lightformer`s (drawn locally, no HDR download), because a View renders its own scene.
 - Pages place `<View className="h-64 w-full">...</View>` where 3D should appear; each View has its own camera and controls.
 - `Cassette3D` props: `{ color, style, label: { coverUrl, title, artistName }, spinning?, progress?, hoverTilt?, onClick? }`. Pointer hover tilts the tape a few degrees; click triggers the DOM action passed in.
-- `Deck3D`: tape snaps into `CassetteSlot` with a short animation when a track starts; buttons animate on state changes; lid opens on eject.
-- Invalidate frames on state changes; switch to `frameloop="always"` only while `status === 'playing'` and a deck or spinning tape is on screen.
+- `Deck3D`: tape snaps into `CassetteSlot` with a short animation when a track starts; buttons animate on state changes; lid opens on eject. Built: the door (`Lid`) tilts out and the tape rises on Stop; Play lowers it and closes the door; the Play key stays down while playing, FF / REW / Stop dip on track changes and stop; keys are clickable (ADR-067).
+- Invalidate frames on state changes; switch to `frameloop="always"` only while `status === 'playing'` and a deck or spinning tape is on screen. Built: the frameloop stays `demand`; a moving tape or deck asks for the next frame from `useFrame` until it has settled, which has the same effect.
 - Error boundary around the canvas: any WebGL or loader error switches the session to Lite mode and shows a toast.
 
 ## 6. Screens
@@ -167,7 +168,7 @@ frontend/
 | `/library` | Tape shelf: saved albums, liked tracks, followed artists, my mixtapes, shared with me | Shelf of saved tapes (paginated by 12) | 2D grid |
 | `/history` | Play history with date filter, top 5 | None | Same |
 | `/invites` | Pending mixtape invites: accept or decline; count badge in the sidebar (ADR-057) | None | Same |
-| Player bar (global) | Controls, progress, volume, queue drawer | Expand button opens Deck view with spinning reels | 2D deck illustration |
+| Player bar (global) | Controls, progress, volume, queue drawer, tape deck button | Deck panel over the page (ADR-067): 3D deck with reels, packs, keys, VU meters (ADR-068), Stop | 2D deck in the same panel |
 | `/studio` | Analytics dashboard | None (charts) | Same |
 | `/studio/albums`, `/studio/albums/:id` | Release manager: uploads with progress, submit dialog, status timeline, track order by up / down (ADR-059), featured artists (ADR-060) | Cassette designer: colour picker + style select with live tape preview | Colour swatch preview |
 | `/admin`, `/admin/releases`, `/admin/reports`, `/admin/users` | Overview (stats), review queue, reports, users; approve / reject / take down also on the album page for admins (ADR-061) | None | Same |
