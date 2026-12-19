@@ -14,26 +14,30 @@ import {
 import type { DayValue, TopTrack } from '@/api/types';
 import { cn } from '@/lib/cn';
 import { formatCount } from '@/lib/format';
-import { AMBER, segmentColor } from './vuSegments';
+import { segmentColor } from './vuSegments';
 
-// "Deck display" theme (ADR-071): a dark hi-fi display with an amber trace and VU segments.
+// "Deck display" theme (ADR-071): a dark hi-fi display with VU segments. The trace is cyan, a
+// cold lit display on dark glass (FRONTEND_ITERATIVE 4.6); the VU lamps keep green, amber, red.
 // Theme colours from index.css (SVG attributes cannot read Tailwind classes).
-const DISPLAY = '#0d0b09';
-const GRID = '#3a3128';
-const MUTED = '#a99f8e';
+const TRACE = '#62d0e6';
+const DISPLAY = '#0b0d11';
+const GRID = '#2a2f3a';
+const MUTED = '#9aa3b2';
 
-const tick = { fill: MUTED, fontSize: 11, fontFamily: 'Oswald, sans-serif', letterSpacing: 1 };
+const tick = { fill: MUTED, fontSize: 12, fontVariantNumeric: 'tabular-nums' };
 const axis = { stroke: GRID, tick, tickLine: false };
 const tooltip = {
-  contentStyle: { background: DISPLAY, border: `1px solid ${GRID}`, borderRadius: 6 },
-  labelStyle: { color: MUTED, fontFamily: 'Oswald, sans-serif', textTransform: 'uppercase' },
-  itemStyle: { color: AMBER },
+  contentStyle: { background: DISPLAY, border: `1px solid ${GRID}`, borderRadius: 12 },
+  labelStyle: { color: MUTED },
+  itemStyle: { color: TRACE },
 } as const;
-/** "2026-12-17" -> "17 DEC" for axis ticks. */
+/** "2026-12-17" -> "17 Dec" for axis ticks. */
 const shortDay = (day: string) =>
-  new Date(`${day}T00:00:00Z`)
-    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
-    .toUpperCase();
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
 
 /**
  * A chart on a display panel, with its numbers as a table under "Show data": the chart is for
@@ -52,15 +56,15 @@ function ChartFigure({
   children: React.ReactNode;
 }) {
   return (
-    <figure className="flex flex-col gap-2 rounded-lg border border-shelf-line bg-shelf p-3">
-      <figcaption className="flex items-center gap-2 font-display text-sm tracking-widest text-muted uppercase">
+    <figure className="glass flex flex-col gap-2 rounded-3xl p-3">
+      <figcaption className="flex items-center gap-2 px-1 text-sm font-semibold">
         {/* A small lit lamp, like a deck's display. */}
-        <span aria-hidden className="size-2 rounded-full bg-warn shadow-[0_0_6px_#f2b33d]" />
+        <span aria-hidden className="size-2 rounded-full bg-[#62d0e6] shadow-[0_0_6px_#62d0e6]" />
         {title}
       </figcaption>
       <div
         className={cn(
-          'chart-display rounded-md p-2 shadow-[inset_0_0_24px_rgba(0,0,0,0.7)]',
+          'chart-display rounded-xl p-2 shadow-[inset_0_0_24px_rgba(0,0,0,0.7)]',
           tall ? 'h-80' : 'h-56',
         )}
         style={{ background: DISPLAY }}
@@ -68,12 +72,12 @@ function ChartFigure({
       >
         {children}
       </div>
-      <details className="text-sm text-muted">
+      <details className="px-1 text-sm text-muted">
         <summary className="cursor-pointer">Show data</summary>
         <table className="mt-2 w-full">
           <tbody>
             {rows.map(([label, value]) => (
-              <tr key={label} className="border-t border-shelf-line">
+              <tr key={label} className="border-t border-paper/8">
                 <th scope="row" className="py-1 text-left font-normal">
                   {label}
                 </th>
@@ -110,8 +114,8 @@ export function DayLineChart({
         >
           <defs>
             <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={AMBER} stopOpacity={0.35} />
-              <stop offset="100%" stopColor={AMBER} stopOpacity={0} />
+              <stop offset="0%" stopColor={TRACE} stopOpacity={0.35} />
+              <stop offset="100%" stopColor={TRACE} stopOpacity={0} />
             </linearGradient>
           </defs>
           <CartesianGrid stroke={GRID} strokeDasharray="1 5" />
@@ -122,7 +126,7 @@ export function DayLineChart({
             type="monotone"
             dataKey="value"
             name={name}
-            stroke={AMBER}
+            stroke={TRACE}
             strokeWidth={2}
             fill={`url(#${fill})`}
             isAnimationActive={false}

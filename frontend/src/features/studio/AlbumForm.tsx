@@ -19,7 +19,7 @@ import { useAuthStore } from '@/stores/auth';
 import { canChange } from './editRules';
 
 const field =
-  'rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal disabled:opacity-50';
+  'rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal disabled:opacity-50';
 
 type Props = {
   /** Edit this album; without it the form creates one. */

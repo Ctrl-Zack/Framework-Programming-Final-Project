@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { GlassLink } from '@/components/glass/GlassLink';
 import { browseApi } from '@/api/endpoints/browse';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
@@ -123,12 +123,7 @@ function Genres() {
       <ul className="flex flex-wrap gap-2">
         {genres.data?.map((g) => (
           <li key={g.id}>
-            <Link
-              to={`/search?type=tracks&genreId=${g.id}`}
-              className="block rounded-full border border-shelf-line px-4 py-2 hover:border-accent hover:text-accent"
-            >
-              {g.name}
-            </Link>
+            <GlassLink to={`/search?type=tracks&genreId=${g.id}`}>{g.name}</GlassLink>
           </li>
         ))}
       </ul>

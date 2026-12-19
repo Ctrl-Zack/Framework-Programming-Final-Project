@@ -81,7 +81,7 @@ function TrackForm({
         <textarea
           rows={6}
           {...form.register('lyrics')}
-          className="rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal"
+          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
         />
         {errors.lyrics && <span className="text-danger">{errors.lyrics.message}</span>}
       </label>

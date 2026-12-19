@@ -108,7 +108,7 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
         <textarea
           rows={3}
           {...form.register('description')}
-          className="rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal"
+          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
         />
         {errors.description && <span className="text-danger">{errors.description.message}</span>}
       </label>

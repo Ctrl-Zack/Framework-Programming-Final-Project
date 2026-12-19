@@ -13,7 +13,7 @@ import { formatDateTime, formatDuration, plural } from '@/lib/format';
 import { playerStore } from '@/stores/player';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const field = 'rounded-md border border-shelf-line bg-ink px-2 py-1';
+const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
 
 /** Play history with date and genre filters, plus "my top 5" of the last 30 days (US-09). */
 export function HistoryPage() {
@@ -97,7 +97,7 @@ export function HistoryPage() {
           {items.map((item, i) => (
             <li
               key={item.playId}
-              className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2 hover:bg-shelf"
+              className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 glass-row px-2 py-2"
             >
               <button
                 type="button"
@@ -108,7 +108,7 @@ export function HistoryPage() {
                   )
                 }
                 aria-label={`Play ${item.track.title}`}
-                className="grid size-8 place-items-center rounded-full hover:bg-accent hover:text-ink"
+                className="grid size-8 place-items-center rounded-full hover:bg-paper/8 hover:text-paper"
               >
                 <Play size={16} />
               </button>
@@ -150,7 +150,7 @@ function TopFive() {
   return (
     <aside aria-labelledby="top-five" className="flex flex-col gap-4">
       <h2 id="top-five" className="text-2xl">
-        My top 5 <span className="font-body text-sm text-muted normal-case">last 30 days</span>
+        My top 5 <span className="text-sm font-normal text-muted">last 30 days</span>
       </h2>
       <QueryState
         isPending={top.isPending}

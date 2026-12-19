@@ -12,6 +12,7 @@ import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
 import { Tape } from '@/components/Tape';
+import { usePageTape } from '@/components/layout/usePageTape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { ReportDialog } from '@/features/report/ReportDialog';
 import { formatLength } from '@/lib/format';
@@ -47,6 +48,12 @@ export function MixtapePage() {
 
 type Open = 'collaborators' | 'delete' | 'report' | null;
 
+const VISIBILITY_LABEL: Record<PlaylistDetail['visibility'], string> = {
+  PUBLIC: 'Public',
+  UNLISTED: 'Unlisted',
+  PRIVATE: 'Private',
+};
+
 function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const [open, setOpen] = useState<Open>(null);
   // The form's title and colour while editing; null shows the saved ones.
@@ -62,6 +69,8 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
     (s) => s.status === 'playing' && playable.some((t) => t.id === s.queue[s.index]?.track.id),
   );
   const close = () => setOpen(null);
+  // The saved colour: the background should not flicker while the owner tries colours.
+  usePageTape(mixtape.cassetteColor);
 
   return (
     <article className="flex flex-col gap-6">
@@ -96,14 +105,14 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
           </section>
         ) : (
           <div className="flex flex-col gap-2">
-            <p className="text-sm tracking-widest text-muted uppercase">
-              Mixtape · {mixtape.visibility.toLowerCase()}
+            <p className="text-sm text-muted">
+              {VISIBILITY_LABEL[mixtape.visibility]} mixtape
               {mixtape.myRole &&
                 mixtape.myRole !== 'OWNER' &&
-                ` · you are ${mixtape.myRole.toLowerCase()}`}
+                `, you are ${mixtape.myRole === 'EDITOR' ? 'an editor' : 'a viewer'}`}
             </p>
             {/* Mixtape titles use the handwriting face (FRONTEND_PLAN 3). */}
-            <h1 className="font-hand text-6xl normal-case">{mixtape.title}</h1>
+            <h1 className="font-hand text-6xl font-bold">{mixtape.title}</h1>
             <p className="text-muted">
               by <span className="text-paper">{mixtape.owner.displayName}</span> ·{' '}
               {mixtape.trackCount} tracks · {formatLength(mixtape.totalDurationSec)}
@@ -223,7 +232,7 @@ function DeleteDialog({
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={() => remove.mutate()} loading={remove.isPending} className="bg-danger">
+        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="danger">
           Delete
         </Button>
       </div>

@@ -1,3 +1,4 @@
+import { GlassSegmented } from '@/components/glass/GlassSegmented';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -12,14 +13,13 @@ import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { STATUS_LABEL } from '@/features/studio/editRules';
-import { cn } from '@/lib/cn';
 import { formatDate, plural } from '@/lib/format';
 import { toast } from '@/stores/ui';
 import { ReasonDialog, type ReasonAction } from './ReasonDialog';
 
 const STATUSES: ReleaseStatus[] = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const field = 'rounded-md border border-shelf-line bg-ink px-2 py-1';
+const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
 
 /** Reads the queue filters from the URL; the API default status is PENDING_REVIEW. */
 function readFilters(url: URLSearchParams): ReleaseFilters {
@@ -71,24 +71,12 @@ export function ReviewQueuePage() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Review queue</h1>
-      <nav aria-label="Release status" className="flex flex-wrap gap-2">
-        {STATUSES.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={s === filters.status}
-            onClick={() => write({ status: s, page: undefined })}
-            className={cn(
-              'rounded-full border px-3 py-1 text-sm',
-              s === filters.status
-                ? 'border-accent text-accent'
-                : 'border-shelf-line text-muted hover:text-paper',
-            )}
-          >
-            {STATUS_LABEL[s]}
-          </button>
-        ))}
-      </nav>
+      <GlassSegmented
+        label="Release status"
+        options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+        value={filters.status}
+        onChange={(s) => write({ status: s as (typeof STATUSES)[number], page: undefined })}
+      />
       <form
         key={url.toString()}
         onSubmit={apply}

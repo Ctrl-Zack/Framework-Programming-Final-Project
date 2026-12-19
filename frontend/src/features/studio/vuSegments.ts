@@ -1,7 +1,7 @@
 // Theme colours from index.css (SVG attributes cannot read Tailwind classes).
-export const AMBER = '#f2b33d';
-const OK = '#6bbf59';
-const DANGER = '#e5484d';
+export const AMBER = '#e9b949';
+const OK = '#6fc28a';
+const DANGER = '#ef6b6b';
 
 /**
  * A VU lamp's colour by how far along the scale it sits (0-1): green, amber above 70%, red above

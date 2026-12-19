@@ -11,13 +11,21 @@ import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
 import { Tape } from '@/components/Tape';
+import { usePageTape } from '@/components/layout/usePageTape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { toTrackSummary } from '@/features/player/toTrackSummary';
 import { TrackList } from '@/features/player/TrackList';
 import { ReportDialog } from '@/features/report/ReportDialog';
+import { STATUS_LABEL } from '@/features/studio/editRules';
 import { formatDate, formatLength } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
 import { toast } from '@/stores/ui';
+
+const TYPE_LABEL: Record<AlbumDetail['type'], string> = {
+  ALBUM: 'Album',
+  EP: 'EP',
+  SINGLE: 'Single',
+};
 
 /** Album page (FRONTEND_PLAN 6): the tape (3D, or 2D in Lite mode), tracks, play all, save, report. */
 export function AlbumPage() {
@@ -47,6 +55,7 @@ function Album({ album }: { album: AlbumDetail }) {
   );
   const [reporting, setReporting] = useState(false);
   const requireLogin = useRequireLogin();
+  usePageTape(album.cassette.color);
 
   return (
     <article className="flex flex-col gap-6">
@@ -63,11 +72,11 @@ function Album({ album }: { album: AlbumDetail }) {
           dragRotate
         />
         <div className="flex flex-col gap-2">
-          <p className="text-sm tracking-widest text-muted uppercase">
-            {album.type} · {album.genre.name}
+          <p className="text-sm text-muted">
+            {TYPE_LABEL[album.type]}, {album.genre.name}
             {album.status && album.status !== 'PUBLISHED' && (
-              <span className="ml-2 rounded bg-warn px-1.5 text-xs font-bold text-ink">
-                {album.status.replace('_', ' ')}
+              <span className="ml-2 rounded-full bg-warn px-2 text-xs font-bold text-ink">
+                {STATUS_LABEL[album.status]}
               </span>
             )}
           </p>

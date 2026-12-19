@@ -16,7 +16,7 @@ import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/ui';
 
 const ROLES: Role[] = ['LISTENER', 'ARTIST', 'ADMIN'];
-const field = 'rounded-md border border-shelf-line bg-ink px-2 py-1';
+const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
 
 /** Users with search and filters; suspend and unsuspend (US-08). */
 export function UsersPage() {

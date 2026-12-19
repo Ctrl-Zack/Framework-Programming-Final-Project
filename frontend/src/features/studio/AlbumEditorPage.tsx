@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, ImageUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
+import { GlassLink } from '@/components/glass/GlassLink';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
@@ -101,12 +102,9 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusActions album={album} onChanged={refresh} />
             {status === 'PUBLISHED' && (
-              <Link
-                to={`/album/${album.id}`}
-                className="inline-flex items-center gap-2 rounded-md border border-shelf-line px-4 py-2 text-sm font-semibold hover:bg-shelf"
-              >
+              <GlassLink to={`/album/${album.id}`}>
                 <ExternalLink size={16} /> Public page
-              </Link>
+              </GlassLink>
             )}
             {canChange(status, 'structure') && <CoverUpload album={album} onUploaded={refresh} />}
           </div>
@@ -273,11 +271,7 @@ function UnpublishDialog({ album, open, onClose, onDone }: ActionDialogProps) {
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button
-          onClick={() => unpublish.mutate()}
-          loading={unpublish.isPending}
-          className="bg-danger"
-        >
+        <Button onClick={() => unpublish.mutate()} loading={unpublish.isPending} variant="danger">
           Unpublish
         </Button>
       </div>
@@ -308,7 +302,7 @@ function DeleteDialog({ album, open, onClose }: Omit<ActionDialogProps, 'onDone'
         <Button variant="ghost" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={() => remove.mutate()} loading={remove.isPending} className="bg-danger">
+        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="danger">
           Delete
         </Button>
       </div>
