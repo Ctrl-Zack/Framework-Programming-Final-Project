@@ -10,6 +10,7 @@ import type { QueryKey } from '@tanstack/react-query';
 import { Button } from '@/components/Button';
 import { ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
 import { Pagination } from '@/components/Pagination';
+import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TapeShelf } from '@/components/TapeShelf';
 import { QueryState } from '@/components/QueryState';
 import { MixtapeFormDialog } from '@/features/mixtapes/MixtapeFormDialog';
@@ -72,6 +73,7 @@ function PagedList<T>({
   load,
   empty,
   render,
+  skeleton,
 }: ListProps & {
   name: string;
   /** Defaults to the library list key; mixtape lists use the my-mixtapes key, so their changes refresh them. */
@@ -79,13 +81,18 @@ function PagedList<T>({
   load: (page: number) => Promise<Paginated<T>>;
   empty: string;
   render: (items: T[]) => React.ReactNode;
+  /** The shape of the list while it loads. */
+  skeleton: React.ReactNode;
 }) {
   const list = useQuery({
     queryKey: queryKey ?? queryKeys.library(name, page),
     queryFn: () => load(page),
     placeholderData: keepPreviousData,
   });
-  if (!list.data) return <QueryState isPending={list.isPending} error={list.error} what={name} />;
+  if (!list.data)
+    return (
+      <QueryState isPending={list.isPending} error={list.error} what={name} skeleton={skeleton} />
+    );
   if (list.data.meta.total === 0) return <p className="text-muted">{empty}</p>;
   return (
     <>
@@ -103,6 +110,7 @@ const LikedTracks = (p: ListProps) => (
   <PagedList
     {...p}
     name="liked tracks"
+    skeleton={<TrackListSkeleton />}
     load={meApi.likedTracks}
     empty="Tracks you like show up here."
     render={(tracks) => <TrackList tracks={tracks} />}
@@ -113,6 +121,7 @@ const SavedAlbums = (p: ListProps) => (
   <PagedList
     {...p}
     name="saved albums"
+    skeleton={<CardGridSkeleton />}
     load={meApi.savedAlbums}
     empty="Albums you save show up here."
     render={(albums) => <TapeShelf albums={albums} label="Saved albums" />}
@@ -123,6 +132,7 @@ const Following = (p: ListProps) => (
   <PagedList
     {...p}
     name="followed artists"
+    skeleton={<CardGridSkeleton round />}
     load={meApi.following}
     empty="Artists you follow show up here."
     render={(artists) => (
@@ -148,6 +158,7 @@ function Mixtapes({ scope, ...p }: ListProps & { scope: 'owned' | 'shared' }) {
       <PagedList
         {...p}
         name={`${scope} mixtapes`}
+        skeleton={<CardGridSkeleton />}
         queryKey={queryKeys.myPlaylistsPage(scope, p.page)}
         load={(page) => playlistsApi.mine(scope, page)}
         empty={

@@ -9,6 +9,7 @@ import type { AlbumDetail } from '@/api/types';
 import { Button } from '@/components/Button';
 import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
+import { PageSkeleton } from '@/components/Skeleton';
 import { Tape } from '@/components/Tape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { toTrackSummary } from '@/features/player/toTrackSummary';
@@ -23,7 +24,14 @@ export function AlbumPage() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: queryKeys.album(id), queryFn: () => catalogApi.album(id) });
   if (!album.data)
-    return <QueryState isPending={album.isPending} error={album.error} what="album" />;
+    return (
+      <QueryState
+        isPending={album.isPending}
+        error={album.error}
+        what="album"
+        skeleton={<PageSkeleton />}
+      />
+    );
   return <Album album={album.data} />;
 }
 

@@ -4,6 +4,7 @@ import { adminApi } from '@/api/endpoints/admin';
 import { queryKeys } from '@/api/queryKeys';
 import type { ReleaseStatus, Role } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
+import { FiguresSkeleton } from '@/components/Skeleton';
 import { STATUS_LABEL } from '@/features/studio/editRules';
 import { formatCount } from '@/lib/format';
 
@@ -16,7 +17,12 @@ export function AdminStatsPage() {
   return (
     <section className="flex flex-col gap-6">
       <h1 className="text-3xl">Overview</h1>
-      <QueryState isPending={stats.isPending} error={stats.error} what="statistics" />
+      <QueryState
+        isPending={stats.isPending}
+        error={stats.error}
+        what="statistics"
+        skeleton={<FiguresSkeleton count={8} />}
+      />
       {s && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

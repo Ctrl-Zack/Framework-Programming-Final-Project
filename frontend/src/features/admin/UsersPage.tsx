@@ -10,6 +10,7 @@ import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { TableSkeleton } from '@/components/Skeleton';
 import { formatDate } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/ui';
@@ -97,7 +98,12 @@ export function UsersPage() {
           Clear
         </Button>
       </form>
-      <QueryState isPending={users.isPending} error={users.error} what="users" />
+      <QueryState
+        isPending={users.isPending}
+        error={users.error}
+        what="users"
+        skeleton={<TableSkeleton />}
+      />
       {users.data?.meta.total === 0 && <p className="text-muted">No users match.</p>}
       <ul className="flex flex-col">
         {users.data?.data.map((u) => (

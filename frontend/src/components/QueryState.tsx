@@ -1,17 +1,29 @@
+import type { ReactNode } from 'react';
 import { ApiError } from '@/api/client';
 
-/** Loading and error states for a page's main query; 404 reads as "not found" (hidden or missing). */
+/**
+ * Loading and error states for a page's main query; 404 reads as "not found" (hidden or missing).
+ * While loading, `skeleton` shows the shape of what is coming (ADR-072); screen readers hear
+ * "Loading …" either way.
+ */
 export function QueryState({
   isPending,
   error,
   what,
+  skeleton,
 }: {
   isPending: boolean;
   error: unknown;
   what: string;
+  skeleton?: ReactNode;
 }) {
   if (isPending)
-    return (
+    return skeleton ? (
+      <div role="status">
+        <span className="sr-only">Loading {what}…</span>
+        {skeleton}
+      </div>
+    ) : (
       <p role="status" className="text-muted">
         Loading {what}…
       </p>

@@ -12,6 +12,7 @@ import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { TableSkeleton } from '@/components/Skeleton';
 import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { AlbumForm } from './AlbumForm';
@@ -60,7 +61,12 @@ export function AlbumsListPage() {
         {filter()}
         {STATUSES.map(filter)}
       </nav>
-      <QueryState isPending={albums.isPending} error={albums.error} what="releases" />
+      <QueryState
+        isPending={albums.isPending}
+        error={albums.error}
+        what="releases"
+        skeleton={<TableSkeleton />}
+      />
       {albums.data?.meta.total === 0 && <p className="text-muted">No releases here yet.</p>}
       <CardGrid>
         {albums.data?.data.map((a) => (
