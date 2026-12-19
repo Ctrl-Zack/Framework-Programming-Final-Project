@@ -5,16 +5,19 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import { libraryApi } from '@/api/endpoints/library';
 import { queryKeys } from '@/api/queryKeys';
 import type { ArtistDetail } from '@/api/types';
+import { ActionRow } from '@/components/ActionRow';
 import { Button } from '@/components/Button';
 import { AlbumCard, Avatar, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
+import { Hero } from '@/components/Hero';
 import { PageSkeleton } from '@/components/Skeleton';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { TrackList } from '@/features/player/TrackList';
+import { useListPlayback } from '@/features/player/useListPlayback';
 import { plural } from '@/lib/format';
 import { toast } from '@/stores/ui';
 
-/** Artist page (FRONTEND_PLAN 6): follow, top tracks, discography. */
+/** Artist page (FRONTEND_PLAN 6, R3): hero with play and follow, top tracks, discography. */
 export function ArtistPage() {
   const { slug = '' } = useParams();
   const artist = useQuery({
@@ -30,18 +33,34 @@ export function ArtistPage() {
         skeleton={<PageSkeleton />}
       />
     );
-  const a = artist.data;
+  return <Artist artist={artist.data} />;
+}
+
+function Artist({ artist: a }: { artist: ArtistDetail }) {
+  const playback = useListPlayback(a.topTracks);
   return (
     <article className="flex flex-col gap-8">
-      <header className="flex items-center gap-6">
-        <Avatar name={a.artistName} url={a.avatarUrl} className="size-32 text-5xl" />
-        <div className="flex flex-col gap-2">
-          <p className="text-sm text-muted">Artist</p>
-          <h1 className="text-5xl">{a.artistName}</h1>
-          <p className="text-muted">{plural(a.followerCount, 'follower')}</p>
-          <FollowButton artist={a} />
-        </div>
-      </header>
+      <Hero
+        // An artist has no tape of their own: the newest release's colour tints the hero.
+        color={a.albums[0]?.cassette.color}
+        coverUrl={a.avatarUrl}
+        art={
+          <Avatar name={a.artistName} url={a.avatarUrl} className="size-32 text-5xl sm:size-40" />
+        }
+        artSize="avatar"
+        kicker="Artist"
+        title={a.artistName}
+        meta={[plural(a.followerCount, 'follower'), plural(a.albums.length, 'release')]}
+        actions={
+          <ActionRow
+            name={`top tracks of ${a.artistName}`}
+            playing={playback.playing}
+            onPlay={playback.onPlay}
+            playDisabled={a.topTracks.length === 0}
+            toggle={<FollowButton artist={a} />}
+          />
+        }
+      />
       {a.bio && <p className="max-w-2xl whitespace-pre-line text-muted">{a.bio}</p>}
       <section aria-labelledby="top-tracks">
         <h2 id="top-tracks" className="mb-2 text-2xl">
@@ -87,11 +106,11 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
   const following = artist.following === true;
   return (
     <Button
-      variant={following ? 'ghost' : 'primary'}
+      // The toggle beside Play is clear glass; the word stays, as a person icon alone is unclear.
+      variant="ghost"
       aria-pressed={following}
       loading={follow.isPending}
       onClick={requireLogin(() => follow.mutate(!following))}
-      className="self-start"
     >
       {following ? <UserCheck size={16} /> : <UserPlus size={16} />}{' '}
       {following ? 'Following' : 'Follow'}

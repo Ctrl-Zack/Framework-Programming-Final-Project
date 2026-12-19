@@ -23,9 +23,8 @@ export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
                   ? `${STATUS_LABEL[e.from]} → ${STATUS_LABEL[e.to]}`
                   : `Created as ${STATUS_LABEL[e.to].toLowerCase()}`}
               </strong>
-              <span className="text-muted">
-                {' '}
-                · {e.actor ? e.actor.displayName : 'Scheduled job'} · {formatDateTime(e.createdAt)}
+              <span className="ml-3 text-muted">
+                {e.actor ? e.actor.displayName : 'Scheduled job'}, {formatDateTime(e.createdAt)}
               </span>
             </p>
             {e.reason && <p className="mt-1 text-muted">“{e.reason}”</p>}

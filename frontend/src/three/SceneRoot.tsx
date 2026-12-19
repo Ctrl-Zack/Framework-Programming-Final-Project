@@ -1,6 +1,7 @@
 import { View } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { lazy, Suspense, useEffect } from 'react';
+import { NeutralToneMapping } from 'three';
 import { resolveLite, useLiteStore } from '@/stores/lite';
 
 // The r3f performance panel, in development only, with ?perf in the URL (FRONTEND_PLAN F2).
@@ -21,9 +22,18 @@ export default function SceneRoot() {
       dpr={[1, 1.75]}
       eventSource={document.getElementById('root')!}
       style={{ position: 'fixed', inset: 0, zIndex: -1 }}
-      // Shader checks read compiler logs (a GPU stall, and harmless driver notes on Windows):
-      // on in development to catch real errors, off in the production build.
-      onCreated={({ gl }) => void (gl.debug.checkShaderErrors = import.meta.env.DEV)}
+      // Soft shadow maps (PCFSoftShadowMap), cast only by each View's key light (R4).
+      shadows="soft"
+      onCreated={({ gl }) => {
+        // Shader checks read compiler logs (a GPU stall, and harmless driver notes on Windows):
+        // on in development to catch real errors, off in the production build.
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
+        // Neutral (Khronos PBR Neutral) keeps base colours true and only compresses highlights,
+        // so chrome and clear coats do not blow out to flat white. The plan's AgX turned every
+        // tape colour pastel (FRONTEND_ITERATIVE 5.1, ADR-085).
+        gl.toneMapping = NeutralToneMapping;
+        gl.toneMappingExposure = 1;
+      }}
     >
       <View.Port />
       <RedrawOnScroll />

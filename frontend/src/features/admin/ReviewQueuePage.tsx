@@ -12,7 +12,7 @@ import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
-import { STATUS_LABEL } from '@/features/studio/editRules';
+import { STATUS_LABEL, TYPE_LABEL } from '@/features/studio/editRules';
 import { formatDate, plural } from '@/lib/format';
 import { toast } from '@/stores/ui';
 import { ReasonDialog, type ReasonAction } from './ReasonDialog';
@@ -164,7 +164,7 @@ function ReleaseRow({
   });
   return (
     // Phones: the buttons move under the album.
-    <li className="grid grid-cols-[5rem_1fr] items-center gap-4 rounded-lg border border-shelf-line p-3 sm:grid-cols-[5rem_1fr_auto]">
+    <li className="glass grid grid-cols-[5rem_1fr] items-center gap-4 rounded-3xl p-4 sm:grid-cols-[5rem_1fr_auto]">
       <CassetteCard2D
         color={album.cassette.color}
         style={album.cassette.style}
@@ -174,10 +174,15 @@ function ReleaseRow({
         <Link to={`/album/${album.id}`} className="font-semibold hover:underline">
           {album.title}
         </Link>
-        <p className="truncate text-sm text-muted">
-          {album.artist.artistName} · {album.type.toLowerCase()} · {album.genre.name} ·{' '}
-          {plural(album.trackCount, 'track')} · release {formatDate(album.releaseDate)}
-        </p>
+        {/* Separate items, not a dot-joined string (audit F9). */}
+        <ul className="flex flex-wrap gap-x-3 text-sm text-muted">
+          <li className="text-paper">{album.artist.artistName}</li>
+          <li>
+            {TYPE_LABEL[album.type]}, {album.genre.name}
+          </li>
+          <li>{plural(album.trackCount, 'track')}</li>
+          <li>Release {formatDate(album.releaseDate)}</li>
+        </ul>
       </div>
       <div className="col-span-2 flex gap-2 sm:col-span-1">
         {album.status === 'PENDING_REVIEW' && (
@@ -191,11 +196,7 @@ function ReleaseRow({
           </>
         )}
         {album.status === 'PUBLISHED' && (
-          <Button
-            variant="ghost"
-            onClick={() => onAct('takedown')}
-            className="border-danger text-danger"
-          >
+          <Button variant="danger" onClick={() => onAct('takedown')}>
             Take down
           </Button>
         )}

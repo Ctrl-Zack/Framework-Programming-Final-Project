@@ -1,16 +1,8 @@
-import {
-  Flag,
-  Heart,
-  ListEnd,
-  ListPlus,
-  ListStart,
-  MoreHorizontal,
-  Pause,
-  Play,
-} from 'lucide-react';
+import { Flag, Heart, ListEnd, ListPlus, ListStart, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { TrackSummary } from '@/api/types';
+import { MoreMenu, type MoreItem } from '@/components/MoreMenu';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { useLikedIds, useToggleLike } from '@/features/library/useLikes';
 import { AddToMixtapeDialog } from '@/features/mixtapes/AddToMixtapeDialog';
@@ -25,6 +17,9 @@ type Props = {
   /** Number column: the album's track number, or the position in the list (charts, search). */
   numbering?: 'trackNumber' | 'position';
   showAlbum?: boolean;
+  /** False on an album by one artist: the artist is in the hero, featured artists still show. */
+  showArtist?: boolean;
+  /** Play counts, only where they rank the list (charts, top tracks, search by plays). */
   showPlays?: boolean;
   /** Ids that cannot be played (hidden, no audio): shown dimmed without a play button. */
   unavailableIds?: Set<string>;
@@ -39,6 +34,7 @@ export function TrackList({
   tracks,
   numbering = 'position',
   showAlbum = true,
+  showArtist = true,
   showPlays = false,
   unavailableIds,
   empty = 'No tracks.',
@@ -58,6 +54,7 @@ export function TrackList({
             track={track}
             number={numbering === 'trackNumber' ? track.trackNumber : i + 1}
             showAlbum={showAlbum}
+            showArtist={showArtist}
             showPlays={showPlays}
             liked={liked.has(track.id)}
             available={!unavailableIds?.has(track.id)}
@@ -80,6 +77,7 @@ type RowProps = {
   track: TrackSummary;
   number: number;
   showAlbum: boolean;
+  showArtist: boolean;
   showPlays: boolean;
   liked: boolean;
   available: boolean;
@@ -92,6 +90,7 @@ function TrackRow({
   track,
   number,
   showAlbum,
+  showArtist,
   showPlays,
   liked,
   available,
@@ -114,27 +113,31 @@ function TrackRow({
         !available && 'opacity-50',
       )}
     >
-      <span className="text-center text-sm text-muted">
-        {available ? (
+      {/* The number is a sibling of the play button, not inside it: the button's name ("Play
+          <title>") would not contain its visible text, which screen reader users speaking
+          commands rely on (Lighthouse label-content-name-mismatch). */}
+      <span className="relative grid h-8 place-items-center text-sm text-muted">
+        <span
+          aria-hidden={available && !isCurrent ? true : undefined}
+          className={cn(
+            available && 'group-focus-within:invisible group-hover:invisible',
+            available && isCurrent && 'invisible',
+          )}
+        >
+          {number}
+        </span>
+        {available && (
           <button
             type="button"
             onClick={isCurrent ? playerStore.getState().toggle : onPlay}
             aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
-            className="grid size-8 place-items-center rounded-full hover:bg-paper/8 hover:text-paper"
-          >
-            {isPlaying ? (
-              <Pause size={16} />
-            ) : isCurrent ? (
-              <Play size={16} />
-            ) : (
-              <>
-                <span className="group-hover:hidden">{number}</span>
-                <Play size={16} className="hidden group-hover:block" />
-              </>
+            className={cn(
+              'absolute inset-0 mx-auto grid size-8 place-items-center rounded-full hover:bg-paper/8 hover:text-paper',
+              !isCurrent && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
             )}
+          >
+            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
           </button>
-        ) : (
-          number
         )}
       </span>
 
@@ -154,21 +157,25 @@ function TrackRow({
         {/* A flex row, so each part is cut short inside the column: inline links would run on
             under the buttons beside it, which makes them hard to tap on a phone. */}
         <p className="flex min-w-0 text-sm whitespace-nowrap text-muted">
-          <Link to={`/artist/${track.artist.slug}`} className="truncate hover:underline">
-            {track.artist.artistName}
-          </Link>
+          {showArtist && (
+            <Link to={`/artist/${track.artist.slug}`} className="truncate hover:underline">
+              {track.artist.artistName}
+            </Link>
+          )}
           {track.featuredArtists.length > 0 && (
             <span className="truncate">
-              &nbsp;feat. {track.featuredArtists.map((a) => a.artistName).join(', ')}
+              {showArtist && <>&nbsp;</>}feat.{' '}
+              {track.featuredArtists.map((a) => a.artistName).join(', ')}
             </span>
           )}
           {showAlbum && (
-            <>
-              <span className="shrink-0">&nbsp;·&nbsp;</span>
-              <Link to={`/album/${track.album.id}`} className="truncate hover:underline">
-                {track.album.title}
-              </Link>
-            </>
+            // Spacing, not a middle dot, between the parts (audit F9); hidden on phones.
+            <Link
+              to={`/album/${track.album.id}`}
+              className="ml-3 hidden truncate hover:underline sm:inline"
+            >
+              {track.album.title}
+            </Link>
           )}
         </p>
       </div>
@@ -198,7 +205,6 @@ function TrackRow({
   );
 }
 
-/** "More" menu built on <details>, so it opens with keyboard and mouse without extra code. */
 type MenuProps = {
   track: TrackSummary;
   available: boolean;
@@ -206,71 +212,33 @@ type MenuProps = {
   onAddToMixtape: () => void;
 };
 
+/** The row's "more" menu: queue actions for playable tracks, then Report. */
 function TrackMenu({ track, available, onReport, onAddToMixtape }: MenuProps) {
-  // Closing hides the item that had focus, so hand focus back to the menu button. A dialog the
-  // item opens then returns focus there too when it closes.
-  const close = (e: React.MouseEvent) => {
-    const details = e.currentTarget.closest('details');
-    details?.removeAttribute('open');
-    details?.querySelector('summary')?.focus();
-  };
-  const item = 'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-paper/8';
+  const queueItems: MoreItem[] = available
+    ? [
+        {
+          label: 'Play next',
+          icon: <ListStart size={16} />,
+          onSelect: () => {
+            playerStore.getState().playNext(track);
+            toast(`"${track.title}" plays next`);
+          },
+        },
+        {
+          label: 'Add to queue',
+          icon: <ListEnd size={16} />,
+          onSelect: () => {
+            playerStore.getState().addToQueue(track);
+            toast(`"${track.title}" added to the queue`);
+          },
+        },
+        { label: 'Add to mixtape…', icon: <ListPlus size={16} />, onSelect: onAddToMixtape },
+      ]
+    : [];
   return (
-    <details className="relative">
-      <summary
-        aria-label={`More actions for ${track.title}`}
-        className="cursor-pointer list-none rounded-full p-2 hover:bg-paper/8"
-      >
-        <MoreHorizontal size={16} />
-      </summary>
-      <div className="absolute right-0 z-20 mt-1 w-44 glass-float rounded-2xl p-1 text-paper">
-        {available && (
-          <>
-            <button
-              type="button"
-              className={item}
-              onClick={(e) => {
-                close(e);
-                playerStore.getState().playNext(track);
-                toast(`"${track.title}" plays next`);
-              }}
-            >
-              <ListStart size={16} /> Play next
-            </button>
-            <button
-              type="button"
-              className={item}
-              onClick={(e) => {
-                close(e);
-                playerStore.getState().addToQueue(track);
-                toast(`"${track.title}" added to the queue`);
-              }}
-            >
-              <ListEnd size={16} /> Add to queue
-            </button>
-            <button
-              type="button"
-              className={item}
-              onClick={(e) => {
-                close(e);
-                onAddToMixtape();
-              }}
-            >
-              <ListPlus size={16} /> Add to mixtape…
-            </button>
-          </>
-        )}
-        <button
-          type="button"
-          className={item}
-          onClick={(e) => {
-            close(e);
-            onReport();
-          }}
-        >
-          <Flag size={16} /> Report
-        </button>
-      </div>
-    </details>
+    <MoreMenu
+      label={`More actions for ${track.title}`}
+      items={[...queueItems, { label: 'Report', icon: <Flag size={16} />, onSelect: onReport }]}
+    />
   );
 }

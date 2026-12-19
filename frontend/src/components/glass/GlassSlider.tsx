@@ -59,6 +59,10 @@ export function GlassSlider({
       max={String(max)}
       step={String(step)}
       className={className}
+      // The library's own CSS gives every slider a fixed 240 px width, injected at run time and
+      // unlayered, so it beats our utility classes. Inline style wins: the slider fills its
+      // wrapper, and the wrapper decides the width (the volume control's is 7rem).
+      style={{ display: 'block', width: '100%' }}
       {...opticsAttributes(THUMB_OPTICS)}
     />
   );

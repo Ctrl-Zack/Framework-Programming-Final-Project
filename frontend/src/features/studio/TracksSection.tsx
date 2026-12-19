@@ -235,7 +235,7 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
   const busy = progress !== null;
 
   return (
-    <div className="grid gap-6 rounded-lg border border-shelf-line p-4 md:grid-cols-2">
+    <div className="glass grid gap-6 rounded-3xl p-4 md:grid-cols-2">
       <form
         onSubmit={form.handleSubmit((v) => file && single.mutate(v))}
         noValidate

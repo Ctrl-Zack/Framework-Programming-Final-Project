@@ -121,7 +121,8 @@ const needleGeometry = () => new THREE.BoxGeometry(0.08, 3.0, 0.02).translate(0,
 
 async function main() {
   const { doc, root } = newModel('Deck');
-  const metal = material(doc, 'Button', [0.62, 0.6, 0.57], { roughness: 0.35, metalness: 0.9 });
+  // Rubber keys (FRONTEND_ITERATIVE 5.4): dark, matte, not metal.
+  const metal = material(doc, 'Button', [0.16, 0.16, 0.17], { roughness: 0.9, metalness: 0 });
   const ink = material(doc, 'Icon', [0.95, 0.91, 0.85], { roughness: 0.6 });
 
   addMesh(
@@ -129,7 +130,8 @@ async function main() {
     root,
     'Body',
     bodyGeometry(),
-    material(doc, 'Body', [0.11, 0.1, 0.09], { roughness: 0.55, metalness: 0.4 }),
+    // Dark graphite metal (anisotropic brushing was dropped: it washed the panel out, ADR-085).
+    material(doc, 'Body', [0.11, 0.11, 0.12], { roughness: 0.35, metalness: 0.6 }),
   );
 
   // The door turns around its bottom edge; the tape slot is part of it, so the tape tilts out too.
@@ -159,7 +161,8 @@ async function main() {
     root,
     'VuFace',
     vuFaceGeometry(),
-    material(doc, 'VuFace', [0.96, 0.86, 0.62], { roughness: 0.8 }),
+    // Dimmer than before, so the meters are not the brightest thing on screen (audit F14).
+    material(doc, 'VuFace', [0.5, 0.44, 0.32], { roughness: 0.8 }),
   );
   addMesh(doc, root, 'VuMarks', vuMarksGeometry(), material(doc, 'VuMarks', [0.12, 0.1, 0.08]));
   const needle = material(doc, 'Needle', [0.75, 0.15, 0.1], { roughness: 0.5 });

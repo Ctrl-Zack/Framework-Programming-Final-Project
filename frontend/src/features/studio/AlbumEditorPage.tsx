@@ -19,7 +19,7 @@ import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/stores/ui';
 import { AlbumForm } from './AlbumForm';
-import { canChange, ownerAction } from './editRules';
+import { canChange, ownerAction, TYPE_LABEL } from './editRules';
 import { StatusBadge } from './StudioLayout';
 import { StatusTimeline } from './StatusTimeline';
 import { TracksSection } from './TracksSection';
@@ -95,10 +95,13 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
             <h1 className="text-4xl">{album.title}</h1>
             <StatusBadge status={status} />
           </div>
-          <p className="text-muted">
-            {album.type.toLowerCase()} · {album.genre.name} · {plural(album.trackCount, 'track')} ·{' '}
-            {formatLength(album.totalDurationSec)}
-          </p>
+          <ul className="flex flex-wrap gap-x-4 text-muted">
+            <li>
+              {TYPE_LABEL[album.type]}, {album.genre.name}
+            </li>
+            <li>{plural(album.trackCount, 'track')}</li>
+            <li>{formatLength(album.totalDurationSec)}</li>
+          </ul>
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusActions album={album} onChanged={refresh} />
             {status === 'PUBLISHED' && (
@@ -188,11 +191,7 @@ function StatusActions({
         </Button>
       )}
       {canChange(album.status!, 'delete') && (
-        <Button
-          variant="ghost"
-          onClick={() => setOpen('delete')}
-          className="border-danger text-danger"
-        >
+        <Button variant="danger" onClick={() => setOpen('delete')}>
           Delete
         </Button>
       )}

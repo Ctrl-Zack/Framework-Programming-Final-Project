@@ -41,11 +41,7 @@ export function AdminAlbumActions({ album }: { album: AlbumDetail }) {
         </>
       )}
       {album.status === 'PUBLISHED' && (
-        <Button
-          variant="ghost"
-          onClick={() => setAction('takedown')}
-          className="border-danger text-danger"
-        >
+        <Button variant="danger" onClick={() => setAction('takedown')}>
           Take down
         </Button>
       )}

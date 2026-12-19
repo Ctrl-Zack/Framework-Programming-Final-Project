@@ -82,18 +82,16 @@ export function ReportsPage() {
       {reports.data?.meta.total === 0 && <p className="text-muted">No reports here.</p>}
       <ul className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (
-          <li
-            key={r.id}
-            className="flex flex-col gap-2 rounded-lg border border-shelf-line p-3 text-sm"
-          >
+          <li key={r.id} className="glass flex flex-col gap-2 rounded-3xl p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-warn px-2 text-xs font-semibold text-warn first-letter:uppercase">
                 {words(r.reason)}
               </span>
               <span className="text-muted">{words(r.targetType)}</span>
               <TargetLink report={r} />
-              <span className="ml-auto text-muted">
-                by @{r.reporter.username} · {formatDateTime(r.createdAt)}
+              <span className="ml-auto flex flex-wrap gap-x-3 text-muted">
+                <span>by @{r.reporter.username}</span>
+                <span>{formatDateTime(r.createdAt)}</span>
               </span>
             </div>
             {r.details && <p className="whitespace-pre-line">{r.details}</p>}
@@ -104,7 +102,7 @@ export function ReportsPage() {
             ) : (
               <p className="text-muted">
                 {words(r.status)} by {r.resolver?.displayName ?? 'an admin'}
-                {r.resolvedAt && ` · ${formatDateTime(r.resolvedAt)}`}
+                {r.resolvedAt && `, ${formatDateTime(r.resolvedAt)}`}
                 {r.resolutionNote && `: “${r.resolutionNote}”`}
               </p>
             )}

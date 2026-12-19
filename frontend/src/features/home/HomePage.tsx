@@ -6,27 +6,33 @@ import { queryKeys } from '@/api/queryKeys';
 import { Button } from '@/components/Button';
 import { AlbumCard, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
+import { Hero } from '@/components/Hero';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TapeShelf } from '@/components/TapeShelf';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
 
-/** Home (FRONTEND_PLAN 6): new releases, trending, genres. */
+/** Home (FRONTEND_PLAN 6, R3): a greeting hero, new releases, trending, genres. */
 export function HomePage() {
   const user = useAuthStore((s) => s.user);
   return (
     <div className="flex flex-col gap-10">
-      <header>
-        <h1 className="text-4xl">
-          {user ? `Welcome back, ${user.displayName}` : 'Welcome to Ritmo'}
-        </h1>
-        <p className="mt-1 font-hand text-2xl text-muted">press play, flip the tape.</p>
-        {user && !user.emailVerified && (
-          <p className="mt-4 rounded-md border border-warn/60 bg-warn/10 px-3 py-2 text-sm">
-            Your email is not verified yet. Open the link we emailed you.
-          </p>
-        )}
-      </header>
+      <Hero
+        title={user ? `Welcome back, ${user.displayName}` : 'Welcome to Ritmo'}
+        meta={[
+          <span key="tag" className="font-hand text-2xl">
+            press play, flip the tape.
+          </span>,
+        ]}
+        actions={
+          user &&
+          !user.emailVerified && (
+            <p className="rounded-xl border border-warn/60 bg-warn/10 px-3 py-2 text-sm">
+              Your email is not verified yet. Open the link we emailed you.
+            </p>
+          )
+        }
+      />
       <NewReleases />
       <Trending />
       <Genres />

@@ -1,9 +1,17 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { Color, MathUtils, type Group, type Mesh, type MeshStandardMaterial } from 'three';
+import {
+  Color,
+  MathUtils,
+  type Group,
+  type Material,
+  type Mesh,
+  type MeshStandardMaterial,
+} from 'three';
 import type { CassetteStyle } from '@/api/types';
 import type { PlayerStatus } from '@/features/player/engine';
 import { Cassette3D } from './Cassette3D';
+import { upgrade } from './materials';
 import { DECK_BUTTONS, useDeckNodes, type DeckButton } from './models/deck';
 
 export type { DeckButton };
@@ -52,13 +60,18 @@ export function Deck3D({ tape, status, trackIndex, progress, readLevels, onButto
   const inserted = status !== 'idle';
   const playing = status === 'playing';
 
-  // The meter faces light up while playing; a copy, so the cached model stays as it was.
-  const face = useMemo(() => {
-    const material = (nodes.VuFace.material as MeshStandardMaterial).clone();
-    material.emissive = new Color('#ffb347');
-    material.emissiveIntensity = 0;
-    return material;
-  }, [nodes]);
+  // The meter faces light up while playing, under a glass cover (a clear coat); new materials,
+  // so the cached model stays as it was (FRONTEND_ITERATIVE 5.4).
+  const face = useMemo(
+    () =>
+      upgrade(nodes.VuFace.material as Material, {
+        emissive: new Color('#ffb347'),
+        emissiveIntensity: 0,
+        clearcoat: 1,
+        clearcoatRoughness: 0.05,
+      }) as MeshStandardMaterial,
+    [nodes],
+  );
   useEffect(() => () => face.dispose(), [face]);
 
   const faceMesh = useRef<Mesh>(null);
@@ -149,7 +162,7 @@ export function Deck3D({ tape, status, trackIndex, progress, readLevels, onButto
 
   return (
     <group>
-      <mesh geometry={nodes.Body.geometry} material={nodes.Body.material} />
+      <mesh geometry={nodes.Body.geometry} material={nodes.Body.material} receiveShadow />
       <mesh ref={faceMesh} geometry={nodes.VuFace.geometry} material={face} />
       <mesh geometry={nodes.VuMarks.geometry} material={nodes.VuMarks.material} />
       {(
@@ -170,7 +183,12 @@ export function Deck3D({ tape, status, trackIndex, progress, readLevels, onButto
 
       {/* The door turns around its bottom edge and carries the tape. */}
       <group ref={lid} position={nodes.Lid.position}>
-        <mesh geometry={nodes.Lid.geometry} material={nodes.Lid.material} />
+        <mesh
+          geometry={nodes.Lid.geometry}
+          material={nodes.Lid.material}
+          castShadow
+          receiveShadow
+        />
         <group ref={tapeHolder} position={nodes.CassetteSlot.position}>
           <Cassette3D {...tape} spinning={playing} progress={progress} />
         </group>
@@ -188,7 +206,7 @@ export function Deck3D({ tape, status, trackIndex, progress, readLevels, onButto
             onPointerOver={pointer('pointer')}
             onPointerOut={pointer('')}
           >
-            <mesh geometry={key.geometry} material={key.material} />
+            <mesh geometry={key.geometry} material={key.material} castShadow receiveShadow />
             <mesh geometry={icon.geometry} material={icon.material} />
           </group>
         );

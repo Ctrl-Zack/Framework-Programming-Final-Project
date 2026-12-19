@@ -1,24 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Flag, ImageUp, Pencil, Play, Trash2, Users } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { Flag, ImageUp, Pencil, Trash2, Users } from 'lucide-react';
+import { useCallback, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
+import { ActionRow } from '@/components/ActionRow';
 import { Button } from '@/components/Button';
 import { Dialog } from '@/components/Dialog';
-import { FilePicker, ProgressBar } from '@/components/FilePicker';
+import { ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
+import { Hero } from '@/components/Hero';
+import { type MoreItem } from '@/components/MoreMenu';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
 import { Tape } from '@/components/Tape';
 import { usePageTape } from '@/components/layout/usePageTape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { ReportDialog } from '@/features/report/ReportDialog';
-import { formatLength } from '@/lib/format';
+import { formatLength, plural } from '@/lib/format';
+import { pickFiles } from '@/lib/pickFiles';
 import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
-import { playerStore, usePlayer } from '@/stores/player';
+import { useListPlayback } from '@/features/player/useListPlayback';
 import { toast } from '@/stores/ui';
 import { CollaboratorsDialog } from './CollaboratorsDialog';
 import { MixtapeEntries } from './MixtapeEntries';
@@ -65,33 +69,106 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const isOwner = mixtape.myRole === 'OWNER';
   const canEdit = isOwner || mixtape.myRole === 'EDITOR';
   const playable = mixtape.entries.filter((e) => e.available).map((e) => e.track);
-  const spinning = usePlayer(
-    (s) => s.status === 'playing' && playable.some((t) => t.id === s.queue[s.index]?.track.id),
-  );
+  const playback = useListPlayback(playable);
+  const cover = useCoverUpload(mixtape);
   const close = () => setOpen(null);
   // The saved colour: the background should not flicker while the owner tries colours.
   usePageTape(mixtape.cassetteColor);
 
+  // Audit F7: everything but Play in "more", Delete last and apart.
+  const more: MoreItem[] = [];
+  if (isOwner) {
+    more.push(
+      {
+        label: 'Edit details',
+        icon: <Pencil size={16} />,
+        onSelect: () => setDraft({ title: mixtape.title, color: mixtape.cassetteColor }),
+      },
+      { label: 'Change cover…', icon: <ImageUp size={16} />, onSelect: cover.choose },
+    );
+  }
+  if (mixtape.myRole) {
+    more.push({
+      label: 'Collaborators',
+      icon: <Users size={16} />,
+      onSelect: () => setOpen('collaborators'),
+    });
+  }
+  more.push(
+    isOwner
+      ? {
+          label: 'Delete',
+          icon: <Trash2 size={16} />,
+          onSelect: () => setOpen('delete'),
+          danger: true,
+        }
+      : {
+          label: 'Report',
+          icon: <Flag size={16} />,
+          onSelect: requireLogin(() => setOpen('report')),
+        },
+  );
+
   return (
     <article className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end gap-6">
-        <Tape
-          className="w-72 self-start"
-          color={draft?.color ?? mixtape.cassetteColor}
-          style="CLASSIC"
-          coverUrl={mixtape.coverUrl}
-          title={labelTitle}
-          artistName={`by ${mixtape.owner.displayName}`}
-          handwritten
-          spinning={spinning}
-          hoverTilt
-          dragRotate
-        />
-        {draft ? (
+      <Hero
+        color={mixtape.cassetteColor}
+        coverUrl={mixtape.coverUrl}
+        art={
+          <Tape
+            color={draft?.color ?? mixtape.cassetteColor}
+            style="CLASSIC"
+            coverUrl={mixtape.coverUrl}
+            title={labelTitle}
+            artistName={`by ${mixtape.owner.displayName}`}
+            handwritten
+            spinning={playback.playing}
+            hoverTilt
+            dragRotate
+          />
+        }
+        kicker={
+          <>
+            {VISIBILITY_LABEL[mixtape.visibility]} mixtape
+            {mixtape.myRole &&
+              mixtape.myRole !== 'OWNER' &&
+              `, you are ${mixtape.myRole === 'EDITOR' ? 'an editor' : 'a viewer'}`}
+          </>
+        }
+        // Mixtape titles use the handwriting face (FRONTEND_PLAN 3).
+        title={mixtape.title}
+        titleClassName="font-hand font-bold sm:text-5xl xl:text-6xl"
+        meta={[
+          <span key="owner">
+            by <span className="font-semibold text-paper">{mixtape.owner.displayName}</span>
+          </span>,
+          plural(mixtape.trackCount, 'track'),
+          formatLength(mixtape.totalDurationSec),
+        ]}
+        actions={
+          <>
+            <ActionRow
+              name={mixtape.title}
+              playing={playback.playing}
+              onPlay={playback.onPlay}
+              playDisabled={playable.length === 0}
+              more={more}
+            />
+            {cover.progress !== null && (
+              <div className="mt-3 w-48">
+                <ProgressBar value={cover.progress} label="Cover upload" />
+              </div>
+            )}
+            {cover.input}
+          </>
+        }
+      >
+        {/* The owner edits in place, next to the tape, whose label follows the form (ADR-070). */}
+        {draft && (
           <section aria-labelledby="edit-mixtape" className="max-w-xl min-w-72 flex-1">
-            <h2 id="edit-mixtape" className="mb-3 text-xl">
+            <h1 id="edit-mixtape" className="mb-3 text-2xl">
               Edit mixtape
-            </h2>
+            </h1>
             <MixtapeForm
               mixtape={mixtape}
               onSaved={() => {
@@ -103,56 +180,8 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
               onDraft={setDraft}
             />
           </section>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted">
-              {VISIBILITY_LABEL[mixtape.visibility]} mixtape
-              {mixtape.myRole &&
-                mixtape.myRole !== 'OWNER' &&
-                `, you are ${mixtape.myRole === 'EDITOR' ? 'an editor' : 'a viewer'}`}
-            </p>
-            {/* Mixtape titles use the handwriting face (FRONTEND_PLAN 3). */}
-            <h1 className="font-hand text-6xl font-bold">{mixtape.title}</h1>
-            <p className="text-muted">
-              by <span className="text-paper">{mixtape.owner.displayName}</span> ·{' '}
-              {mixtape.trackCount} tracks · {formatLength(mixtape.totalDurationSec)}
-            </p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              <Button
-                onClick={() => playerStore.getState().playList(playable)}
-                disabled={playable.length === 0}
-              >
-                <Play size={16} /> Play
-              </Button>
-              {isOwner && (
-                <>
-                  <Button
-                    variant="ghost"
-                    onClick={() => setDraft({ title: mixtape.title, color: mixtape.cassetteColor })}
-                  >
-                    <Pencil size={16} /> Edit
-                  </Button>
-                  <CoverUpload mixtape={mixtape} />
-                </>
-              )}
-              {mixtape.myRole && (
-                <Button variant="ghost" onClick={() => setOpen('collaborators')}>
-                  <Users size={16} /> Collaborators
-                </Button>
-              )}
-              {isOwner ? (
-                <Button variant="ghost" onClick={() => setOpen('delete')}>
-                  <Trash2 size={16} /> Delete
-                </Button>
-              ) : (
-                <Button variant="ghost" onClick={requireLogin(() => setOpen('report'))}>
-                  <Flag size={16} /> Report
-                </Button>
-              )}
-            </div>
-          </div>
         )}
-      </header>
+      </Hero>
       {mixtape.description && (
         <p className="max-w-2xl whitespace-pre-line text-muted">{mixtape.description}</p>
       )}
@@ -170,9 +199,13 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   );
 }
 
-/** Cover upload with progress; the server stores a 640x640 WebP. */
-function CoverUpload({ mixtape }: { mixtape: PlaylistDetail }) {
+/**
+ * Cover upload with progress; the server stores a 640x640 WebP. The file dialog opens from the
+ * "more" menu (`choose`), so the hidden file input is rendered by the page (`input`).
+ */
+function useCoverUpload(mixtape: PlaylistDetail) {
   const queryClient = useQueryClient();
+  const fileInput = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<number | null>(null);
   const upload = useMutation({
     mutationFn: (file: File) => playlistsApi.uploadCover(mixtape.id, file, setProgress),
@@ -183,22 +216,20 @@ function CoverUpload({ mixtape }: { mixtape: PlaylistDetail }) {
     onError: (err) => toast(`Cover upload failed: ${err.message}`, 'error'),
     onSettled: () => setProgress(null),
   });
-  return progress !== null ? (
-    <div className="w-40 self-center">
-      <ProgressBar value={progress} label="Cover upload" />
-    </div>
-  ) : (
-    <FilePicker
-      label={
-        <>
-          <ImageUp size={16} /> Cover
-        </>
-      }
-      accept={IMAGE_TYPES}
-      maxBytes={COVER_MAX_BYTES}
-      onFiles={([f]) => upload.mutate(f!)}
+  const input = (
+    <input
+      ref={fileInput}
+      type="file"
+      accept={IMAGE_TYPES.join(',')}
+      hidden
+      onChange={(e) => {
+        const files = [...(e.target.files ?? [])];
+        e.target.value = ''; // choosing the same file again fires change again
+        pickFiles(files, IMAGE_TYPES, COVER_MAX_BYTES, 1, ([f]) => upload.mutate(f!));
+      }}
     />
   );
+  return { input, progress, choose: () => fileInput.current?.click() };
 }
 
 function DeleteDialog({

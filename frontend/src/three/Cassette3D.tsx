@@ -1,8 +1,8 @@
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { MathUtils, type Group, type Mesh } from 'three';
+import { MathUtils, type Group, type Material, type Mesh } from 'three';
 import type { CassetteStyle } from '@/api/types';
-import { labelMaterial, shellMaterial } from './materials';
+import { labelMaterial, shellMaterial, windowMaterial } from './materials';
 import { useCassetteNodes } from './models/cassette';
 import { useLabelTexture } from './useLabelTexture';
 
@@ -20,6 +20,8 @@ export type Cassette3DProps = {
   dragRotate?: boolean;
   /** Sway slowly from side to side on its own (auth pages); the label stays in view. */
   autoRotate?: boolean;
+  /** Real transmission glass for the window and CLEAR shells (single large tapes, ADR-077). */
+  glass?: boolean;
 };
 
 const MAX_TILT = 0.3; // radians
@@ -41,13 +43,19 @@ export function Cassette3D({
   hoverTilt = false,
   dragRotate = false,
   autoRotate = false,
+  glass = false,
 }: Cassette3DProps) {
   const nodes = useCassetteNodes();
   const texture = useLabelTexture({ ...label, color, style });
-  const shell = useMemo(() => shellMaterial(color, style), [color, style]);
+  const shell = useMemo(() => shellMaterial(color, style, glass), [color, style, glass]);
   const paper = useMemo(() => labelMaterial(texture, style), [texture, style]);
+  // The model's window material (one material, not an array).
+  const modelWindow = nodes.Window.material as Material;
+  const pane = useMemo(() => windowMaterial(modelWindow, glass), [modelWindow, glass]);
   useEffect(() => () => shell.dispose(), [shell]);
   useEffect(() => () => paper.dispose(), [paper]);
+  // Only the glass made here is ours to dispose; the model's own material is shared.
+  useEffect(() => () => void (pane !== modelWindow && pane.dispose()), [pane, modelWindow]);
 
   const group = useRef<Group>(null);
   const reelL = useRef<Mesh>(null);
@@ -150,16 +158,19 @@ export function Cassette3D({
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
     >
-      <mesh geometry={nodes.Shell.geometry} material={shell} />
-      <mesh geometry={nodes.Window.geometry} material={nodes.Window.material} />
-      <mesh geometry={nodes.Label.geometry} material={paper} />
-      <mesh geometry={nodes.Screws.geometry} material={nodes.Screws.material} />
+      {/* Every part casts and receives the key light's soft shadow (FRONTEND_ITERATIVE 5.3). */}
+      <mesh geometry={nodes.Shell.geometry} material={shell} castShadow receiveShadow />
+      <mesh geometry={nodes.Window.geometry} material={pane} />
+      <mesh geometry={nodes.Label.geometry} material={paper} receiveShadow />
+      <mesh geometry={nodes.Screws.geometry} material={nodes.Screws.material} castShadow />
       <mesh
         ref={reelL}
         geometry={nodes.ReelL.geometry}
         material={nodes.ReelL.material}
         position={nodes.ReelL.position}
         quaternion={nodes.ReelL.quaternion}
+        castShadow
+        receiveShadow
       />
       <mesh
         ref={reelR}
@@ -167,6 +178,8 @@ export function Cassette3D({
         material={nodes.ReelR.material}
         position={nodes.ReelR.position}
         quaternion={nodes.ReelR.quaternion}
+        castShadow
+        receiveShadow
       />
       <mesh
         geometry={nodes.TapeL.geometry}

@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Outlet, useLocation } from 'react-router';
+import { GlassTabs } from '@/components/glass/GlassTabs';
 import { PageSkeleton } from '@/components/Skeleton';
-import { cn } from '@/lib/cn';
 
 const TABS = [
   { to: '/admin', label: 'Overview', end: true },
@@ -12,24 +12,16 @@ const TABS = [
 
 /** The admin frame (US-08): tabs above the moderation pages. */
 export function AdminLayout() {
-  const tab = ({ isActive }: { isActive: boolean }) =>
-    cn(
-      '-mb-px border-b-2 px-4 py-2',
-      isActive ? 'border-accent text-accent' : 'border-transparent text-muted hover:text-paper',
-    );
+  const { pathname } = useLocation();
+  // The same glass tabs as Library and Studio (ADR-081); they scroll sideways on phones.
+  const current = (t: (typeof TABS)[number]) =>
+    t.end ? pathname === t.to : pathname.startsWith(t.to);
   return (
     <div className="flex flex-col gap-6">
-      <nav
-        aria-label="Admin"
-        // Phones: the tabs scroll sideways and keep their names on one line.
-        className="flex gap-1 overflow-x-auto border-b border-shelf-line whitespace-nowrap"
-      >
-        {TABS.map((t) => (
-          <NavLink key={t.to} to={t.to} end={t.end} className={tab}>
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
+      <GlassTabs
+        label="Admin"
+        tabs={TABS.map((t) => ({ to: t.to, label: t.label, current: current(t) }))}
+      />
       {/* Pages load on demand (ADR-072). */}
       <Suspense fallback={<PageSkeleton />}>
         <Outlet />

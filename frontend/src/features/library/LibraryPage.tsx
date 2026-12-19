@@ -10,6 +10,7 @@ import type { Paginated } from '@/api/types';
 import type { QueryKey } from '@tanstack/react-query';
 import { Button } from '@/components/Button';
 import { ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
+import { Hero } from '@/components/Hero';
 import { Pagination } from '@/components/Pagination';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TapeShelf } from '@/components/TapeShelf';
@@ -35,7 +36,10 @@ export function LibraryPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Library</h1>
+      <Hero
+        title="Your library"
+        meta={['Liked tracks, saved albums, the artists you follow and your mixtapes.']}
+      />
       <GlassTabs
         label="Library lists"
         tabs={TABS.map((t) => ({ to: `?tab=${t.id}`, label: t.label, current: t.id === tab }))}

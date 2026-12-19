@@ -12,9 +12,9 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { analyticsApi, type Period } from '@/api/endpoints/analytics';
 import { queryKeys } from '@/api/queryKeys';
-import type { Alert, Kpi, ReleaseStatus } from '@/api/types';
+import type { Alert, AnalyticsSummary, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
-import { FiguresSkeleton } from '@/components/Skeleton';
+import { Bone, FiguresSkeleton } from '@/components/Skeleton';
 import { GlassSegmented } from '@/components/glass/GlassSegmented';
 import { cn } from '@/lib/cn';
 import { lastDays } from '@/lib/dates';
@@ -23,18 +23,21 @@ import { DayLineChart, TopTracksChart } from './charts';
 import { STATUS_LABEL } from './editRules';
 import { TapeCounter } from './TapeCounter';
 
-const PERIODS: { id: Period; label: string; days: string }[] = [
-  { id: 'day', label: 'Today', days: 'yesterday' },
-  { id: 'week', label: '7 days', days: 'the 7 days before' },
-  { id: 'month', label: '30 days', days: 'the 30 days before' },
+/**
+ * One range for the whole dashboard (audit F10). `chartDays`: the charts' range; a single day has
+ * too few points for a chart, so Today's charts show the last 7 days.
+ */
+const PERIODS: { id: Period; label: string; days: string; chartDays: number }[] = [
+  { id: 'day', label: 'Today', days: 'yesterday', chartDays: 7 },
+  { id: 'week', label: '7 days', days: 'the 7 days before', chartDays: 7 },
+  { id: 'month', label: '30 days', days: 'the 30 days before', chartDays: 30 },
 ];
-const RANGES = [7, 30, 90];
 
 /** Artist dashboard (US-10): KPIs with change, totals, storage, charts, release statuses, alerts. */
 export function AnalyticsPage() {
   const [period, setPeriod] = useState<Period>('week');
-  const [days, setDays] = useState(30);
-  const range = lastDays(days);
+  const current = PERIODS.find((p) => p.id === period)!;
+  const range = lastDays(current.chartDays);
   const summary = useQuery({
     queryKey: queryKeys.summary(period),
     queryFn: () => analyticsApi.summary(period),
@@ -61,14 +64,16 @@ export function AnalyticsPage() {
   });
   const alerts = useQuery({ queryKey: queryKeys.alerts, queryFn: analyticsApi.alerts });
   const s = summary.data;
-  const versus = PERIODS.find((p) => p.id === period)!.days;
+  const versus = current.days;
 
   return (
     <div className="flex flex-col gap-8">
+      {/* The Dashboard tab above already shows the page's name, so the heading is for screen
+          readers only (audit F10). */}
+      <h1 className="sr-only">Dashboard</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl">Dashboard</h1>
         <Toggle
-          label="KPI period"
+          label="Period"
           options={PERIODS.map((p) => [p.id, p.label])}
           value={period}
           onChange={setPeriod}
@@ -85,7 +90,7 @@ export function AnalyticsPage() {
         skeleton={
           <div className="flex flex-col gap-8">
             <FiguresSkeleton className="h-30" />
-            <FiguresSkeleton className="h-36" />
+            <Bone className="h-22 rounded-3xl" />
           </div>
         }
       />
@@ -97,26 +102,14 @@ export function AnalyticsPage() {
             <KpiCard label="New followers" kpi={s.newFollowers} versus={versus} />
             <KpiCard label="New likes" kpi={s.newLikes} versus={versus} />
           </section>
-          <section aria-label="Totals" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Total label="Followers" value={formatCount(s.totals.followers)} />
-            <Total label="All-time plays" value={formatCount(s.totals.allTimePlays)} />
-            <Total label="Published albums" value={formatCount(s.totals.publishedAlbums)} />
-            <Storage
-              used={s.storage.usedBytes}
-              quota={s.storage.quotaBytes}
-              pct={s.storage.usedPct}
-            />
-          </section>
+          <Totals summary={s} />
         </>
       )}
 
-      <section aria-label="Charts" className="flex flex-col gap-3">
-        <Toggle
-          label="Chart range"
-          options={RANGES.map((d) => [d, `${d} days`])}
-          value={days}
-          onChange={setDays}
-        />
+      <section aria-labelledby="charts" className="flex flex-col gap-3">
+        <h2 id="charts" className="text-xl">
+          Last {current.chartDays} days
+        </h2>
         <div className="grid gap-4 lg:grid-cols-2">
           {plays.data && <DayLineChart title="Plays per day" name="Plays" data={plays.data} />}
           {followers.data && (
@@ -194,12 +187,28 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   );
 }
 
-function Total({ label, value }: { label: string; value: string }) {
+/** All-time numbers and storage as one compact line under the period's figures (audit F10). */
+function Totals({ summary: s }: { summary: AnalyticsSummary }) {
+  const items: [string, number][] = [
+    ['Followers', s.totals.followers],
+    ['All-time plays', s.totals.allTimePlays],
+    ['Published albums', s.totals.publishedAlbums],
+  ];
   return (
-    <div className="glass flex flex-col gap-1 rounded-3xl p-4">
-      <p className="text-sm text-muted">{label}</p>
-      <p className="text-2xl font-bold tabular-nums">{value}</p>
-    </div>
+    <section
+      aria-label="Totals"
+      className="glass flex flex-wrap items-center justify-between gap-x-10 gap-y-4 rounded-3xl p-4"
+    >
+      <dl className="flex flex-wrap gap-x-8 gap-y-2">
+        {items.map(([label, value]) => (
+          <div key={label} className="flex flex-col">
+            <dt className="text-sm text-muted">{label}</dt>
+            <dd className="text-xl font-bold tabular-nums">{formatCount(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <Storage used={s.storage.usedBytes} quota={s.storage.quotaBytes} pct={s.storage.usedPct} />
+    </section>
   );
 }
 
@@ -208,7 +217,7 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
   const tone = pct >= 90 ? 'danger' : pct >= 80 ? 'warn' : 'normal';
   const amount = `${formatMegabytes(used)} of ${formatMegabytes(quota)}`;
   return (
-    <div className="glass flex flex-col gap-2 rounded-3xl p-4">
+    <div className="flex flex-col gap-1">
       <p className="text-sm text-muted">Storage used</p>
       <div className="flex items-center gap-2">
         <TapeCounter

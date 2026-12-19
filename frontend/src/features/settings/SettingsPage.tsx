@@ -29,8 +29,9 @@ export function SettingsPage() {
       <h1 className="text-3xl">Settings</h1>
       {!user.emailVerified && <VerifyNotice />}
       <ProfileSection user={user} />
-      <EmailPrefsSection user={user} />
+      {/* Display before Email, so Lite mode is not lost at the bottom (audit F12). */}
       <DisplaySection />
+      <EmailPrefsSection user={user} />
       {user.role === 'LISTENER' && <BecomeArtistSection />}
       <DangerSection />
     </div>
@@ -119,10 +120,16 @@ function ProfileSection({ user }: { user: Me }) {
         className="flex flex-col gap-4"
       >
         <FormAlert error={save.error} />
-        <p className="text-sm text-muted">
-          Username <strong className="text-paper">@{user.username}</strong> · email{' '}
-          <strong className="text-paper">{user.email}</strong>
-        </p>
+        <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm text-muted">
+          <div>
+            <dt className="inline">Username </dt>
+            <dd className="inline font-semibold text-paper">@{user.username}</dd>
+          </div>
+          <div>
+            <dt className="inline">Email </dt>
+            <dd className="inline font-semibold text-paper">{user.email}</dd>
+          </div>
+        </dl>
         <TextField
           label="Display name"
           error={errors.displayName?.message}
@@ -204,7 +211,8 @@ function EmailPrefsSection({ user }: { user: Me }) {
     <Section title="Email">
       <FormAlert error={save.error} />
       {box('newReleases', 'New releases from artists I follow')}
-      {box('weeklyReport', 'Weekly report (artists)')}
+      {/* The weekly report is about one's own releases, so only artists see it (audit F12). */}
+      {user.artist && box('weeklyReport', 'Weekly report on my releases')}
     </Section>
   );
 }
@@ -257,11 +265,7 @@ function DangerSection() {
         Deletes your account, mixtapes, likes and history. Artists also lose their tracks and
         albums. This cannot be undone.
       </p>
-      <Button
-        variant="ghost"
-        onClick={() => setOpen(true)}
-        className="self-start border-danger text-danger"
-      >
+      <Button variant="danger" onClick={() => setOpen(true)} className="self-start">
         Delete my account
       </Button>
       <Dialog open={open} onClose={() => setOpen(false)} title="Delete account">

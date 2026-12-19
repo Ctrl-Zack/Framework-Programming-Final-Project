@@ -77,11 +77,11 @@ function Figure({ label, value, to }: { label: string; value: number; to?: strin
 
 function Table({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
-    <table className="rounded-lg border border-shelf-line text-sm">
+    <table className="glass rounded-3xl text-sm">
       <caption className="mb-2 text-left text-lg font-semibold">{title}</caption>
       <tbody>
         {rows.map(([label, n]) => (
-          <tr key={label} className="border-t border-shelf-line">
+          <tr key={label} className="border-t border-paper/8">
             <th scope="row" className="px-4 py-2 text-left font-normal capitalize">
               {label}
             </th>

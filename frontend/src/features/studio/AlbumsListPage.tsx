@@ -16,7 +16,7 @@ import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { plural } from '@/lib/format';
 import { AlbumForm } from './AlbumForm';
-import { STATUS_LABEL } from './editRules';
+import { STATUS_LABEL, TYPE_LABEL } from './editRules';
 import { StatusBadge } from './StudioLayout';
 
 const STATUSES = Object.keys(STATUS_LABEL) as ReleaseStatus[];
@@ -82,11 +82,11 @@ function StudioAlbumCard({ album }: { album: AlbumSummary }) {
         coverUrl={album.coverUrl}
       />
       <p className="truncate font-semibold group-hover:underline">{album.title}</p>
-      <div className="flex items-center gap-2 text-sm text-muted">
+      {/* Each part keeps to one line and the row wraps between them (audit F21). */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm whitespace-nowrap text-muted">
         {album.status && <StatusBadge status={album.status} />}
-        <span>
-          {album.type.toLowerCase()} · {plural(album.trackCount, 'track')}
-        </span>
+        <span>{TYPE_LABEL[album.type]}</span>
+        <span>{plural(album.trackCount, 'track')}</span>
       </div>
     </Link>
   );

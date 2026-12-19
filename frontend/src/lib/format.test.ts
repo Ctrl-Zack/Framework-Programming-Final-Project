@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatDuration, formatLength } from './format';
+import { formatDate, formatDuration, formatLength, formatYear } from './format';
 
 describe('format', () => {
   it('durations', () => {
@@ -15,5 +15,6 @@ describe('format', () => {
   });
   it('dates are calendar days, not shifted by the time zone', () => {
     expect(formatDate('2024-03-15')).toBe('15 Mar 2024');
+    expect(formatYear('2024-03-15')).toBe('2024');
   });
 });

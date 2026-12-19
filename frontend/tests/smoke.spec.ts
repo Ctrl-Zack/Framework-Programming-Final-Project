@@ -51,7 +51,8 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
   await expect(page.getByRole('heading', { name: tape })).toBeVisible();
   await expect(page.getByRole('main').getByText('Rewind Morning')).toBeVisible();
 
-  // Clean up, then log out.
+  // Clean up (Delete is in the hero's "more" menu), then log out.
+  await page.getByLabel(`More actions for ${tape}`).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page
     .getByRole('dialog', { name: 'Delete mixtape' })

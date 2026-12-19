@@ -25,6 +25,9 @@ export function formatDate(day: string): string {
   });
 }
 
+/** "2024-03-15" -> "2024": the hero shows the year alone (audit F9). */
+export const formatYear = (day: string): string => day.slice(0, 4);
+
 /** 1234 -> "1,234". */
 export const formatCount = (n: number): string => n.toLocaleString('en-US');
 

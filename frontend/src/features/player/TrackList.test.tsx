@@ -42,3 +42,31 @@ describe('TrackList menu', () => {
     expect(menuButton).toHaveFocus();
   });
 });
+
+describe('TrackList rows (R3)', () => {
+  const renderList = (props: Partial<React.ComponentProps<typeof TrackList>>) =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TrackList tracks={[track]} {...props} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+  it('keeps the visible number outside the play button, so its name matches what it shows', () => {
+    renderList({});
+    const play = screen.getByRole('button', { name: 'Play Rewind Morning' });
+    expect(play).toHaveTextContent('');
+    expect(play.parentElement).toHaveTextContent('1');
+  });
+
+  it('hides the artist on a one-artist album but still names featured artists (audit F8)', () => {
+    const featuring = {
+      ...track,
+      featuredArtists: [{ id: 'a2', artistName: 'Reel Neighbours', slug: 'reel-neighbours' }],
+    } as TrackSummary;
+    renderList({ tracks: [featuring], showArtist: false, showAlbum: false });
+    expect(screen.queryByRole('link', { name: 'Pita Kaset' })).not.toBeInTheDocument();
+    expect(screen.getByText(/feat\. Reel Neighbours/)).toBeInTheDocument();
+  });
+});

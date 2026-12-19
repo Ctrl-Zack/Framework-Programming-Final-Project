@@ -78,4 +78,18 @@ describe('AnalyticsPage', () => {
       '/studio/albums/al-1',
     );
   });
+
+  it('has one period control for the whole page and shows all-time numbers in one line (F10)', async () => {
+    renderPage(12);
+    expect(await screen.findByRole('region', { name: 'Totals' })).toHaveTextContent(
+      'All-time plays100',
+    );
+    // The glass segmented control is a stand-in element in tests (test/setup.ts): count those.
+    const controls = document.querySelectorAll('lg-segmented');
+    expect(controls).toHaveLength(1);
+    expect(controls[0]).toHaveAttribute('aria-label', 'Period');
+    // The default period (7 days) also sets the charts' range.
+    expect(screen.getByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
+    expect(analyticsApi.summary).toHaveBeenCalledWith('week');
+  });
 });

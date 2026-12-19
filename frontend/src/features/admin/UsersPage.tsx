@@ -125,7 +125,7 @@ export function UsersPage() {
 function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) {
   const me = useAuthStore((s) => s.user?.id);
   return (
-    <li className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 border-b border-shelf-line py-2 text-sm">
+    <li className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 glass-row px-2 py-2 text-sm">
       <Avatar name={user.displayName} url={user.avatarUrl} className="size-9 text-sm" />
       <div className="min-w-0">
         <p className="truncate font-medium">
@@ -136,11 +136,13 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
             </span>
           )}
         </p>
-        <p className="truncate text-muted">
-          {user.email} · {user.role.toLowerCase()} ·{' '}
-          {user.emailVerified ? 'verified' : 'not verified'} · joined{' '}
-          {formatDate(user.createdAt.slice(0, 10))}
-        </p>
+        {/* Separate items, not a dot-joined string (audit F9). */}
+        <ul className="flex flex-wrap gap-x-3 text-muted">
+          <li className="truncate">{user.email}</li>
+          <li className="first-letter:uppercase">{user.role.toLowerCase()}</li>
+          <li>{user.emailVerified ? 'Verified' : 'Not verified'}</li>
+          <li>Joined {formatDate(user.createdAt.slice(0, 10))}</li>
+        </ul>
       </div>
       {/* Admins cannot suspend themselves (the API answers 409). */}
       {user.id === me ? (
