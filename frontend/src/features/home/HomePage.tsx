@@ -6,6 +6,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { Button } from '@/components/Button';
 import { AlbumCard, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
+import { TapeShelf } from '@/components/TapeShelf';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
 
@@ -41,18 +42,25 @@ function NewReleases() {
     getNextPageParam: (last) =>
       last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
   });
-  const albums = releases.data?.pages.flatMap((p) => p.data) ?? [];
+  // Page 1 (12 tapes) stands on the shelf; pages loaded with "Show more" follow as cards (ADR-069).
+  const [first, ...more] = releases.data?.pages ?? [];
+  const rest = more.flatMap((p) => p.data);
   return (
     <section aria-labelledby="new-releases">
       <h2 id="new-releases" className="mb-3 text-2xl">
         New releases
       </h2>
       <QueryState isPending={releases.isPending} error={releases.error} what="new releases" />
-      <CardGrid>
-        {albums.map((album) => (
-          <AlbumCard key={album.id} album={album} />
-        ))}
-      </CardGrid>
+      {first && <TapeShelf albums={first.data} label="New releases" />}
+      {rest.length > 0 && (
+        <div className="mt-6">
+          <CardGrid>
+            {rest.map((album) => (
+              <AlbumCard key={album.id} album={album} />
+            ))}
+          </CardGrid>
+        </div>
+      )}
       {releases.hasNextPage && (
         <Button
           variant="ghost"
