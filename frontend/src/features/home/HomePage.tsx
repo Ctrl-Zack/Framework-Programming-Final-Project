@@ -6,6 +6,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { Button } from '@/components/Button';
 import { AlbumCard, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
+import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TapeShelf } from '@/components/TapeShelf';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
@@ -50,8 +51,18 @@ function NewReleases() {
       <h2 id="new-releases" className="mb-3 text-2xl">
         New releases
       </h2>
-      <QueryState isPending={releases.isPending} error={releases.error} what="new releases" />
-      {first && <TapeShelf albums={first.data} label="New releases" />}
+      <QueryState
+        isPending={releases.isPending}
+        error={releases.error}
+        what="new releases"
+        skeleton={<CardGridSkeleton />}
+      />
+      {first &&
+        (first.data.length === 0 ? (
+          <p className="text-muted">No releases yet. New albums show up here.</p>
+        ) : (
+          <TapeShelf albums={first.data} label="New releases" />
+        ))}
       {rest.length > 0 && (
         <div className="mt-6">
           <CardGrid>
@@ -85,8 +96,15 @@ function Trending() {
       <h2 id="trending" className="mb-3 text-2xl">
         Trending this week
       </h2>
-      <QueryState isPending={trending.isPending} error={trending.error} what="trending tracks" />
-      {trending.data && <TrackList tracks={trending.data} showPlays />}
+      <QueryState
+        isPending={trending.isPending}
+        error={trending.error}
+        what="trending tracks"
+        skeleton={<TrackListSkeleton rows={8} />}
+      />
+      {trending.data && (
+        <TrackList tracks={trending.data} showPlays empty="No plays this week yet." />
+      )}
     </section>
   );
 }

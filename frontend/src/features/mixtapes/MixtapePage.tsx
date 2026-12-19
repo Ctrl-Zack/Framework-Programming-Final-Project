@@ -10,6 +10,7 @@ import { Dialog } from '@/components/Dialog';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
+import { PageSkeleton } from '@/components/Skeleton';
 import { Tape } from '@/components/Tape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { ReportDialog } from '@/features/report/ReportDialog';
@@ -33,7 +34,14 @@ export function MixtapePage() {
     queryFn: () => playlistsApi.get(id),
   });
   if (!mixtape.data)
-    return <QueryState isPending={mixtape.isPending} error={mixtape.error} what="mixtape" />;
+    return (
+      <QueryState
+        isPending={mixtape.isPending}
+        error={mixtape.error}
+        what="mixtape"
+        skeleton={<PageSkeleton />}
+      />
+    );
   return <Mixtape key={mixtape.data.id} mixtape={mixtape.data} />;
 }
 
@@ -77,7 +85,11 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
             </h2>
             <MixtapeForm
               mixtape={mixtape}
-              onSaved={stopEditing}
+              onSaved={() => {
+                stopEditing();
+                // The form closes in place, so say that the change was kept.
+                toast('Mixtape saved');
+              }}
               onCancel={stopEditing}
               onDraft={setDraft}
             />

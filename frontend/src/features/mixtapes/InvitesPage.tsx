@@ -6,6 +6,7 @@ import type { Invite } from '@/api/types';
 import { Button } from '@/components/Button';
 import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { QueryState } from '@/components/QueryState';
+import { TableSkeleton } from '@/components/Skeleton';
 import { formatDateTime } from '@/lib/format';
 import { toast } from '@/stores/ui';
 
@@ -15,7 +16,12 @@ export function InvitesPage() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Invites</h1>
-      <QueryState isPending={invites.isPending} error={invites.error} what="invites" />
+      <QueryState
+        isPending={invites.isPending}
+        error={invites.error}
+        what="invites"
+        skeleton={<TableSkeleton rows={3} />}
+      />
       {invites.data?.length === 0 && <p className="text-muted">No pending invites.</p>}
       <ul className="flex flex-col gap-3">
         {invites.data?.map((invite) => (
@@ -40,6 +46,8 @@ function InviteRow({ invite }: { invite: Invite }) {
       toast(`You joined ${playlist.title}`);
       navigate(`/mixtape/${playlist.id}`);
     },
+    // For example, the owner withdrew the invite meanwhile.
+    onError: (err) => toast(err.message, 'error'),
   });
   const decline = useMutation({
     mutationFn: () => playlistsApi.decline(invite.playlist.id),
@@ -47,6 +55,7 @@ function InviteRow({ invite }: { invite: Invite }) {
       done();
       toast('Invite declined');
     },
+    onError: (err) => toast(err.message, 'error'),
   });
   return (
     <li className="flex items-center gap-4 rounded-lg border border-shelf-line p-3">
