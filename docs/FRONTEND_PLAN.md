@@ -222,6 +222,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 - Designer: live 3D preview while changing colour and style, saved through `PATCH /albums/:id`.
 - Dashboard: retro chart theme, alert cards, storage gauge styled as a tape counter.
 - **Accept:** designer change appears on the album page and shelf after save.
+- Built (ADR-071): designer in `AlbumForm` (3D `Tape`, `TapeColorPicker`, `components/TapeStylePicker.tsx`; 2D in the New album dialog and Lite); `charts.tsx` deck display theme with `vuSegments.ts`; `TapeCounter.tsx` for storage; alert cards in `AnalyticsPage`.
 
 ### F7. Accessibility, performance, quality pass (1 day)
 - Keyboard-only run through every user story; screen reader labels on controls; colour contrast AA; `prefers-reduced-motion` respected.

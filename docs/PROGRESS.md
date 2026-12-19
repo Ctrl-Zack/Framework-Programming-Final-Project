@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F6. Studio cassette designer and dashboard polish** — not started, next when the user asks. (Backend B0-B12 and F0-F5 are done.)
+**F7. Accessibility, performance, quality pass** — not started, next when the user asks. (Backend B0-B12 and F0-F6 are done.)
 
 ## Phase 1: backend
 
@@ -36,7 +36,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F3 | The deck player | Done | 2026-12-18 | Build ok, lint clean, Vitest 97/97, Playwright smoke 2/2, browser check passed |
 | F4 | Home and library shelves | Done | 2026-12-18 | Build ok, lint clean, Vitest 104/104, Playwright smoke 2/2, browser check passed |
 | F5 | Mixtape editor polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 113/113, Playwright smoke 2/2, browser check passed |
-| F6 | Studio cassette designer and dashboard polish | Not started | | |
+| F6 | Studio cassette designer and dashboard polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 123/123, Playwright smoke 2/2, browser check passed |
 | F7 | Accessibility, performance, quality pass | Not started | | |
 | F8 | Demo readiness | Not started | | |
 
@@ -610,6 +610,26 @@ Not verified: a real lost permission (the 403 was simulated; the API's own 403 i
 Deviations from the plan: editing an existing mixtape is no longer a dialog (ADR-070); "smooth" for 50 entries means steady frames during the drag, with one short pause at pick-up (see above).
 
 Dev data: no changes (the temporary mixtape was deleted).
+
+### F6. Studio cassette designer and dashboard polish — Done (2026-12-19)
+
+Decision: ADR-071 (designer beside the controls, deck display charts, percent tape counter, alert cards). No new dependencies, no backend change. Built in `frontend/`:
+- Designer: the Cassette panel of `AlbumForm` shows a 3D `Tape` (drag to turn) that follows the unsaved title (150 ms after typing pauses), colour and style; colour is `TapeColorPicker` (F5), style is the new `components/TapeStylePicker.tsx` (four radio cards). The New album dialog (`inDialog`) and Lite mode show 2D. Locked statuses disable the controls as before. After a save the editor also refreshes the new releases and library lists.
+- Dashboard: `charts.tsx` in the deck display theme (dark inset panel, dotted grid, Oswald ticks, amber glowing area trace, top tracks as VU lamps from `vuSegments.ts`, taller panel so every track is named); `TapeCounter.tsx` (three rolling digits, a meter with the value in words) for storage, amber from 80% and red from 90% with "Filling up" / "Almost full"; alerts as cards with icon, title per type, severity in words, message and "Open release".
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 123/123 (new: tape counter digits, clamping and meter; VU colours; style picker; designer tape follows unsaved colour and style and Save sends only those fields, 2D in a dialog, locked album disables the pickers; dashboard storage counter with and without the warning, alert cards), `pnpm exec playwright test` 2/2.
+- Headless Edge on the integrated GPU, dev servers plus the seed, as the seed artist:
+  - Designer on Side A Stories: picking Metal and then Teal changes the 3D tape at once, then 0 frames; dragging turns it; the header tape keeps the saved red until Save.
+  - Save stores `{ color: #1B998B, style: METAL }` (read back from the API); the header tape turns teal. Acceptance: the album page's 3D tape and the home shelf tape (reached by the sidebar link) both show the teal metal shell. The original cassette was put back through the API afterwards.
+  - Dashboard: the counter reads 003 ("3% used, 16.0 MB of 500.0 MB"); three alerts served by interception show as cards (Storage almost full / Critical, Plays dropped / Warning, Release rejected / Warning with Open release); the charts show the amber traces and VU lamps (screenshots checked).
+  - Lite mode: the designer shows the 2D tape, no canvas. No console errors.
+
+Not verified: the counter's roll animation (storage does not change during a visit; the transition is CSS only); the amber and red states on a real near-full account (covered by unit tests); other browsers.
+
+Deviations from the plan: none beyond ADR-071's choices; the New album dialog keeps a 2D preview for the same reason as ADR-070.
+
+Dev data: Side A Stories' cassette was changed and restored (its `updatedAt` moved).
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
