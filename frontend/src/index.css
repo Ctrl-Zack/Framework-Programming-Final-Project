@@ -72,3 +72,8 @@
     animation: none;
   }
 }
+
+/* Dashboard charts (ADR-071): the amber trace glows like a lit display. */
+.chart-display .recharts-area-curve {
+  filter: drop-shadow(0 0 3px rgb(242 179 61 / 0.8));
+}
