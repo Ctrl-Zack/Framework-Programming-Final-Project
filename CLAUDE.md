@@ -46,6 +46,7 @@ All documents are in `docs/`; references to them elsewhere in this file and in t
 | `BACKEND_PLAN.md` | Backend steps B0-B12, verbatim schema and code, gates, pitfalls |
 | `FRONTEND_PLAN.md` | Frontend iterations F0-F8, 3D asset contract, player engine |
 | `IMPLEMENTATION_PLAN.md` | Phase overview and timeline |
+| `USER_FLOWS.md` | Step-by-step flows per role (guest, listener, artist, admin, mixtape collaborator), Mermaid diagrams |
 | `DECISIONS.md` | Why things are the way they are; add an ADR for new significant choices |
 | `SECURITY_COMPLIANCE.md` | Security rules and the pre-submission checklist |
 | `OPEN_QUESTIONS.md` | Unresolved items and their defaults |
