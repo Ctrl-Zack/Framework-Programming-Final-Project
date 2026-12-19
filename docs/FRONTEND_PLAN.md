@@ -29,7 +29,7 @@ Work in iterations F0-F8. Each iteration ends with something usable and a short 
 | Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable` | Mixtape track order |
 | Charts | Recharts | Analytics (2D, retro themed) |
 | Icons | `lucide-react` | |
-| Fonts | Self-hosted OFL fonts: Oswald (display), Inter (body), Caveat (handwriting on tape labels) (ADR-050) | `@font-face` from `/fonts` |
+| Fonts | Self-hosted OFL fonts: Bricolage Grotesque (display and body, since R1, ADR-076; was Oswald and Inter, ADR-050), Caveat (handwriting on tape labels) | `@font-face` from `/fonts` |
 | Tests | Vitest + Testing Library; Playwright for smoke tests | |
 | Asset tools | Blender (authoring), `gltf-transform` CLI (optimise), `gltfjsx` (typed components) | |
 
@@ -37,8 +37,10 @@ Check version compatibility at setup: `@react-three/fiber` 9 and `@react-three/d
 
 ## 3. Visual direction
 
-- **Mood:** late-80s / early-90s bedroom tape culture: warm, tactile, slightly worn. Dark "shelf" background, warm spot lighting, soft contact shadows, film grain overlay in CSS (cheap) rather than post-processing.
-- **Palette tokens:** `--ink` near-black, `--paper` warm off-white for labels, accent from each tape's `cassetteColor`, status colours for release states.
+> **Refinement (ADR-073 to ADR-078):** the R iterations in `FRONTEND_ITERATIVE.md` replace this direction step by step: dark, slightly cold liquid glass in three panels (section 4 there), Bricolage Grotesque in sentence case instead of Oswald and Inter (ADR-076), and real transmission for CLEAR shells on single large tapes (ADR-077). Until an R step lands, the lines below describe the running app.
+
+- **Mood:** late-80s / early-90s tape culture in a dark, slightly cold room (ADR-073): tactile tapes and deck, cool neutral surroundings, soft contact shadows, film grain overlay in CSS (cheap) rather than post-processing.
+- **Palette tokens (ADR-073):** `--ink` near-black with a cool tint, `--paper` cool off-white for text, a cool blue default accent, each tape keeps its own `cassetteColor`, status colours for release states. Tape labels keep cream paper (they are objects, not UI).
 - **Typography:** condensed display face for headings, readable sans for UI, handwriting face only on tape labels and mixtape titles.
 - **Cassette styles** (`cassetteStyle`):
 
@@ -53,6 +55,8 @@ Check version compatibility at setup: `@react-three/fiber` 9 and `@react-three/d
 
 ### 4.1 Models and naming contract
 
+> **Refinement:** R5 adds `spine.glb` (`SpineCapL`, `SpineMid`, `SpineCapR`, `SpineLabel`) and removes `shelf.glb` (ADR-078).
+
 Code relies on these node names. Any model swap must keep them.
 
 | File | Nodes (exact names) | Purpose |
@@ -65,6 +69,8 @@ Code relies on these node names. Any model swap must keep them.
 Scale: 1 unit = 1 cm; cassette about 10 x 6.4 x 1.2 units. Y up, facing +Z.
 
 ### 4.2 Budgets
+
+> **Refinement:** from R5, "Visible 3D cassettes at once: 12" becomes one rack View per list with up to 40 visible instanced tapes (ADR-078).
 
 | Item | Budget |
 | --- | --- |
@@ -149,6 +155,8 @@ frontend/
 
 ### 5.4 3D scene architecture
 
+> **Refinement:** R2 moves the canvas above the glass surfaces and below the content (four layers, `FRONTEND_ITERATIVE.md` 4.5); R4 replaces the per-View environment with one shared studio environment (ADR-077).
+
 - `SceneRoot` mounts once in the root layout: `<Canvas frameloop="demand" dpr={[1, 1.75]} eventSource={document.getElementById('root')!} className="fixed inset-0 pointer-events-none">` with `<View.Port />`. Built: the canvas is `fixed` at `z-index: -1` behind the page (opaque bars hide tapes that scroll under them), and redraws on scroll and resize. Each View has its own camera, lights and an `Environment` made of drei `Lightformer`s (drawn locally, no HDR download), because a View renders its own scene.
 - Pages place `<View className="h-64 w-full">...</View>` where 3D should appear; each View has its own camera and controls.
 - `Cassette3D` props: `{ color, style, label: { coverUrl, title, artistName }, spinning?, progress?, hoverTilt?, onClick? }`. Pointer hover tilts the tape a few degrees; click triggers the DOM action passed in.
@@ -157,6 +165,8 @@ frontend/
 - Error boundary around the canvas: any WebGL or loader error switches the session to Lite mode and shows a toast.
 
 ## 6. Screens
+
+> **Refinement:** the frame becomes three panels (ADR-074) and the shelf on Home and Library becomes the vertical cassette rack (ADR-078); see `FRONTEND_ITERATIVE.md` sections 3, 6 and 7.
 
 | Route | Screen | 3D element (full mode) | Lite mode |
 | --- | --- | --- | --- |
@@ -230,6 +240,9 @@ Each iteration: build, self-review against its acceptance list, record a short c
 - Error and empty states for every list; loading skeletons; toast for every mutation result.
 - **Accept:** Lighthouse accessibility at least 90 on Home, Album and Studio; no WebGL context loss when navigating quickly between 3D pages.
 - Built (ADR-072): responsive `AppLayout` (icon sidebar on tablets, Menu dialog on phones, skip link), `components/Skeleton.tsx` through `QueryState`, `lib/useMediaQuery.ts`, `lazyPages.ts` for the studio and admin pages, `three/CompileFirst.tsx` in every View, plus the toast, focus and empty-state fixes listed in PROGRESS.
+
+### R0-R7. Refinement (before F8)
+- Look and layout rework: `FRONTEND_ITERATIVE.md` (ADR-074). F8 follows R7.
 
 ### F8. Demo readiness (0.5 day)
 - Seed data looks good in 3D (colours and styles varied in `prisma/seed.ts`; adjust there if needed).

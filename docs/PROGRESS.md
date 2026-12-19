@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F8. Demo readiness** — not started, next when the user asks. (Backend B0-B12 and F0-F7 are done.)
+**R3. Page restyles and hero headers** — not started; R0 to R2 done (refinement plan `FRONTEND_ITERATIVE.md`, ADR-074). F8 follows R7. (Backend B0-B12 and F0-F7 are done.)
 
 ## Phase 1: backend
 
@@ -38,6 +38,14 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F5 | Mixtape editor polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 113/113, Playwright smoke 2/2, browser check passed |
 | F6 | Studio cassette designer and dashboard polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 123/123, Playwright smoke 2/2, browser check passed |
 | F7 | Accessibility, performance, quality pass | Done | 2026-12-19 | Build ok, lint clean, Vitest 133/133, Playwright smoke 2/2, Lighthouse accessibility 100 on Home, Album and Studio, no context loss |
+| R0 | Refinement: decisions, phone deck fix, baseline, liquid glass spike | Done | 2026-12-19 | Build ok, lint clean, Vitest 133/133, Playwright 3/3, Lighthouse accessibility 100 on Home, Album and Studio, spike passed in Chromium, Edge and Firefox (keep the library) |
+| R1 | Liquid glass foundation | Done | 2026-12-19 | Build ok, lint clean, Vitest 147/147, Playwright 3/3, Lighthouse accessibility 100 on Home, Album and Studio, glass controls by keyboard in Chromium and Firefox |
+| R2 | Three-panel shell | Done | 2026-12-19 | Build ok, lint clean, Vitest 163/163, Playwright 5/5, Lighthouse accessibility 100 on Home, Album and Studio, 3D clipped to its panel, keyboard order checked in Chromium and Firefox |
+| R3 | Page restyles and hero headers | Not started | | |
+| R4 | Realistic lighting | Not started | | |
+| R5 | The cassette rack | Not started | | |
+| R6 | Phones and tablets | Not started | | |
+| R7 | Quality pass | Not started | | |
 | F8 | Demo readiness | Not started | | |
 
 ## Step log
@@ -654,6 +662,60 @@ Not verified: a real screen reader (names, roles and announcements were checked 
 Deviations from the plan: models are not preloaded per route (all three are 30 kB together and already preload with the first 3D view); `rollup-plugin-visualizer` ran once from a temporary config outside the project and is not a dependency. The home and library shelves still show the card grid for a moment before the 3D shelf on a first visit (ADR-069); that remaining layout shift (0.05) stays.
 
 Dev data: unchanged (likes toggled and put back; the F5 and F6 checks restore what they change). Note: reloading twice while a session refresh is in flight can sign the user out, because the refresh token rotates and a reused one revokes the session (ADR-008, by design); seen only in a test script, not changed.
+
+### Glass consistency pass (after R2, 2026-12-19)
+
+- Review: only primary buttons were liquid glass, and they looked like holes in the panels (dark tint over a copy of the darker page background). Secondary, danger, link buttons, chips, tabs, the player's Play and the settings checkboxes each had their own look. Fix and rules: ADR-081.
+- Changed: light root glass tint; `GlassButton` tones (clear, primary, danger) and the new `GlassLink`, `GlassTabs`, `useGlassControl`; `Button` all glass; file pickers, Sign up / Log in, Public page, genre links, Show more, Open queue, Open tape deck, Remove collaborator on glass; `GlassSegmented` for Your tapes and the admin status filters; `GlassTabs` for Library, Search, the studio pages and the studio status filter; `GlassSwitch` for the settings; the player's Play/Pause a primary glass circle; icon buttons share one hover tint.
+
+Verified: lint clean, types ok, build ok, Vitest 166/166 (3 new: tones, `GlassLink`, `GlassTabs`; the Your tapes test drives the segmented control through its change event), Playwright 5/5. Close-up screenshots before and after (album actions, player bar, login, studio releases, settings): primary now stands out, clear glass sits above the panel, all choice groups share one look. Lighthouse accessibility 100 on Home, Album and Studio (`color-contrast` passes). Not verified: Safari / WebKit; a real screen reader on the switches and segmented controls.
+
+### R2. Three-panel shell — Done (2026-12-19)
+
+- New frame (`AppLayout`, `.app-frame` in `index.css`): top bar (wordmark, Home, search pill, invites bell, account menu; `TopBar.tsx`), Your tapes (`features/collection/`), the page, Now playing (`features/player/NowPlayingPanel.tsx`) and the player bar. The sidebar is gone; the phone Menu dialog holds the navigation and Your tapes.
+- Layers: background at -3, each panel's glass (`PanelGlass`) at -2, the canvas at -1, content on top. `three/ClipToPanel.tsx` clips the tape, shelf and deck Views to their panel.
+- Your tapes: chips Mixtapes / Albums / Artists, Liked tracks pinned, filter, Recent / A to Z, "Show more"; filtering or sorting loads the whole list up to 200 rows. Guests get a log-in invitation.
+- Now playing: tape with spinning reels and progress, title, artist, like, Open tape deck, About the artist (cached 5 min), the next three in the queue and Open queue; empty state; a third panel from 80rem, a panel over the page below that.
+- Player bar: Now playing toggle, glass volume slider; queue state in the `ui` store; the deck returns focus to the button that opened it.
+- Choices: ADR-080 (the user answered navigation, collection lists, guests and small screens).
+
+Verified: lint clean, types ok, build ok, Vitest 163/163 (16 new: collection rows and panel, Now playing, the account menu and toggles), Playwright 5/5 (two new layout tests: three panels side by side at 1440 px and closing/reopening Now playing; at 1100 px Now playing opens over the page, Esc closes it and focus returns to the toggle). The smoke test now opens the account menu for Studio and Log out and checks that the new mixtape appears in Your tapes. Screenshots at 1440, 1100 and 390 px with 3D on: a tape scrolled half out of the page is cut at the panel edge and does not draw over the top bar. Keyboard order (Chromium and Firefox): top bar, then Your tapes (chips, filter, sort, every row), then the page. Lighthouse accessibility 100 on Home, Album and Studio (production build; the `label-content-name-mismatch` note stays for R3). Layout shift on Home 0.024 (was 0.052), same source as before. No page errors.
+
+Not verified: Safari / WebKit; a real screen reader; real phones and tablets (emulated sizes only); the 200-row cap with a real account that large (unit-tested with 25 rows over two pages); touch.
+
+Dev data: two "Smoke Tape" mixtapes left by failed smoke runs during R2 were deleted.
+
+### R1. Liquid glass foundation — Done (2026-12-19)
+
+- Tokens and type (11.4): Bricolage Grotesque self-hosted (Oswald and Inter removed, also from the 3D label and charts), sentence case everywhere, scale 25 / 31 / 39 px, status colours desaturated.
+- Glass: frosted utilities `glass`, `glass-raised`, `glass-float`, `glass-row` with opaque fallbacks; the `--lg-*` theme; the background layer `AppBackdrop` tinted by the page's tape (`usePageTape` on album and mixtape pages); wrappers `GlassButton`, `GlassSegmented`, `GlassSwitch`, `GlassSlider`, `GlassPanel` on `useSurface`; the library registered once in `main.tsx`.
+- Shared components restyled: `Button` (glass primary, ghost, new danger), `TextField`, `Dialog` (liquid glass body), `Toaster`, cards, pagination, skeletons, file picker, tape pickers, the frame (sidebar, top bar, player bar), track menu and queue, studio charts (cyan trace) and figure cards, admin boxes, form fields across pages. The analytics range controls use `GlassSegmented`.
+- Choices made while building it: ADR-079.
+
+Verified: lint clean, build ok, Vitest 147/147 (14 new wrapper tests), Playwright 3/3 (the smoke test's preview check now matches the badge's new text exactly). In Chromium and Firefox the switch (Space), slider (arrows, End), glass button (Enter), segmented controls (arrows, also on the studio page) work by keyboard and the glass refracts the background. Reduced transparency (Chromium emulation) turns every glass layer opaque. No request leaves localhost, no page errors. Lighthouse accessibility 100 on Home, Album and Studio (production build; `color-contrast` passes). Contrast computed for the worst background spot with every preset tape colour and white: secondary text at least 5.07:1, Signal 5.77:1. Screenshots at 1440 and 390 px wide.
+
+Layout shift: 0.052 on Home, from the New releases shelf replacing its placeholder; the same at the last commit (0.053), so not from R1. The shelf goes in R2/R5. Album and Library: 0.
+
+Not verified: Safari / WebKit; a browser without `backdrop-filter` (the opaque fallback is a plain `@supports` rule); a real screen reader; contrast with the browser's contrast tool by hand (Lighthouse and computed values instead); a dialog under Lighthouse (it cannot open one; checked in screenshots).
+
+### R0. Decisions and baseline — Done (2026-12-19)
+
+- ADR-074 to ADR-078 written; `FRONTEND_PLAN.md` notes added (sections 3, 4.1, 4.2, 5.4, 6) and R0-R7 rows above.
+- Phone deck fix (audit F1, P0): the deck panel and `<main>` name their grid column on every width, so the deck fills the page area on phones and the player bar stays at the bottom. The new `tests/layout.spec.ts` failed before the fix (deck at x=211) and passes after it.
+- Baseline in `docs/REF/baseline-r0/` and Lighthouse numbers: see `FRONTEND_ITERATIVE.md`, "R0 result".
+- Liquid glass spike: vendored `src/vendor/liquidglass/` (MIT, commit `d5db099`, with `SOURCE.md`), `GlassButton`, `GlassSegmented`, `optics.ts`, `glass.d.ts`, `glass.css`; dev-only page `/dev/glass`. Result: keep the library (details in `FRONTEND_ITERATIVE.md`).
+
+Verified: lint clean, Vitest 133/133, build ok (no spike code in `dist/`), Playwright 3/3 (two smoke tests and the phone layout test). Spike checks automated in Chromium, Edge and Firefox.
+
+Not verified: Safari / WebKit, a real screen reader, `prefers-reduced-transparency`, Perf panel numbers (zeros in headless mode; to read at the start of R1).
+
+### Palette change (ADR-073) — Done (2026-12-19)
+
+Outside the F steps, at the user's request: the warm palette is replaced by a dark, slightly cold one (`index.css` tokens, plus the copies in `charts.tsx`, `TapeCounter.tsx`, `Deck2D.tsx`, the key light in `StudioLights.tsx`, and the login tape colour in `AuthLayout.tsx`).
+
+Verified: lint clean, Vitest 133/133, build ok; browser check at 1440x900 of login, home, album while playing, deck and the studio dashboard; contrast of every token pair computed (all AA, lowest 4.8:1).
+
+Playwright smoke 2/2. Not verified: tablet and phone widths with the new colours (only token values changed, no layout). Still warm on purpose: amber chart trace and VU glow (ADR-071), cream tape labels, the colours baked into `shelf.glb` and `deck.glb`.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.
