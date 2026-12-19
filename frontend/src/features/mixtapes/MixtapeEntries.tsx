@@ -5,7 +5,10 @@ import {
   PointerSensor,
   useSensor,
   useSensors,
+  type Announcements,
   type DragEndEvent,
+  type Modifier,
+  type UniqueIdentifier,
 } from '@dnd-kit/core';
 import {
   SortableContext,
@@ -16,16 +19,23 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { GripVertical, Pause, Play, X } from 'lucide-react';
+import { memo, useCallback, useMemo } from 'react';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
+import { Avatar } from '@/components/Cards';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
-import { moveEntry } from './reorder';
+import { isCollaborative, moveEntry } from './reorder';
+import { useReorderEntries } from './useReorderEntries';
 import { toast } from '@/stores/ui';
 
 type Props = { mixtape: PlaylistDetail; editable: boolean };
+
+// Rows only move up and down.
+const lockToVertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
+const MODIFIERS = [lockToVertical];
 
 /**
  * The mixtape's tracks. Owners and editors drag to reorder (mouse, touch or keyboard: focus the
@@ -39,16 +49,8 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const reorder = useMutation({
-    mutationFn: (entryIds: string[]) => playlistsApi.reorder(mixtape.id, entryIds),
-    onSuccess: (detail) => queryClient.setQueryData(key, detail),
-    onError: () => {
-      // Someone else may have changed the list: reload the real order.
-      toast('The order could not be saved; showing the current order.', 'error');
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-  const remove = useMutation({
+  const reorder = useReorderEntries(mixtape);
+  const { mutate: removeEntry } = useMutation({
     mutationFn: (entryId: string) => playlistsApi.removeEntry(mixtape.id, entryId),
     onSuccess: (detail) => {
       queryClient.setQueryData(key, detail);
@@ -60,26 +62,36 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
   const onDragEnd = ({ active, over }: DragEndEvent) => {
     const moved = moveEntry(mixtape.entries, String(active.id), over ? String(over.id) : null);
     if (!moved) return;
-    // Show the new order at once; the server answer replaces it (or the error handler reloads).
-    queryClient.setQueryData<PlaylistDetail>(key, { ...mixtape, entries: moved });
-    reorder.mutate(moved.map((e) => e.entryId));
+    reorder(moved);
   };
 
-  const playable = mixtape.entries.filter((e) => e.available);
-  const play = (entry: PlaylistEntry) =>
-    playerStore.getState().playList(
-      playable.map((e) => e.track),
-      playable.indexOf(entry),
-    );
+  const { entries } = mixtape;
+  const collaborative = isCollaborative(mixtape);
+  // Stable between renders, so starting a drag does not redo work for all rows (50+ entries).
+  const ids = useMemo(() => entries.map((e) => e.entryId), [entries]);
+  const accessibility = useMemo(() => ({ announcements: announcementsFor(entries) }), [entries]);
+  const play = useCallback(
+    (entry: PlaylistEntry) => {
+      const playable = entries.filter((e) => e.available);
+      playerStore.getState().playList(
+        playable.map((e) => e.track),
+        playable.indexOf(entry),
+      );
+    },
+    [entries],
+  );
 
   if (mixtape.entries.length === 0)
     return <p className="text-muted">No tracks yet. Use "Add to mixtape" in any track's menu.</p>;
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-      <SortableContext
-        items={mixtape.entries.map((e) => e.entryId)}
-        strategy={verticalListSortingStrategy}
-      >
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={MODIFIERS}
+      accessibility={accessibility}
+      onDragEnd={onDragEnd}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         <ol className="flex flex-col">
           {mixtape.entries.map((entry, i) => (
             <EntryRow
@@ -87,8 +99,9 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
               entry={entry}
               number={i + 1}
               editable={editable}
-              onPlay={() => play(entry)}
-              onRemove={() => remove.mutate(entry.entryId)}
+              showAdder={collaborative}
+              onPlay={play}
+              onRemove={removeEntry}
             />
           ))}
         </ol>
@@ -97,22 +110,47 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
   );
 }
 
+/** What screen readers hear while an entry moves: track titles and positions, not ids. */
+function announcementsFor(entries: PlaylistEntry[]): Announcements {
+  const title = (id: UniqueIdentifier) =>
+    entries.find((e) => e.entryId === id)?.track.title ?? 'The track';
+  const position = (id: UniqueIdentifier) => entries.findIndex((e) => e.entryId === id) + 1;
+  return {
+    onDragStart: ({ active }) =>
+      `Picked up ${title(active.id)} at position ${position(active.id)}.`,
+    onDragOver: ({ active, over }) =>
+      over
+        ? `${title(active.id)} is over position ${position(over.id)}.`
+        : `${title(active.id)} is outside the list.`,
+    onDragEnd: ({ active, over }) =>
+      over
+        ? `${title(active.id)} dropped at position ${position(over.id)}.`
+        : `${title(active.id)} put back.`,
+    onDragCancel: ({ active }) => `Moving ${title(active.id)} cancelled.`,
+  };
+}
+
 type RowProps = {
   entry: PlaylistEntry;
   number: number;
   editable: boolean;
-  onPlay: () => void;
-  onRemove: () => void;
+  /** Show who added the entry (collaborative mixtapes, ADR-070). */
+  showAdder: boolean;
+  onPlay: (entry: PlaylistEntry) => void;
+  onRemove: (entryId: string) => void;
 };
 
-function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
+/**
+ * The sortable part of a row: dnd-kit re-renders it whenever a drag starts or moves, so it stays
+ * small; the rest of the row is memoised in `EntryCells` (dnd-kit's advice for long lists).
+ */
+function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.entryId,
     disabled: !editable,
   });
-  const { track } = entry;
   const isCurrent = usePlayer(
-    (s) => s.queue[s.index]?.track.id === track.id && s.status !== 'idle',
+    (s) => s.queue[s.index]?.track.id === entry.track.id && s.status !== 'idle',
   );
   const isPlaying = usePlayer((s) => s.status === 'playing') && isCurrent;
 
@@ -132,7 +170,7 @@ function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
           type="button"
           {...attributes}
           {...listeners}
-          aria-label={`Move ${track.title} (position ${number})`}
+          aria-label={`Move ${entry.track.title} (position ${number})`}
           className="cursor-grab rounded p-1 text-muted hover:text-paper active:cursor-grabbing"
         >
           <GripVertical size={16} />
@@ -140,10 +178,40 @@ function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
       ) : (
         <span />
       )}
+      <EntryCells
+        entry={entry}
+        number={number}
+        editable={editable}
+        showAdder={showAdder}
+        isCurrent={isCurrent}
+        isPlaying={isPlaying}
+        onPlay={onPlay}
+        onRemove={onRemove}
+      />
+    </li>
+  );
+}
+
+type CellsProps = RowProps & { isCurrent: boolean; isPlaying: boolean };
+
+/** Play button, titles and remove button: re-rendered only when its own props change. */
+const EntryCells = memo(function EntryCells({
+  entry,
+  number,
+  editable,
+  showAdder,
+  isCurrent,
+  isPlaying,
+  onPlay,
+  onRemove,
+}: CellsProps) {
+  const { track } = entry;
+  return (
+    <>
       {entry.available ? (
         <button
           type="button"
-          onClick={isCurrent ? playerStore.getState().toggle : onPlay}
+          onClick={isCurrent ? playerStore.getState().toggle : () => onPlay(entry)}
           aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
           className="grid size-8 place-items-center rounded-full text-sm text-muted hover:bg-accent hover:text-ink"
         >
@@ -157,9 +225,21 @@ function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
           {track.title}
           {!entry.available && <span className="ml-2 text-xs text-muted">(unavailable)</span>}
         </p>
-        <p className="truncate text-sm text-muted">
-          {track.artist.artistName} · {track.album.title}
-          {entry.addedBy && <span> · added by {entry.addedBy.displayName}</span>}
+        <p className="flex min-w-0 items-center gap-1 text-sm text-muted">
+          <span className="truncate">
+            {track.artist.artistName} · {track.album.title}
+          </span>
+          {showAdder && entry.addedBy && (
+            <span className="flex shrink-0 items-center gap-1">
+              {' · '}
+              <Avatar
+                name={entry.addedBy.displayName}
+                url={entry.addedBy.avatarUrl}
+                className="size-5 text-[0.6rem]"
+              />
+              added by {entry.addedBy.displayName}
+            </span>
+          )}
         </p>
       </div>
       <div className="flex items-center gap-2 text-sm text-muted">
@@ -167,7 +247,7 @@ function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
         {editable && (
           <button
             type="button"
-            onClick={onRemove}
+            onClick={() => onRemove(entry.entryId)}
             aria-label={`Remove ${track.title}`}
             className="rounded p-1 hover:bg-ink hover:text-paper"
           >
@@ -175,6 +255,6 @@ function EntryRow({ entry, number, editable, onPlay, onRemove }: RowProps) {
           </button>
         )}
       </div>
-    </li>
+    </>
   );
-}
+});
