@@ -28,6 +28,8 @@ type Props = {
   showPlays?: boolean;
   /** Ids that cannot be played (hidden, no audio): shown dimmed without a play button. */
   unavailableIds?: Set<string>;
+  /** Shown when there are no tracks. */
+  empty?: string;
 };
 
 /**
@@ -39,13 +41,14 @@ export function TrackList({
   showAlbum = true,
   showPlays = false,
   unavailableIds,
+  empty = 'No tracks.',
 }: Props) {
   const liked = useLikedIds(tracks.map((t) => t.id));
   const [reporting, setReporting] = useState<TrackSummary | null>(null);
   const [adding, setAdding] = useState<TrackSummary | null>(null);
   const playable = tracks.filter((t) => !unavailableIds?.has(t.id));
 
-  if (tracks.length === 0) return <p className="text-muted">No tracks.</p>;
+  if (tracks.length === 0) return <p className="text-muted">{empty}</p>;
   return (
     <>
       <ol className="flex flex-col">
@@ -148,16 +151,21 @@ function TrackRow({
           )}
           {!available && <span className="ml-2 text-xs text-muted">(unavailable)</span>}
         </p>
-        <p className="truncate text-sm text-muted">
-          <Link to={`/artist/${track.artist.slug}`} className="hover:underline">
+        {/* A flex row, so each part is cut short inside the column: inline links would run on
+            under the buttons beside it, which makes them hard to tap on a phone. */}
+        <p className="flex min-w-0 text-sm whitespace-nowrap text-muted">
+          <Link to={`/artist/${track.artist.slug}`} className="truncate hover:underline">
             {track.artist.artistName}
           </Link>
-          {track.featuredArtists.length > 0 &&
-            ` feat. ${track.featuredArtists.map((a) => a.artistName).join(', ')}`}
+          {track.featuredArtists.length > 0 && (
+            <span className="truncate">
+              &nbsp;feat. {track.featuredArtists.map((a) => a.artistName).join(', ')}
+            </span>
+          )}
           {showAlbum && (
             <>
-              {' · '}
-              <Link to={`/album/${track.album.id}`} className="hover:underline">
+              <span className="shrink-0">&nbsp;·&nbsp;</span>
+              <Link to={`/album/${track.album.id}`} className="truncate hover:underline">
                 {track.album.title}
               </Link>
             </>
@@ -199,8 +207,13 @@ type MenuProps = {
 };
 
 function TrackMenu({ track, available, onReport, onAddToMixtape }: MenuProps) {
-  const close = (e: React.MouseEvent) =>
-    e.currentTarget.closest('details')?.removeAttribute('open');
+  // Closing hides the item that had focus, so hand focus back to the menu button. A dialog the
+  // item opens then returns focus there too when it closes.
+  const close = (e: React.MouseEvent) => {
+    const details = e.currentTarget.closest('details');
+    details?.removeAttribute('open');
+    details?.querySelector('summary')?.focus();
+  };
   const item = 'flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:bg-ink';
   return (
     <details className="relative">
