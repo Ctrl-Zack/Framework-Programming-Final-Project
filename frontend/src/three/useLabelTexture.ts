@@ -1,4 +1,4 @@
-import { use } from 'react';
+import { use, useEffect, useState } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import type { CassetteStyle } from '@/api/types';
 import { LruCache } from '@/lib/lru';
@@ -24,9 +24,32 @@ const cache = new LruCache<string, Promise<CanvasTexture>>(48, (texture) => {
   void texture.then((t) => t.dispose());
 });
 
+// Labels already drawn, by their promise: lets a changed label swap in without suspending.
+const drawn = new WeakMap<Promise<CanvasTexture>, CanvasTexture>();
+
+/** A promise marked the way React's use() reads it, so a drawn label is returned without a pause. */
+type TrackedPromise = Promise<CanvasTexture> & { status?: 'fulfilled'; value?: CanvasTexture };
+
+function labelPromise(key: string, input: LabelInput): Promise<CanvasTexture> {
+  let texture = cache.get(key);
+  if (!texture) {
+    texture = makeLabelTexture(input);
+    const promise: TrackedPromise = texture;
+    void promise.then((t) => {
+      drawn.set(promise, t);
+      promise.status = 'fulfilled';
+      promise.value = t;
+    });
+    cache.set(key, texture);
+  }
+  return texture;
+}
+
 /**
- * The label texture for a tape (FRONTEND_PLAN 4.4). Suspends until fonts and cover are loaded.
- * Cached by every input, so a changed title or colour draws a new label.
+ * The label texture for a tape (FRONTEND_PLAN 4.4). Cached by every input, so a changed title or
+ * colour draws a new label. The first label suspends until fonts and cover are loaded; after
+ * that, a changed label keeps the previous one on screen until the new one is drawn, so typing a
+ * mixtape title never blanks the tape (ADR-070).
  */
 export function useLabelTexture(input: LabelInput): CanvasTexture {
   const key = JSON.stringify([
@@ -36,12 +59,24 @@ export function useLabelTexture(input: LabelInput): CanvasTexture {
     input.color,
     input.style,
   ]);
-  let texture = cache.get(key);
-  if (!texture) {
-    texture = makeLabelTexture(input);
-    cache.set(key, texture);
-  }
-  return use(texture);
+  const promise = labelPromise(key, input);
+  const ready = drawn.get(promise);
+  const [previous, setPrevious] = useState<CanvasTexture | null>(null);
+  const [, setDrawnKey] = useState('');
+  // Remember the label on screen (the "state from the previous render" pattern).
+  if (ready && ready !== previous) setPrevious(ready);
+  useEffect(() => {
+    if (ready) return;
+    let live = true;
+    void promise.then(() => live && setDrawnKey(key)); // re-render once the new label is drawn
+    return () => {
+      live = false;
+    };
+  }, [key, promise, ready]);
+  // Keep the old label on screen while the new one is drawn; otherwise read it through use(),
+  // which suspends only for the very first label (a suspended render must call use() again).
+  if (!ready && previous) return previous;
+  return use(promise);
 }
 
 async function makeLabelTexture(input: LabelInput): Promise<CanvasTexture> {
