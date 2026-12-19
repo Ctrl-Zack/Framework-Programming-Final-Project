@@ -8,8 +8,9 @@ import { queryKeys } from '@/api/queryKeys';
 import type { Paginated } from '@/api/types';
 import type { QueryKey } from '@tanstack/react-query';
 import { Button } from '@/components/Button';
-import { AlbumCard, ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
+import { ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
 import { Pagination } from '@/components/Pagination';
+import { TapeShelf } from '@/components/TapeShelf';
 import { QueryState } from '@/components/QueryState';
 import { MixtapeFormDialog } from '@/features/mixtapes/MixtapeFormDialog';
 import { TrackList } from '@/features/player/TrackList';
@@ -114,13 +115,7 @@ const SavedAlbums = (p: ListProps) => (
     name="saved albums"
     load={meApi.savedAlbums}
     empty="Albums you save show up here."
-    render={(albums) => (
-      <CardGrid>
-        {albums.map((a) => (
-          <AlbumCard key={a.id} album={a} />
-        ))}
-      </CardGrid>
-    )}
+    render={(albums) => <TapeShelf albums={albums} label="Saved albums" />}
   />
 );
 
