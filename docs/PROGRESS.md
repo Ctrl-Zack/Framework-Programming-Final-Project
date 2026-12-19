@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F5. Mixtape editor polish** — not started, next when the user asks. (Backend B0-B12 and F0-F4 are done.)
+**F6. Studio cassette designer and dashboard polish** — not started, next when the user asks. (Backend B0-B12 and F0-F5 are done.)
 
 ## Phase 1: backend
 
@@ -35,7 +35,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F2 | 3D foundation | Done | 2026-12-18 | Build ok, lint clean, Vitest 92/92, Playwright smoke 2/2 (Lite), browser check passed |
 | F3 | The deck player | Done | 2026-12-18 | Build ok, lint clean, Vitest 97/97, Playwright smoke 2/2, browser check passed |
 | F4 | Home and library shelves | Done | 2026-12-18 | Build ok, lint clean, Vitest 104/104, Playwright smoke 2/2, browser check passed |
-| F5 | Mixtape editor polish | Not started | | |
+| F5 | Mixtape editor polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 113/113, Playwright smoke 2/2, browser check passed |
 | F6 | Studio cassette designer and dashboard polish | Not started | | |
 | F7 | Accessibility, performance, quality pass | Not started | | |
 | F8 | Demo readiness | Not started | | |
@@ -585,6 +585,31 @@ Not verified: a real shelf of 12 different albums (the seed has 4; the 12-tape r
 Deviations from the plan: the twin list is the visible label links on the rails (ADR-069), not a separate list; the library shelf covers the Saved albums tab only (mixtapes and the other tabs keep their lists).
 
 Dev data: no changes.
+
+### F5. Mixtape editor polish — Done (2026-12-19)
+
+Decision: ADR-070 (edit in place beside the 3D tape, because a 3D tape cannot show inside a modal dialog; New mixtape dialog with a 2D preview; eight colour swatches plus custom; adder avatars on collaborative mixtapes only). No new dependencies, no backend change. Built in `frontend/`:
+- Mixtape page: the header tape is now `Tape` (3D, hover tilt, drag rotate; 2D in Lite with the handwritten title). Edit shows the form beside it; the label follows the title (150 ms after typing pauses) and the colour at once; Cancel restores, Save stores. The page is keyed by mixtape id.
+- `MixtapeFormDialog.tsx`: `MixtapeForm` (reports the draft title and colour, optional Cancel) and the New mixtape dialog with a live 2D preview. `components/TapeColorPicker.tsx`: radio group of eight swatches plus a custom colour. `lib/useDebouncedValue.ts`. `Tape` gained `handwritten`.
+- `three/useLabelTexture.ts`: a changed label keeps the previous texture on screen until the new one is drawn (no blank tape while typing); drawn label promises are marked fulfilled so `use()` returns them at once.
+- Entries: `useReorderEntries` (optimistic order; on failure the previous order comes back at once, a toast, then a reload; an older answer never overwrites a newer drag); rows split into a sortable wrapper and memoised cells; stable props for the drag context; drags locked to the vertical axis; screen reader announcements name the track and position (they read raw ids before); adder avatar and name only on collaborative mixtapes.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 113/113 (new: reorder shows at once and keeps the saved order; a failed save restores the old order, toasts and marks the mixtape for reload, and fails if the rollback line is removed; collaborative detection; colour picker; the form reports drafts and cancels), `pnpm exec playwright test` 2/2.
+- Headless Edge on the integrated GPU, dev servers plus the seed, as the listener; a temporary 50-entry mixtape was created through the API and deleted afterwards:
+  - Late Night Mixtape (collaborative): every entry shows who added it with an avatar (4 by Demo Listener, 2 by Reel Neighbours). The 50-entry solo mixtape shows none.
+  - Inline edit: typing a title redraws the 3D label (screenshot shows the new handwriting), picking Purple recolours the shell, then 0 frames; Cancel gives back the saved tape exactly; Save stores the new title and colour (checked through the API).
+  - Drag reorder, 50 entries, production build: during the drag mean 10.1 ms and p95 13.9 ms a frame. The first drag on a page has one 65-120 ms pause at pick-up, also with 5 entries (first use of the drag code); later drags have no long tasks, one frame up to about 49 ms at pick-up, then 21-28 ms at most. The new order matches the server's.
+  - Failed reorder (the save answered 403 after 800 ms): the row moves at once, then the old order comes back with the toast "The new order could not be saved, so it was put back."
+  - Keyboard reorder (handle, Space, Arrow Down, Space) still works; the live region says, for example, "Screen Door Swing dropped at position 6."
+  - New mixtape dialog: the 2D preview writes the typed title and takes the picked colour. Lite mode: no canvas, the 2D tape writes the typed title.
+  - No console errors. The F2 and F4 browser checks still pass with the changed label hook.
+
+Not verified: a real lost permission (the 403 was simulated; the API's own 403 is covered by backend tests); dragging on touch screens; other browsers; screen readers beyond the live region text.
+
+Deviations from the plan: editing an existing mixtape is no longer a dialog (ADR-070); "smooth" for 50 entries means steady frames during the drag, with one short pause at pick-up (see above).
+
+Dev data: no changes (the temporary mixtape was deleted).
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

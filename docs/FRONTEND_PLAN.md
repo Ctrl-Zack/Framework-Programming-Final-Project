@@ -216,6 +216,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 ### F5. Mixtape editor polish (1 day)
 - Mixtape tape preview with handwritten title that updates as you type; colour picker; drag reorder with smooth animation; collaborator avatars on entries ("added by").
 - **Accept:** reorder of 50 entries stays smooth; failed reorder (e.g. lost permission) rolls back with a toast.
+- Built (ADR-070): the mixtape page shows a 3D tape and edits in place beside it (the modal dialog is above the canvas); New mixtape is a dialog with a 2D preview; `components/TapeColorPicker.tsx`; `features/mixtapes/useReorderEntries.ts` (optimistic order, rollback, toast); rows split into a sortable wrapper and memoised cells for long lists.
 
 ### F6. Studio cassette designer and dashboard polish (1 day)
 - Designer: live 3D preview while changing colour and style, saved through `PATCH /albums/:id`.
