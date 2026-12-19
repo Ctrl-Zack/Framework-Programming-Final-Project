@@ -41,8 +41,10 @@ export function AppLayout() {
       <SkipLink />
       <TopBar />
       <CollectionPanel />
-      {/* While the deck is open the page stays mounted (scroll, forms) but hidden and inert. */}
-      <div className={cn('relative min-h-0 [grid-area:main]', deckOpen && 'invisible')}>
+      {/* While the deck is open the page stays mounted (scroll, forms) but hidden and inert.
+          opacity-0 as well: Chromium still paints the glass buttons' backdrop filter under
+          visibility: hidden. */}
+      <div className={cn('relative min-h-0 [grid-area:main]', deckOpen && 'invisible opacity-0')}>
         <PanelGlass />
         <main
           id="main"

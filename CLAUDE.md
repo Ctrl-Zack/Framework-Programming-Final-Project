@@ -50,6 +50,7 @@ All documents are in `docs/`; references to them elsewhere in this file and in t
 | `DECISIONS.md` | Why things are the way they are; add an ADR for new significant choices |
 | `SECURITY_COMPLIANCE.md` | Security rules and the pre-submission checklist |
 | `OPEN_QUESTIONS.md` | Unresolved items and their defaults |
+| `UI_AUDIT_PLAN.md` | Frontend UI audit and component-first refactor (step RC, C0-C9) |
 | `PROGRESS.md` | Status of every step; read first, update when a step's status changes |
 
 If code and documents disagree, stop and ask which is right, then update the document in the same change.
@@ -134,3 +135,6 @@ pnpm exec playwright test            # smoke tests (backend running with seed)
 - Model node names follow `FRONTEND_PLAN.md` section 4.1. Load Draco from `/draco/`, never a CDN.
 - No real brand names or logos in models, textures or copy.
 - Do not change the backend during frontend work without an ADR and a backend test.
+- Component-first (ADR-088, `UI_AUDIT_PLAN.md`): a pattern with the same structure in two or more places becomes a component. `components/ui/` holds primitives (no data fetching, no feature imports); `components/` holds shared domain components; `features/<x>/` holds the page and feature-only pieces.
+- Pages compose components (`PageHeader`, `Section`, feature components); no copied style strings for inputs, callouts or icon buttons. A button's mutation lives in a `use<Action>` hook in its feature, not in the page.
+- A feature never imports another feature's internals; shared code moves to `components/` or `lib/`.
