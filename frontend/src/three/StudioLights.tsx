@@ -8,7 +8,7 @@ export function StudioLights() {
   return (
     <>
       <ambientLight intensity={0.6} />
-      <directionalLight position={[4, 6, 8]} intensity={1.6} color="#fff1dc" />
+      <directionalLight position={[4, 6, 8]} intensity={1.6} color="#f2f6ff" />
       <Environment resolution={64} frames={1}>
         {/* The long strip gives CHROME tapes and metal buttons their light streak. */}
         <Lightformer form="rect" intensity={3} position={[0, 4, 6]} scale={[14, 1.2, 1]} />

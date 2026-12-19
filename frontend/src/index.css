@@ -1,16 +1,11 @@
 @import 'tailwindcss';
 
-/* Self-hosted OFL fonts (licences in /fonts). Latin subset, variable weight. */
+/* Self-hosted OFL fonts (licences in /fonts). Latin subset, variable. */
 @font-face {
-  font-family: 'Oswald';
-  src: url('/fonts/oswald-latin-wght-normal.woff2') format('woff2');
-  font-weight: 200 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Inter';
-  src: url('/fonts/inter-latin-wght-normal.woff2') format('woff2');
-  font-weight: 100 900;
+  font-family: 'Bricolage Grotesque';
+  src: url('/fonts/bricolage-grotesque-latin-standard-normal.woff2') format('woff2');
+  font-weight: 200 800;
+  font-stretch: 75% 100%; /* the width axis: condensed for big headings */
   font-display: swap;
 }
 @font-face {
@@ -20,21 +15,160 @@
   font-display: swap;
 }
 
-/* Design tokens (FRONTEND_PLAN 3): Tailwind turns each into utilities, e.g. bg-ink, text-paper, font-display. */
+/*
+ * Design tokens (FRONTEND_ITERATIVE 11.4): Tailwind turns each into utilities, e.g. bg-ink,
+ * text-paper. The names stay from F0; the audit's names are in the comments.
+ */
 @theme {
-  --color-ink: #15120e; /* page background, near-black */
-  --color-shelf: #221c16; /* panels: sidebar, cards, player */
-  --color-shelf-line: #3a3128; /* borders on the shelf */
-  --color-paper: #f2e9d8; /* warm off-white: text and tape labels */
-  --color-muted: #a99f8e; /* secondary text */
-  --color-accent: #e4572e; /* default accent; each tape uses its own cassetteColor */
-  --color-ok: #6bbf59;
-  --color-warn: #f2b33d;
-  --color-danger: #e5484d;
+  --color-ink: #0f1115; /* Night: the base of the background (ADR-073) */
+  --color-shelf: #181b22; /* Case: the glass tint, and opaque glass when transparency is off */
+  --color-shelf-line: #2a2f3a; /* borders of inputs and wells */
+  --color-paper: #e8ecf3; /* Paper: text and icons */
+  --color-muted: #9aa3b2; /* Haze: secondary text */
+  --color-accent: #6cb4ee; /* Signal: focus ring, progress, slider thumb, links */
+  --color-ok: #6fc28a;
+  --color-warn: #e9b949;
+  --color-danger: #ef6b6b;
 
-  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
-  --font-body: 'Inter', system-ui, sans-serif;
+  /* One family for everything (ADR-076); the optical size axis follows the font size by itself. */
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Bricolage Grotesque', system-ui, sans-serif;
   --font-hand: 'Caveat', 'Comic Sans MS', cursive;
+
+  /* Type scale, ratio 1.25 from 16 px (11.4); xs, sm, base and xl are Tailwind's own. */
+  --text-2xl: 1.5625rem; /* 25 px */
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.9375rem; /* 31 px */
+  --text-3xl--line-height: 1.15;
+  --text-4xl: 2.4375rem; /* 39 px */
+  --text-4xl--line-height: 1.1;
+}
+
+/*
+ * The page's tape colour, mixed into the background (ADR-075). Registered as a colour so it can
+ * fade when the page changes; pages set it with usePageTape().
+ */
+@property --page-tape {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #5a6e96;
+}
+
+/*
+ * Theme of the vendored liquid glass controls (src/vendor/liquidglass, ADR-075): light text on
+ * glass with a faint light tint (ADR-081); tones in components/glass/glass.css.
+ */
+:root {
+  --lg-accent: var(--color-accent);
+  --lg-on: var(--color-accent);
+  --lg-focus: var(--color-accent);
+  --lg-text: var(--color-paper);
+  --lg-text-muted: var(--color-muted);
+  --lg-on-glass: var(--color-paper);
+  --lg-surface: var(--color-shelf);
+  --lg-track: rgb(42 47 58 / 0.8);
+  /* Light, not dark: controls refract the page background, which is darker than the frosted
+     panel they sit on, so a dark tint made each control look like a hole in the panel. */
+  --lg-tint: rgb(232 236 243 / 0.1);
+  --lg-tint-strong: rgb(232 236 243 / 0.18);
+  --lg-tint-solid: var(--color-shelf);
+  --lg-indicator: rgb(232 236 243 / 0.12);
+  /* Capsules, like every other control (a 40 px segmented track, 32 px options). */
+  --lg-radius: 20px;
+  --lg-radius-sm: 16px;
+  --lg-shadow-1: 0 1px 3px rgb(3 6 18 / 0.4);
+  --lg-shadow-2: 0 8px 24px rgb(3 6 18 / 0.45);
+  --lg-fallback: blur(16px) saturate(1.6);
+}
+
+/*
+ * Frosted glass for the large surfaces (FRONTEND_ITERATIVE 4.3), one utility per elevation level
+ * (11.4). The blur matches the library's fallback, so both tiers frost the same. Light comes from
+ * the top: a faint highlight on the upper edge and a fill that fades downwards.
+ */
+@utility glass {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.03), transparent 40%), rgb(24 27 34 / 0.55);
+  backdrop-filter: blur(16px) saturate(1.6);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+/* Level 2: the player bar and anything floating over the page. */
+@utility glass-raised {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent 40%), rgb(24 27 34 / 0.65);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 16px 48px rgb(3 6 18 / 0.45);
+}
+/* Level 3: menus, dialogs and toasts. */
+@utility glass-float {
+  background:
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04), transparent 40%), rgb(24 27 34 / 0.75);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 24px 64px rgb(3 6 18 / 0.55);
+}
+/* Rows and cards inside a panel: clear at rest, a light tint on hover and when current. */
+@utility glass-row {
+  border-radius: 0.75rem;
+  transition: background-color 150ms;
+  &:hover,
+  &[aria-current='page'],
+  &[aria-current='true'] {
+    background-color: rgb(232 236 243 / 0.06);
+  }
+}
+
+/*
+ * The app frame (FRONTEND_ITERATIVE 3 and 7): top bar, the panels, player bar. Children place
+ * themselves by area name ([grid-area:main] and so on). Under 64rem only the page shows; from
+ * 64rem the collection panel joins it; from 80rem the Now playing panel too, while open.
+ */
+.app-frame {
+  display: grid;
+  height: 100dvh; /* phones: follows the browser's toolbars as they show and hide */
+  gap: 0.5rem;
+  padding: 0 0.5rem 0.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'top' 'main' 'bar';
+}
+@media (width >= 64rem) {
+  .app-frame {
+    grid-template-columns: 18rem minmax(0, 1fr);
+    grid-template-areas: 'top top' 'lib main' 'bar bar';
+  }
+}
+@media (width >= 80rem) {
+  .app-frame {
+    grid-template-columns: 20rem minmax(0, 1fr);
+  }
+  .app-frame[data-now-playing='docked'] {
+    grid-template-columns: 20rem minmax(0, 1fr) 21rem;
+    grid-template-areas: 'top top top' 'lib main np' 'bar bar bar';
+  }
+}
+
+/* No blur available, or the user asked for less transparency: opaque Case panels instead. */
+@supports not (backdrop-filter: blur(1px)) {
+  .glass,
+  .glass-raised,
+  .glass-float {
+    background: var(--color-shelf);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-raised,
+  .glass-float {
+    background: var(--color-shelf);
+    backdrop-filter: none;
+  }
 }
 
 @layer base {
@@ -44,10 +178,11 @@
   body {
     @apply bg-ink font-body text-paper antialiased;
   }
+  /* Sentence case (ADR-076): the hierarchy comes from size and weight, never capitals. */
   h1,
   h2,
   h3 {
-    @apply font-display tracking-wide uppercase;
+    @apply font-display font-bold tracking-tight;
   }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
@@ -73,7 +208,7 @@
   }
 }
 
-/* Dashboard charts (ADR-071): the amber trace glows like a lit display. */
+/* Dashboard charts (ADR-071): the cyan trace glows like a lit display. */
 .chart-display .recharts-area-curve {
-  filter: drop-shadow(0 0 3px rgb(242 179 61 / 0.8));
+  filter: drop-shadow(0 0 3px rgb(98 208 230 / 0.8));
 }

@@ -9,7 +9,7 @@ export function Bone({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={cn('rounded-md bg-shelf motion-safe:animate-pulse', className)}
+      className={cn('rounded-xl bg-paper/6 motion-safe:animate-pulse', className)}
     />
   );
 }

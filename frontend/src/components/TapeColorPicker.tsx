@@ -30,7 +30,7 @@ export function TapeColorPicker({ label, value, onChange, error }: Props) {
   const isPreset = TAPE_COLORS.some((c) => c.value.toLowerCase() === value.toLowerCase());
   const swatch = (checked: boolean) =>
     cn(
-      'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-shelf-line',
+      'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-paper/15',
       'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
       checked && 'border-paper ring-2 ring-paper/40',
     );

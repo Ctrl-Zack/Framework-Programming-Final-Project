@@ -6,10 +6,7 @@ import { CassetteCard2D } from './CassetteCard2D';
 /** An album as a tape: links to the album page. */
 export function AlbumCard({ album }: { album: AlbumSummary }) {
   return (
-    <Link
-      to={`/album/${album.id}`}
-      className="group flex flex-col gap-2 rounded-lg p-2 hover:bg-shelf"
-    >
+    <Link to={`/album/${album.id}`} className="group glass-row flex flex-col gap-2 p-2">
       <CassetteCard2D
         color={album.cassette.color}
         style={album.cassette.style}
@@ -18,7 +15,7 @@ export function AlbumCard({ album }: { album: AlbumSummary }) {
       />
       <span className="truncate font-semibold">{album.title}</span>
       <span className="truncate text-sm text-muted">
-        {album.artist.artistName} · {album.releaseDate.slice(0, 4)} · {album.type.toLowerCase()}
+        {album.artist.artistName}, {album.releaseDate.slice(0, 4)}
       </span>
     </Link>
   );
@@ -28,7 +25,7 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
   return (
     <Link
       to={`/artist/${artist.slug}`}
-      className="flex flex-col items-center gap-2 rounded-lg p-3 text-center hover:bg-shelf"
+      className="glass-row flex flex-col items-center gap-2 p-3 text-center"
     >
       <Avatar name={artist.artistName} url={artist.avatarUrl} className="size-24 text-3xl" />
       <span className="truncate font-semibold">{artist.artistName}</span>
@@ -40,10 +37,7 @@ export function ArtistCard({ artist }: { artist: ArtistSummary }) {
 /** A mixtape: a classic tape in the mixtape's colour with the title handwritten on the label. */
 export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
   return (
-    <Link
-      to={`/mixtape/${playlist.id}`}
-      className="flex flex-col gap-2 rounded-lg p-2 hover:bg-shelf"
-    >
+    <Link to={`/mixtape/${playlist.id}`} className="glass-row flex flex-col gap-2 p-2">
       <CassetteCard2D
         color={playlist.cassetteColor}
         style="CLASSIC"
@@ -52,7 +46,7 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
       />
       <span className="truncate font-semibold">{playlist.title}</span>
       <span className="truncate text-sm text-muted">
-        by {playlist.owner.displayName} · {playlist.trackCount} tracks
+        {plural(playlist.trackCount, 'track')} by {playlist.owner.displayName}
       </span>
     </Link>
   );
@@ -73,7 +67,7 @@ export function Avatar({
   ) : (
     <span
       aria-hidden="true"
-      className={`grid place-items-center rounded-full bg-shelf-line font-display uppercase ${className ?? ''}`}
+      className={`grid place-items-center rounded-full bg-paper/10 font-semibold uppercase ${className ?? ''}`}
     >
       {name.charAt(0)}
     </span>

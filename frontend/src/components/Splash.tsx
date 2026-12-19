@@ -2,7 +2,7 @@
 export function Splash() {
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-live="polite">
-      <p className="font-display text-2xl tracking-widest text-muted uppercase">Loading tape…</p>
+      <p className="text-2xl font-semibold text-muted">Loading tape…</p>
     </div>
   );
 }

@@ -16,11 +16,17 @@ type Props = {
   title: string;
   artistName: string;
   spinning?: boolean;
+  /** 0-1: how far the tape has played (3D packs move from left to right). */
+  progress?: number;
   hoverTilt?: boolean;
   dragRotate?: boolean;
   autoRotate?: boolean;
   /** Mixtapes: the 2D tape also writes the title by hand on its label (the 3D label always does). */
   handwritten?: boolean;
+  /** Always the 2D tape: for places drawn above the 3D canvas (panels over the page). */
+  flat?: boolean;
+  /** Not on the page (the Now playing panel): keeps drawing while the deck covers the page. */
+  withDeck?: boolean;
   className?: string;
 };
 
@@ -35,9 +41,11 @@ export function Tape({
   title,
   artistName,
   handwritten = false,
+  flat: forceFlat = false,
+  withDeck = false,
   ...tape
 }: Props) {
-  const lite = useLite();
+  const twoD = useLite() || forceFlat;
   const still = useReducedMotion();
   const deckOpen = useUiStore((s) => s.deckOpen);
   const flat = (
@@ -51,7 +59,7 @@ export function Tape({
   );
   return (
     <div className={cn('aspect-[8/5]', className)} aria-hidden="true">
-      {lite ? (
+      {twoD ? (
         flat
       ) : (
         <ThreeBoundary fallback={flat}>
@@ -59,7 +67,7 @@ export function Tape({
             <TapeView
               className="size-full"
               // The deck panel covers the page: stop drawing this tape meanwhile.
-              visible={!deckOpen}
+              visible={withDeck || !deckOpen}
               {...tape}
               label={{ coverUrl, title, artistName }}
               // Reduced motion: no turning on its own, no spinning reels (3D chosen anyway).
