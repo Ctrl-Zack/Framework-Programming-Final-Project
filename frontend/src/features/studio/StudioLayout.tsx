@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { PageSkeleton } from '@/components/Skeleton';
 import type { ReleaseStatus } from '@/api/types';
 import { cn } from '@/lib/cn';
 import { STATUS_LABEL } from './editRules';
@@ -12,7 +14,10 @@ export function StudioLayout() {
     );
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Studio" className="flex gap-1 border-b border-shelf-line">
+      <nav
+        aria-label="Studio"
+        className="flex gap-1 overflow-x-auto border-b border-shelf-line whitespace-nowrap"
+      >
         <NavLink to="/studio" end className={tab}>
           Dashboard
         </NavLink>
@@ -20,7 +25,10 @@ export function StudioLayout() {
           Releases
         </NavLink>
       </nav>
-      <Outlet />
+      {/* Pages load on demand (ADR-072). */}
+      <Suspense fallback={<PageSkeleton />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }

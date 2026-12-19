@@ -8,10 +8,6 @@ import { RegisterPage } from '@/features/auth/RegisterPage';
 import { ResetPasswordPage } from '@/features/auth/ResetPasswordPage';
 import { VerifyEmailPage } from '@/features/auth/VerifyEmailPage';
 import { AdminLayout } from '@/features/admin/AdminLayout';
-import { AdminStatsPage } from '@/features/admin/AdminStatsPage';
-import { ReportsPage } from '@/features/admin/ReportsPage';
-import { ReviewQueuePage } from '@/features/admin/ReviewQueuePage';
-import { UsersPage } from '@/features/admin/UsersPage';
 import { AlbumPage } from '@/features/album/AlbumPage';
 import { ArtistPage } from '@/features/artist/ArtistPage';
 import { HomePage } from '@/features/home/HomePage';
@@ -22,10 +18,16 @@ import { MixtapePage } from '@/features/mixtapes/MixtapePage';
 import { NotFoundPage } from '@/features/NotFoundPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
-import { AlbumEditorPage } from '@/features/studio/AlbumEditorPage';
-import { AlbumsListPage } from '@/features/studio/AlbumsListPage';
-import { AnalyticsPage } from '@/features/studio/AnalyticsPage';
 import { StudioLayout } from '@/features/studio/StudioLayout';
+import {
+  AdminStatsPage,
+  AlbumEditorPage,
+  AlbumsListPage,
+  AnalyticsPage,
+  ReportsPage,
+  ReviewQueuePage,
+  UsersPage,
+} from '@/lazyPages';
 
 // Routes from FRONTEND_PLAN section 6.
 export const router = createBrowserRouter([
