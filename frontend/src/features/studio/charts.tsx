@@ -101,7 +101,13 @@ export function DayLineChart({
   return (
     <ChartFigure title={title} rows={data.map((d) => [d.date, d.value])}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: -16 }}>
+        {/* Hidden from assistive tech (the "Show data" table is the accessible version), so it
+            must not take keyboard focus either. */}
+        <AreaChart
+          data={data}
+          margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
+          accessibilityLayer={false}
+        >
           <defs>
             <linearGradient id={fill} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={AMBER} stopOpacity={0.35} />
@@ -167,7 +173,12 @@ export function TopTracksChart({ data }: { data: TopTrack[] }) {
   return (
     <ChartFigure title="Top tracks" rows={rows.map((r) => [r.title, r.plays])} tall>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} layout="vertical" margin={{ top: 0, right: 8, bottom: 0, left: 8 }}>
+        <BarChart
+          data={rows}
+          layout="vertical"
+          margin={{ top: 0, right: 8, bottom: 0, left: 8 }}
+          accessibilityLayer={false}
+        >
           <CartesianGrid stroke={GRID} strokeDasharray="1 5" horizontal={false} />
           <XAxis type="number" domain={[0, max]} allowDecimals={false} {...axis} />
           {/* interval 0: every track gets its name, none is skipped to save room. */}

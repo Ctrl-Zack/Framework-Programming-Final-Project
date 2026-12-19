@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { pickFiles } from '@/lib/pickFiles';
 
 type Props = {
@@ -30,17 +30,15 @@ export function FilePicker({
   className,
   ariaLabel,
 }: Props) {
-  const id = useId();
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
+      {/* Only the mechanism behind the button (the real control), so hidden from everyone. */}
       <input
         ref={input}
-        id={id}
         type="file"
         accept={accept.join(',')}
-        className="sr-only"
-        tabIndex={-1}
+        hidden
         multiple={maxFiles > 1}
         onChange={(e) => {
           const files = [...(e.target.files ?? [])];
