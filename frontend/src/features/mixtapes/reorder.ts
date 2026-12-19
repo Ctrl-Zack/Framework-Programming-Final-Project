@@ -1,5 +1,5 @@
 import { arrayMove } from '@dnd-kit/sortable';
-import type { PlaylistEntry } from '@/api/types';
+import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
 
 /**
  * Moves the entry `activeId` to where `overId` is and renumbers positions from 0.
@@ -17,3 +17,8 @@ export function moveEntry(
   if (from < 0 || to < 0) return null;
   return arrayMove(entries, from, to).map((e, i) => ({ ...e, position: i }));
 }
+
+/** Someone besides the owner can add tracks, or already has: then entries show who added them. */
+export const isCollaborative = (mixtape: PlaylistDetail) =>
+  mixtape.collaborators.length > 0 ||
+  mixtape.entries.some((e) => e.addedBy && e.addedBy.id !== mixtape.owner.id);
