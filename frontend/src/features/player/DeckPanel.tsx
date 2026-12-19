@@ -4,19 +4,14 @@ import { Button } from '@/components/Button';
 import { ThreeBoundary } from '@/components/ThreeBoundary';
 import { useLite } from '@/stores/lite';
 import { playerStore, usePlayer } from '@/stores/player';
-import { useUiStore } from '@/stores/ui';
 import type { DeckButton } from '@/three/models/deck';
+import { PanelGlass } from '@/components/layout/PanelGlass';
 import { Deck2D } from './Deck2D';
+import { closeDeck } from './deck';
 import { readLevels } from './vuMeter';
 
 // The 3D deck is in the lazy 3D chunk, like the tapes.
 const DeckView = lazy(() => import('@/three/DeckView'));
-
-/** Closes the panel and gives focus back to the deck button in the player bar. */
-function closeDeck() {
-  useUiStore.getState().setDeckOpen(false);
-  document.getElementById('deck-toggle')?.focus();
-}
 
 /** What each deck key does; every one of them is also a normal button. */
 function pressDeckButton(button: DeckButton) {
@@ -52,53 +47,64 @@ export function DeckPanel() {
   const flat = <Deck2D track={track} inserted={inserted} playing={status === 'playing'} />;
 
   return (
-    <section
-      aria-labelledby="deck-title"
-      className="row-start-2 flex flex-col items-center gap-6 overflow-y-auto p-4 md:col-start-2 md:p-6"
-    >
-      <div className="flex w-full max-w-4xl items-center justify-between">
-        <h2 id="deck-title" className="text-2xl">
-          Tape deck
-        </h2>
-        <Button variant="ghost" onClick={closeDeck} aria-label="Close tape deck" autoFocus>
-          <X size={18} />
+    // The main panel's cell (AppLayout), with its own glass; the page stays mounted underneath.
+    <section aria-labelledby="deck-title" className="relative min-h-0 [grid-area:main]">
+      <PanelGlass />
+      <div
+        data-view-clip
+        className="flex h-full flex-col items-center gap-6 overflow-y-auto p-4 md:p-6"
+      >
+        <div className="flex w-full max-w-4xl items-center justify-between">
+          <h2 id="deck-title" className="text-2xl">
+            Tape deck
+          </h2>
+          {/* Icon-only: a plain icon button, like every other (ADR-081). */}
+          <button
+            type="button"
+            onClick={closeDeck}
+            aria-label="Close tape deck"
+            autoFocus
+            className="grid size-11 place-items-center rounded-full text-muted hover:bg-paper/8 hover:text-paper"
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <div className="aspect-[2/1] w-full max-w-4xl" aria-hidden="true">
+          {lite ? (
+            flat
+          ) : (
+            <ThreeBoundary fallback={flat}>
+              <Suspense fallback={flat}>
+                <DeckView
+                  className="size-full"
+                  tape={{
+                    color: track.album.cassette.color,
+                    style: track.album.cassette.style,
+                    label: {
+                      coverUrl: track.album.coverUrl,
+                      title: track.album.title,
+                      artistName: track.artist.artistName,
+                    },
+                  }}
+                  status={status}
+                  trackIndex={trackIndex}
+                  progress={progress}
+                  readLevels={readLevels}
+                  onButton={pressDeckButton}
+                />
+              </Suspense>
+            </ThreeBoundary>
+          )}
+        </div>
+        <p className="text-center text-muted" aria-live="polite">
+          {inserted
+            ? `${track.title} · ${track.artist.artistName} · ${track.album.title}`
+            : 'Tape ejected. Press Play to put it back in.'}
+        </p>
+        <Button variant="ghost" onClick={() => playerStore.getState().stop()} disabled={!inserted}>
+          <Square size={16} /> Stop
         </Button>
       </div>
-      <div className="aspect-[2/1] w-full max-w-4xl" aria-hidden="true">
-        {lite ? (
-          flat
-        ) : (
-          <ThreeBoundary fallback={flat}>
-            <Suspense fallback={flat}>
-              <DeckView
-                className="size-full"
-                tape={{
-                  color: track.album.cassette.color,
-                  style: track.album.cassette.style,
-                  label: {
-                    coverUrl: track.album.coverUrl,
-                    title: track.album.title,
-                    artistName: track.artist.artistName,
-                  },
-                }}
-                status={status}
-                trackIndex={trackIndex}
-                progress={progress}
-                readLevels={readLevels}
-                onButton={pressDeckButton}
-              />
-            </Suspense>
-          </ThreeBoundary>
-        )}
-      </div>
-      <p className="text-center text-muted" aria-live="polite">
-        {inserted
-          ? `${track.title} · ${track.artist.artistName} · ${track.album.title}`
-          : 'Tape ejected. Press Play to put it back in.'}
-      </p>
-      <Button variant="ghost" onClick={() => playerStore.getState().stop()} disabled={!inserted}>
-        <Square size={16} /> Stop
-      </Button>
     </section>
   );
 }

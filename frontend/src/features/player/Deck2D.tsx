@@ -9,7 +9,7 @@ type Props = { track: TrackSummary; inserted: boolean; playing: boolean };
  */
 export function Deck2D({ track, inserted, playing }: Props) {
   return (
-    <div className="flex size-full items-center gap-6 rounded-2xl border border-shelf-line bg-gradient-to-b from-[#2b2520] to-[#16120f] p-6 shadow-2xl">
+    <div className="flex size-full items-center gap-6 rounded-2xl border border-shelf-line bg-gradient-to-b from-[#262a32] to-[#111318] p-6 shadow-2xl">
       <div className="flex h-full w-1/2 items-center justify-center rounded-lg border-4 border-ink bg-black/50 p-3">
         {inserted ? (
           <CassetteCard2D

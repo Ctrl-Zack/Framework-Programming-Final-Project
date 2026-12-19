@@ -30,11 +30,11 @@ export const meApi = {
 
   likedTracks: (page: number) =>
     request<Paginated<TrackSummary>>('GET', `/me/likes/tracks${toQuery({ page, limit: 20 })}`),
-  /** 12 a page: one full tape shelf (ADR-069). */
-  savedAlbums: (page: number) =>
-    request<Paginated<AlbumSummary>>('GET', `/me/saved-albums${toQuery({ page, limit: 12 })}`),
-  following: (page: number) =>
-    request<Paginated<ArtistSummary>>('GET', `/me/following${toQuery({ page, limit: 20 })}`),
+  /** 12 a page by default: one full tape shelf (ADR-069). */
+  savedAlbums: (page: number, limit = 12) =>
+    request<Paginated<AlbumSummary>>('GET', `/me/saved-albums${toQuery({ page, limit })}`),
+  following: (page: number, limit = 20) =>
+    request<Paginated<ArtistSummary>>('GET', `/me/following${toQuery({ page, limit })}`),
   history: (filters: HistoryFilters, page: number) =>
     request<Paginated<HistoryItem>>(
       'GET',

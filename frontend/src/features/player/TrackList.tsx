@@ -109,8 +109,8 @@ function TrackRow({
   return (
     <li
       className={cn(
-        'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2 hover:bg-shelf',
-        isCurrent && 'bg-shelf',
+        'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 glass-row px-2 py-2',
+        isCurrent && 'bg-paper/6',
         !available && 'opacity-50',
       )}
     >
@@ -120,7 +120,7 @@ function TrackRow({
             type="button"
             onClick={isCurrent ? playerStore.getState().toggle : onPlay}
             aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
-            className="grid size-8 place-items-center rounded-full hover:bg-accent hover:text-ink"
+            className="grid size-8 place-items-center rounded-full hover:bg-paper/8 hover:text-paper"
           >
             {isPlaying ? (
               <Pause size={16} />
@@ -182,7 +182,7 @@ function TrackRow({
           onClick={requireLogin(() => toggleLike.mutate({ trackId: track.id, liked: !liked }))}
           aria-label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}
           aria-pressed={liked}
-          className="rounded-md p-2 hover:bg-ink"
+          className="rounded-full p-2 hover:bg-paper/8"
         >
           <Heart size={16} className={cn(liked && 'fill-accent text-accent')} />
         </button>
@@ -214,16 +214,16 @@ function TrackMenu({ track, available, onReport, onAddToMixtape }: MenuProps) {
     details?.removeAttribute('open');
     details?.querySelector('summary')?.focus();
   };
-  const item = 'flex w-full items-center gap-2 rounded px-3 py-2 text-left hover:bg-ink';
+  const item = 'flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left hover:bg-paper/8';
   return (
     <details className="relative">
       <summary
         aria-label={`More actions for ${track.title}`}
-        className="cursor-pointer list-none rounded-md p-2 hover:bg-ink"
+        className="cursor-pointer list-none rounded-full p-2 hover:bg-paper/8"
       >
         <MoreHorizontal size={16} />
       </summary>
-      <div className="absolute right-0 z-20 mt-1 w-44 rounded-md border border-shelf-line bg-shelf p-1 text-paper shadow-xl">
+      <div className="absolute right-0 z-20 mt-1 w-44 glass-float rounded-2xl p-1 text-paper">
         {available && (
           <>
             <button

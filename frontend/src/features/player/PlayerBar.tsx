@@ -1,6 +1,7 @@
 import {
   CassetteTape,
   ListMusic,
+  PanelRight,
   Pause,
   Play,
   Repeat,
@@ -11,23 +12,25 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
+import { GlassButton } from '@/components/glass/GlassButton';
+import { GlassSlider } from '@/components/glass/GlassSlider';
 import { cn } from '@/lib/cn';
 import { formatDuration } from '@/lib/format';
-import { useLiteStore, resolveLite } from '@/stores/lite';
-import { playerAudio, playerStore, usePlayer } from '@/stores/player';
+import { useDockedNowPlaying } from '@/lib/useMediaQuery';
+import { playerStore, usePlayer } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
+import { closeDeck, openDeck } from './deck';
 import { PREVIEW_SEC } from './engine';
 import { Queue } from './Queue';
 import { useMediaSession } from './useMediaSession';
-import { startVuMeter } from './vuMeter';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
 
 /** The global player bar (US-04). It lives in the app layout, so it survives page navigation. */
 export function PlayerBar() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
-  const [queueOpen, setQueueOpen] = useState(false);
+  const queueOpen = useUiStore((s) => s.queueOpen);
+  const setQueueOpen = useUiStore((s) => s.setQueueOpen);
   usePlayerShortcuts();
   useMediaSession();
 
@@ -47,13 +50,14 @@ export function PlayerBar() {
         <Progress />
       </div>
       <div className="flex items-center justify-end gap-1 md:gap-2">
+        <NowPlayingToggle />
         <DeckToggle />
         <button
           type="button"
-          onClick={() => setQueueOpen((o) => !o)}
+          onClick={() => setQueueOpen(!queueOpen)}
           aria-label="Queue"
           aria-expanded={queueOpen}
-          className={cn('rounded-md p-2 hover:bg-ink', queueOpen && 'text-accent')}
+          className={cn('rounded-full p-2 hover:bg-paper/8', queueOpen && 'text-accent')}
         >
           <ListMusic size={18} />
         </button>
@@ -93,7 +97,7 @@ function NowPlaying() {
         </Link>
       </div>
       {previewOnly && (
-        <span className="rounded bg-warn px-1.5 text-xs font-bold text-ink">PREVIEW</span>
+        <span className="rounded-full bg-warn px-2 text-xs font-bold text-ink">Preview</span>
       )}
     </div>
   );
@@ -104,7 +108,7 @@ function Controls() {
   const shuffle = usePlayer((s) => s.shuffle);
   const repeat = usePlayer((s) => s.repeat);
   const p = playerStore.getState();
-  const btn = 'rounded-full p-2 hover:bg-ink disabled:opacity-40';
+  const btn = 'rounded-full p-2 hover:bg-paper/8 disabled:opacity-40';
   const RepeatIcon = repeat === 'one' ? Repeat1 : Repeat;
   return (
     <div className="flex items-center gap-2">
@@ -120,14 +124,15 @@ function Controls() {
       <button type="button" onClick={p.previous} aria-label="Previous" className={btn}>
         <SkipBack size={18} />
       </button>
-      <button
-        type="button"
+      {/* The bar's main action: a primary glass circle (ADR-081). */}
+      <GlassButton
+        tone="primary"
         onClick={p.toggle}
         aria-label={status === 'playing' ? 'Pause' : 'Play'}
-        className="grid size-10 place-items-center rounded-full bg-paper text-ink hover:scale-105"
+        className="size-12 px-0"
       >
         {status === 'playing' ? <Pause size={20} /> : <Play size={20} />}
-      </button>
+      </GlassButton>
       <button type="button" onClick={p.next} aria-label="Next" className={btn}>
         <SkipForward size={18} />
       </button>
@@ -197,20 +202,19 @@ function VolumeControl() {
         onClick={playerStore.getState().toggleMute}
         aria-label={muted ? 'Unmute' : 'Mute'}
         aria-pressed={muted}
-        className="rounded-md p-2 hover:bg-ink"
+        className="rounded-full p-2 hover:bg-paper/8"
       >
         {muted || volume === 0 ? <VolumeX size={18} /> : <Volume2 size={18} />}
       </button>
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={muted ? 0 : Math.round(volume * 100)}
-        onChange={(e) => playerStore.getState().setVolume(Number(e.target.value) / 100)}
-        aria-label="Volume"
-        // Phones set the volume with their own buttons; the mute button stays.
-        className="hidden w-24 accent-accent lg:block"
-      />
+      {/* Phones set the volume with their own buttons; the mute button stays. The wrapper
+          hides it: the slider element sets its own display, which a class on it would lose to. */}
+      <div className="hidden w-28 lg:block">
+        <GlassSlider
+          label="Volume"
+          value={muted ? 0 : Math.round(volume * 100)}
+          onChange={(v) => playerStore.getState().setVolume(v / 100)}
+        />
+      </div>
     </>
   );
 }
@@ -218,21 +222,39 @@ function VolumeControl() {
 /** Opens or closes the tape deck panel (ADR-067). */
 function DeckToggle() {
   const open = useUiStore((s) => s.deckOpen);
-  const toggle = () => {
-    // This click lets the browser start Web Audio, so the VU meters start here (3D only).
-    if (!open && !resolveLite(useLiteStore.getState())) void startVuMeter(playerAudio);
-    useUiStore.getState().setDeckOpen(!open);
-  };
   return (
     <button
       id="deck-toggle"
       type="button"
-      onClick={toggle}
+      onClick={(e) => (open ? closeDeck() : openDeck(e.currentTarget))}
       aria-label="Tape deck"
       aria-expanded={open}
-      className={cn('rounded-md p-2 hover:bg-ink', open && 'text-accent')}
+      className={cn('rounded-full p-2 hover:bg-paper/8', open && 'text-accent')}
     >
       <CassetteTape size={18} />
+    </button>
+  );
+}
+
+/**
+ * Shows or hides the Now playing panel: beside the page on wide screens, over it on narrower
+ * ones (each remembers its own state for the visit).
+ */
+function NowPlayingToggle() {
+  const docked = useDockedNowPlaying();
+  const open = useUiStore((s) => (docked ? s.nowPlayingDocked : s.nowPlayingOverlay));
+  const toggle = () =>
+    useUiStore.getState().setNowPlaying(docked ? { docked: !open } : { overlay: !open });
+  return (
+    <button
+      id="now-playing-toggle"
+      type="button"
+      onClick={toggle}
+      aria-label="Now playing"
+      aria-expanded={open}
+      className={cn('rounded-full p-2 hover:bg-paper/8', open && 'text-accent')}
+    >
+      <PanelRight size={18} />
     </button>
   );
 }
