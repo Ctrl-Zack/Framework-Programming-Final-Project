@@ -12,7 +12,7 @@ export function Queue({ onClose }: { onClose: () => void }) {
     // Just above the player bar (its footer is the positioned parent), whatever the bar's height.
     <aside
       aria-label="Queue"
-      className="absolute right-0 bottom-full z-30 flex max-h-[70vh] w-full flex-col rounded-tl-xl border border-shelf-line bg-shelf shadow-2xl sm:w-96"
+      className="absolute right-0 bottom-full z-30 flex max-h-[70vh] w-full flex-col glass-float rounded-tl-3xl sm:w-96"
     >
       <div className="flex items-center justify-between border-b border-shelf-line p-4">
         <h2 className="text-lg">Queue</h2>
@@ -20,7 +20,7 @@ export function Queue({ onClose }: { onClose: () => void }) {
           type="button"
           onClick={onClose}
           aria-label="Close queue"
-          className="rounded-md p-1 hover:bg-ink"
+          className="rounded-full p-1 hover:bg-paper/8"
         >
           <X size={18} />
         </button>
@@ -30,7 +30,7 @@ export function Queue({ onClose }: { onClose: () => void }) {
           <li
             key={item.key}
             className={cn(
-              'flex items-center gap-2 rounded-md px-2 py-1 hover:bg-ink',
+              'flex items-center gap-2 rounded-xl px-2 py-1 hover:bg-paper/8',
               i === index && 'text-accent',
             )}
           >

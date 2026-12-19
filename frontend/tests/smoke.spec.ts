@@ -27,7 +27,7 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
   expect(
     Number(await player.getByRole('slider', { name: 'Seek' }).inputValue()),
   ).toBeGreaterThanOrEqual(2);
-  await expect(player.getByText('PREVIEW')).toHaveCount(0);
+  await expect(player.getByText('Preview', { exact: true })).toHaveCount(0);
 
   // Track menu -> Add to mixtape -> New mixtape.
   await page.getByLabel('More actions for Rewind Morning').first().click();
@@ -43,7 +43,11 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
 
   // The mixtape holds the track.
   await page.goto('/library?tab=mixtapes');
-  await page.getByRole('link', { name: tape }).click();
+  // Your tapes lists the new mixtape too.
+  await expect(
+    page.getByRole('complementary', { name: 'Your tapes' }).getByRole('link', { name: tape }),
+  ).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: tape }).click();
   await expect(page.getByRole('heading', { name: tape })).toBeVisible();
   await expect(page.getByRole('main').getByText('Rewind Morning')).toBeVisible();
 
@@ -54,12 +58,14 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(page).toHaveURL(/\/library\?tab=mixtapes/);
+  await page.getByRole('button', { name: 'Account' }).click(); // Log out is in the account menu
   await page.getByRole('button', { name: 'Log out' }).click();
-  await expect(page.getByRole('link', { name: 'Log in' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
 });
 
 test('artist: the studio dashboard shows the KPIs', async ({ page }) => {
   await logIn(page, ARTIST);
+  await page.getByRole('button', { name: 'Account' }).click();
   await page.getByRole('link', { name: 'Studio' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const kpis = page.getByRole('region', { name: 'Key figures' });

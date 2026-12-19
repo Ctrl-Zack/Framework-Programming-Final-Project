@@ -4,12 +4,29 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { Me } from '@/api/types';
+import type { Me, TrackSummary } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
+import { playerStore } from '@/stores/player';
+import { useUiStore } from '@/stores/ui';
 import { AppLayout } from './AppLayout';
 
-// The invites badge asks the API; no pending invites here.
-vi.mock('@/api/endpoints/playlists', () => ({ playlistsApi: { invites: async () => [] } }));
+const EMPTY_PAGE = { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } };
+
+// The invites badge and Your tapes ask the API; all empty here.
+vi.mock('@/api/endpoints/playlists', () => ({
+  playlistsApi: { invites: async () => [], mine: async () => EMPTY_PAGE },
+}));
+vi.mock('@/api/endpoints/me', () => ({
+  meApi: {
+    likedTracks: async () => EMPTY_PAGE,
+    savedAlbums: async () => EMPTY_PAGE,
+    following: async () => EMPTY_PAGE,
+  },
+}));
+// About the artist: not needed for these tests.
+vi.mock('@/api/endpoints/catalog', () => ({
+  catalogApi: { artist: () => new Promise(() => {}) },
+}));
 
 // jsdom has <dialog> but not its modal methods.
 beforeAll(() => {
@@ -45,7 +62,13 @@ describe('AppLayout navigation', () => {
     useAuthStore.setState({
       status: 'authenticated',
       accessToken: 't',
-      user: { id: 'u1', role: 'LISTENER', displayName: 'Demo Listener' } as Me,
+      user: {
+        id: 'u1',
+        role: 'LISTENER',
+        displayName: 'Demo Listener',
+        username: 'demo',
+        avatarUrl: null,
+      } as Me,
     }),
   );
 
@@ -65,13 +88,60 @@ describe('AppLayout navigation', () => {
     expect(dialog).not.toHaveAttribute('open');
   });
 
-  it('the sidebar links keep their names for screen readers when only icons show', () => {
+  it('the account menu holds the other pages and closes with Esc, focus back on its button', async () => {
     renderLayout();
-    // Only the sidebar's navigation is rendered while the phone menu is closed.
-    const sidebar = screen.getByRole('navigation', { name: 'Main' });
-    const library = within(sidebar).getByRole('link', { name: 'Library' });
-    expect(library).toHaveAttribute('title', 'Library'); // tooltip on the icon-only sidebar
-    expect(within(sidebar).getByRole('link', { name: 'Ritmo' })).toHaveAttribute('href', '/');
+    const account = screen.getByRole('button', { name: 'Account' });
+    expect(account).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(account);
+    const menu = screen.getByRole('navigation', { name: 'Account' });
+    expect(
+      within(menu)
+        .getAllByRole('link')
+        .map((a) => a.textContent?.trim()),
+    ).toEqual(['Library', 'History', 'Invites', 'Settings']); // a listener: no Studio, no Admin
+    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('navigation', { name: 'Account' })).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
+  });
+
+  it('the wordmark goes home and Your tapes sits beside the page', async () => {
+    renderLayout();
+    expect(screen.getByRole('link', { name: 'Ritmo' })).toHaveAttribute('href', '/');
+    const tapes = screen.getByRole('complementary', { name: 'Your tapes' });
+    expect(within(tapes).getByRole('link', { name: 'Your tapes' })).toHaveAttribute(
+      'href',
+      '/library',
+    );
+    expect(await within(tapes).findByText('Mixtapes you make or join show up here.')).toBeVisible();
+  });
+
+  it('Now playing: the bar toggle closes the panel and opens it again', async () => {
+    const track = {
+      id: 't1',
+      title: 'Rewind Morning',
+      durationSec: 72,
+      artist: { id: 'a1', artistName: 'Pita Kaset', slug: 'pita-kaset' },
+      album: {
+        id: 'al1',
+        title: 'Side A Stories',
+        coverUrl: null,
+        cassette: { color: '#e4572e', style: 'CLASSIC' },
+      },
+    } as TrackSummary;
+    useUiStore.setState({ nowPlayingDocked: true });
+    playerStore.setState({ queue: [{ key: 'q1', track }], index: 0, status: 'paused' });
+    renderLayout();
+    const panel = screen.getByRole('complementary', { name: 'Now playing' });
+    expect(within(panel).getByRole('link', { name: 'Rewind Morning' })).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: 'Now playing' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(within(panel).getByRole('button', { name: 'Close Now playing' }));
+    expect(screen.queryByRole('complementary', { name: 'Now playing' })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+    await userEvent.click(toggle);
+    expect(screen.getByRole('complementary', { name: 'Now playing' })).toBeInTheDocument();
+    playerStore.setState({ queue: [], index: -1, status: 'idle' });
   });
 
   it('the first Tab stop skips to the page content', async () => {
