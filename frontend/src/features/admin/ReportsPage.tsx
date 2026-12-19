@@ -12,6 +12,7 @@ import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { TableSkeleton } from '@/components/Skeleton';
 import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { resolveSchema, type ResolveValues } from '@/lib/schemas';
@@ -84,7 +85,12 @@ export function ReportsPage() {
           </select>
         </label>
       </div>
-      <QueryState isPending={reports.isPending} error={reports.error} what="reports" />
+      <QueryState
+        isPending={reports.isPending}
+        error={reports.error}
+        what="reports"
+        skeleton={<TableSkeleton />}
+      />
       {reports.data?.meta.total === 0 && <p className="text-muted">No reports here.</p>}
       <ul className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (

@@ -8,6 +8,7 @@ import type { ArtistDetail } from '@/api/types';
 import { Button } from '@/components/Button';
 import { AlbumCard, Avatar, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
+import { PageSkeleton } from '@/components/Skeleton';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { TrackList } from '@/features/player/TrackList';
 import { plural } from '@/lib/format';
@@ -21,7 +22,14 @@ export function ArtistPage() {
     queryFn: () => catalogApi.artist(slug),
   });
   if (!artist.data)
-    return <QueryState isPending={artist.isPending} error={artist.error} what="artist" />;
+    return (
+      <QueryState
+        isPending={artist.isPending}
+        error={artist.error}
+        what="artist"
+        skeleton={<PageSkeleton />}
+      />
+    );
   const a = artist.data;
   return (
     <article className="flex flex-col gap-8">

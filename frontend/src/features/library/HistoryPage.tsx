@@ -8,6 +8,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { Button } from '@/components/Button';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { TrackListSkeleton } from '@/components/Skeleton';
 import { formatDateTime, formatDuration, plural } from '@/lib/format';
 import { playerStore } from '@/stores/player';
 
@@ -83,7 +84,12 @@ export function HistoryPage() {
           </Button>
         </form>
 
-        <QueryState isPending={history.isPending} error={history.error} what="history" />
+        <QueryState
+          isPending={history.isPending}
+          error={history.error}
+          what="history"
+          skeleton={<TrackListSkeleton />}
+        />
         {history.data?.meta.total === 0 && (
           <p className="text-muted">No plays for these filters.</p>
         )}
@@ -146,7 +152,12 @@ function TopFive() {
       <h2 id="top-five" className="text-2xl">
         My top 5 <span className="font-body text-sm text-muted normal-case">last 30 days</span>
       </h2>
-      <QueryState isPending={top.isPending} error={top.error} what="top 5" />
+      <QueryState
+        isPending={top.isPending}
+        error={top.error}
+        what="top 5"
+        skeleton={<TrackListSkeleton rows={5} />}
+      />
       {top.data && (
         <>
           <div>

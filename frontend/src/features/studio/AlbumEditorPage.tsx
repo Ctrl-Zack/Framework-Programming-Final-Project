@@ -12,6 +12,7 @@ import { Dialog } from '@/components/Dialog';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
+import { PageSkeleton } from '@/components/Skeleton';
 import { formatLength, plural } from '@/lib/format';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
@@ -31,7 +32,14 @@ export function AlbumEditorPage() {
     queryFn: () => studioApi.statusLog(id),
   });
   if (!album.data)
-    return <QueryState isPending={album.isPending} error={album.error} what="album" />;
+    return (
+      <QueryState
+        isPending={album.isPending}
+        error={album.error}
+        what="album"
+        skeleton={<PageSkeleton />}
+      />
+    );
   return <Editor album={album.data} log={log.data ?? []} />;
 }
 
