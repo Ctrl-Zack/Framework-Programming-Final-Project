@@ -9,9 +9,10 @@ export function Queue({ onClose }: { onClose: () => void }) {
   const index = usePlayer((s) => s.index);
 
   return (
+    // Just above the player bar (its footer is the positioned parent), whatever the bar's height.
     <aside
       aria-label="Queue"
-      className="fixed right-0 bottom-[4.75rem] z-30 flex max-h-[70vh] w-96 flex-col rounded-tl-xl border border-shelf-line bg-shelf shadow-2xl"
+      className="absolute right-0 bottom-full z-30 flex max-h-[70vh] w-full flex-col rounded-tl-xl border border-shelf-line bg-shelf shadow-2xl sm:w-96"
     >
       <div className="flex items-center justify-between border-b border-shelf-line p-4">
         <h2 className="text-lg">Queue</h2>

@@ -33,19 +33,20 @@ export function PlayerBar() {
 
   if (!track) {
     return (
-      <div className="px-6 py-4 text-sm text-muted">
+      <div className="px-4 py-4 text-sm text-muted md:px-6">
         Nothing playing. Pick a track to start the tape.
       </div>
     );
   }
   return (
-    <div className="grid grid-cols-[1fr_2fr_1fr] items-center gap-4 px-4 py-2">
+    // Phones: the track and the buttons on one row, the transport and progress under them.
+    <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-3 py-2 md:grid-cols-[1fr_2fr_1fr] md:px-4">
       <NowPlaying />
-      <div className="flex flex-col items-center gap-1">
+      <div className="col-span-2 row-start-2 flex flex-col items-center gap-1 md:col-span-1 md:row-start-auto">
         <Controls />
         <Progress />
       </div>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1 md:gap-2">
         <DeckToggle />
         <button
           type="button"
@@ -207,7 +208,8 @@ function VolumeControl() {
         value={muted ? 0 : Math.round(volume * 100)}
         onChange={(e) => playerStore.getState().setVolume(Number(e.target.value) / 100)}
         aria-label="Volume"
-        className="w-24 accent-accent"
+        // Phones set the volume with their own buttons; the mute button stays.
+        className="hidden w-24 accent-accent lg:block"
       />
     </>
   );

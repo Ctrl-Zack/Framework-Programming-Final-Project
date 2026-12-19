@@ -14,6 +14,7 @@ import { analyticsApi, type Period } from '@/api/endpoints/analytics';
 import { queryKeys } from '@/api/queryKeys';
 import type { Alert, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
+import { FiguresSkeleton } from '@/components/Skeleton';
 import { cn } from '@/lib/cn';
 import { lastDays } from '@/lib/dates';
 import { formatCount, formatMegabytes } from '@/lib/format';
@@ -75,7 +76,18 @@ export function AnalyticsPage() {
 
       {alerts.data && alerts.data.length > 0 && <Alerts alerts={alerts.data} />}
 
-      <QueryState isPending={summary.isPending} error={summary.error} what="dashboard" />
+      <QueryState
+        isPending={summary.isPending}
+        error={summary.error}
+        what="dashboard"
+        // Same rows and heights as the figures below, so nothing jumps when they arrive.
+        skeleton={
+          <div className="flex flex-col gap-8">
+            <FiguresSkeleton className="h-30" />
+            <FiguresSkeleton className="h-36" />
+          </div>
+        }
+      />
       {s && (
         <>
           <section aria-label="Key figures" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -168,13 +180,14 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
       <p className="font-display text-3xl">{formatCount(kpi.value)}</p>
       <p
         className={cn(
-          'flex items-center gap-1 text-sm',
+          // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
+          'text-sm',
           pct !== null && pct > 0 && 'text-ok',
           pct !== null && pct < 0 && 'text-danger',
           (pct === null || pct === 0) && 'text-muted',
         )}
       >
-        <Icon size={14} aria-hidden /> {change}
+        <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
         <span className="text-muted">
           {' '}
           vs {versus} ({formatCount(kpi.previous)})

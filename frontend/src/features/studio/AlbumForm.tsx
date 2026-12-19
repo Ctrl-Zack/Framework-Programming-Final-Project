@@ -101,7 +101,7 @@ function AlbumFormFields({
           error={errors.title?.message}
           {...form.register('title')}
         />
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex flex-col gap-1 text-sm font-medium">
             Type
             <select disabled={!structure} {...form.register('type')} className={field}>
