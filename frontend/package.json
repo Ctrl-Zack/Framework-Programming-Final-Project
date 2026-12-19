@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "models": "node scripts/make-cassette.mjs && node scripts/make-deck.mjs"
+    "models": "node scripts/make-cassette.mjs && node scripts/make-deck.mjs && node scripts/make-shelf.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
