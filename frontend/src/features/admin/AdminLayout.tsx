@@ -1,4 +1,6 @@
+import { Suspense } from 'react';
 import { NavLink, Outlet } from 'react-router';
+import { PageSkeleton } from '@/components/Skeleton';
 import { cn } from '@/lib/cn';
 
 const TABS = [
@@ -17,14 +19,21 @@ export function AdminLayout() {
     );
   return (
     <div className="flex flex-col gap-6">
-      <nav aria-label="Admin" className="flex gap-1 border-b border-shelf-line">
+      <nav
+        aria-label="Admin"
+        // Phones: the tabs scroll sideways and keep their names on one line.
+        className="flex gap-1 overflow-x-auto border-b border-shelf-line whitespace-nowrap"
+      >
         {TABS.map((t) => (
           <NavLink key={t.to} to={t.to} end={t.end} className={tab}>
             {t.label}
           </NavLink>
         ))}
       </nav>
-      <Outlet />
+      {/* Pages load on demand (ADR-072). */}
+      <Suspense fallback={<PageSkeleton />}>
+        <Outlet />
+      </Suspense>
     </div>
   );
 }
