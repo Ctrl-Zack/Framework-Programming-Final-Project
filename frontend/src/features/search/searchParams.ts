@@ -96,3 +96,13 @@ export function writeSearch(type: SearchType, params: SearchParams): URLSearchPa
   }
   return url;
 }
+
+/**
+ * `placeholderData` for the search query: keeps the previous result while the next page loads,
+ * but only within the same tab. Another tab's result has a different shape (artists are not
+ * mixtapes), so a tab switch shows the skeleton instead. The query key is ['search', type, params].
+ */
+export const sameTabPlaceholder =
+  (type: SearchType) =>
+  <T>(prev: T | undefined, prevQuery?: { queryKey: readonly unknown[] }): T | undefined =>
+    prevQuery?.queryKey[1] === type ? prev : undefined;

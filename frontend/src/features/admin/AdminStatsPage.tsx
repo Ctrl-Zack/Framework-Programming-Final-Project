@@ -62,12 +62,12 @@ function Figure({ label, value, to }: { label: string; value: number; to?: strin
   const body = (
     <>
       <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-3xl">{formatCount(value)}</p>
+      <p className="text-3xl font-bold tabular-nums">{formatCount(value)}</p>
     </>
   );
-  const box = 'flex flex-col gap-1 rounded-lg border border-shelf-line p-4';
+  const box = 'glass flex flex-col gap-1 rounded-3xl p-4';
   return to ? (
-    <Link to={to} className={`${box} hover:bg-shelf`}>
+    <Link to={to} className={`${box} hover:bg-paper/6`}>
       {body}
     </Link>
   ) : (
@@ -78,7 +78,7 @@ function Figure({ label, value, to }: { label: string; value: number; to?: strin
 function Table({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
     <table className="rounded-lg border border-shelf-line text-sm">
-      <caption className="mb-2 text-left font-display text-lg uppercase">{title}</caption>
+      <caption className="mb-2 text-left text-lg font-semibold">{title}</caption>
       <tbody>
         {rows.map(([label, n]) => (
           <tr key={label} className="border-t border-shelf-line">

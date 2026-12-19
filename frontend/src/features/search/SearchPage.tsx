@@ -1,4 +1,5 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { GlassTabs } from '@/components/glass/GlassTabs';
+import { useQuery } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -15,7 +16,7 @@ import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
 import { cn } from '@/lib/cn';
 import { FilterPanel } from './FilterPanel';
-import { readSearch, SEARCH_TYPES, SORTS, writeSearch } from './searchParams';
+import { readSearch, sameTabPlaceholder, SEARCH_TYPES, SORTS, writeSearch } from './searchParams';
 
 const TAB_LABELS: Record<SearchType, string> = {
   all: 'All',
@@ -37,7 +38,7 @@ export function SearchPage() {
   const results = useQuery({
     queryKey: queryKeys.search(type, params),
     queryFn: () => browseApi.search(type, params),
-    placeholderData: keepPreviousData, // keep the old page visible while the next one loads
+    placeholderData: sameTabPlaceholder(type), // keep the old page visible, but not across tabs
   });
 
   /** Changes some parameters; any change other than the page goes back to page 1. */
@@ -64,30 +65,18 @@ export function SearchPage() {
           key={params.q ?? ''}
           defaultValue={params.q}
           placeholder="Title, artist name or mixtape"
-          className="w-full max-w-lg rounded-md border border-shelf-line bg-shelf px-3 py-2"
+          className="w-full max-w-lg min-h-11 rounded-full border border-paper/12 bg-ink/70 px-4 py-2"
         />
       </form>
 
-      <nav
-        aria-label="Result type"
-        className="flex gap-1 overflow-x-auto border-b border-shelf-line [&>*]:shrink-0"
-      >
-        {SEARCH_TYPES.map((t) => (
-          <Link
-            key={t}
-            to={`?${writeSearch(t, { q: params.q }).toString()}`}
-            aria-current={t === type ? 'page' : undefined}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2',
-              t === type
-                ? 'border-accent text-accent'
-                : 'border-transparent text-muted hover:text-paper',
-            )}
-          >
-            {TAB_LABELS[t]}
-          </Link>
-        ))}
-      </nav>
+      <GlassTabs
+        label="Result type"
+        tabs={SEARCH_TYPES.map((t) => ({
+          to: `?${writeSearch(t, { q: params.q }).toString()}`,
+          label: TAB_LABELS[t],
+          current: t === type,
+        }))}
+      />
 
       {type === 'tracks' && <FilterPanel params={params} onApply={(f) => update(f)} />}
       {type !== 'all' && (
@@ -97,7 +86,7 @@ export function SearchPage() {
             value={sort.value}
             // A new sort starts in its own default direction.
             onChange={(e) => update({ sort: e.target.value, order: undefined })}
-            className="rounded-md border border-shelf-line bg-ink px-2 py-1"
+            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
           >
             {SORTS[type].map((s) => (
               <option key={s.value} value={s.value}>
@@ -109,7 +98,7 @@ export function SearchPage() {
             value={params.order ?? sort.order}
             onChange={(e) => update({ order: e.target.value as 'asc' | 'desc' })}
             aria-label="Order"
-            className="rounded-md border border-shelf-line bg-ink px-2 py-1"
+            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
           >
             <option value="desc">Descending</option>
             <option value="asc">Ascending</option>

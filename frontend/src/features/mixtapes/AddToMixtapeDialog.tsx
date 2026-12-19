@@ -81,7 +81,7 @@ function Choices({
           <button
             type="button"
             onClick={onNew}
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-ink"
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-paper/8"
           >
             <Plus size={18} /> New mixtape
           </button>
@@ -92,7 +92,7 @@ function Choices({
               type="button"
               disabled={add.isPending}
               onClick={() => add.mutate(m.id)}
-              className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left hover:bg-ink"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-paper/8"
             >
               <span
                 className="size-4 shrink-0 rounded-sm"

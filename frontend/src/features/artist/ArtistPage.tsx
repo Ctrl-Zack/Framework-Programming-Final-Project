@@ -36,7 +36,7 @@ export function ArtistPage() {
       <header className="flex items-center gap-6">
         <Avatar name={a.artistName} url={a.avatarUrl} className="size-32 text-5xl" />
         <div className="flex flex-col gap-2">
-          <p className="text-sm tracking-widest text-muted uppercase">Artist</p>
+          <p className="text-sm text-muted">Artist</p>
           <h1 className="text-5xl">{a.artistName}</h1>
           <p className="text-muted">{plural(a.followerCount, 'follower')}</p>
           <FollowButton artist={a} />

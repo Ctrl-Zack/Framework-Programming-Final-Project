@@ -21,7 +21,7 @@ import { UploadDropzone } from './UploadDropzone';
 type Props = { album: AlbumDetail; ownArtistId: string; onChanged: () => Promise<unknown> };
 
 const iconButton =
-  'rounded p-1.5 text-muted hover:bg-ink hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent';
+  'rounded-full p-1.5 text-muted hover:bg-paper/8 hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent';
 
 /** The album's tracks: upload (single or bulk), order, edit, hide, replace audio, delete. */
 export function TracksSection({ album, ownArtistId, onChanged }: Props) {
@@ -115,7 +115,7 @@ function TrackRow({
   onReplace,
 }: RowProps) {
   return (
-    <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2 hover:bg-shelf">
+    <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 glass-row px-2 py-2">
       <span className="text-center text-muted tabular-nums">{t.trackNumber}</span>
       <div className="min-w-0">
         <p className="truncate font-medium">

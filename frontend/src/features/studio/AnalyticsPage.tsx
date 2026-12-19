@@ -15,6 +15,7 @@ import { queryKeys } from '@/api/queryKeys';
 import type { Alert, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
 import { FiguresSkeleton } from '@/components/Skeleton';
+import { GlassSegmented } from '@/components/glass/GlassSegmented';
 import { cn } from '@/lib/cn';
 import { lastDays } from '@/lib/dates';
 import { formatCount, formatMegabytes } from '@/lib/format';
@@ -138,7 +139,10 @@ export function AnalyticsPage() {
   );
 }
 
-/** A row of buttons acting as a single choice (aria-pressed shows which one is on). */
+/**
+ * One choice out of a few, as a liquid glass segmented control (ADR-075): a radio group, arrow
+ * keys move the choice. The values here are numbers or strings; the control works with strings.
+ */
 function Toggle<T extends string | number>({
   label,
   options,
@@ -151,22 +155,15 @@ function Toggle<T extends string | number>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex rounded-md border border-shelf-line p-0.5">
-      {options.map(([id, text]) => (
-        <button
-          key={id}
-          type="button"
-          aria-pressed={id === value}
-          onClick={() => onChange(id)}
-          className={cn(
-            'rounded px-3 py-1 text-sm',
-            id === value ? 'bg-accent text-ink' : 'text-muted hover:text-paper',
-          )}
-        >
-          {text}
-        </button>
-      ))}
-    </div>
+    <GlassSegmented
+      label={label}
+      options={options.map(([id, text]) => ({ value: String(id), label: text }))}
+      value={String(value)}
+      onChange={(v) => {
+        const option = options.find(([id]) => String(id) === v);
+        if (option) onChange(option[0]);
+      }}
+    />
   );
 }
 
@@ -175,9 +172,9 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   const Icon = pct === null || pct === 0 ? Minus : pct > 0 ? ArrowUpRight : ArrowDownRight;
   const change = pct === null ? 'new' : `${pct > 0 ? '+' : ''}${Math.round(pct)}%`;
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-shelf-line p-4">
+    <div className="glass flex flex-col gap-1 rounded-3xl p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-3xl">{formatCount(kpi.value)}</p>
+      <p className="text-3xl font-bold tabular-nums">{formatCount(kpi.value)}</p>
       <p
         className={cn(
           // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
@@ -199,9 +196,9 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
 
 function Total({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg bg-shelf p-4">
+    <div className="glass flex flex-col gap-1 rounded-3xl p-4">
       <p className="text-sm text-muted">{label}</p>
-      <p className="font-display text-2xl">{value}</p>
+      <p className="text-2xl font-bold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -211,7 +208,7 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
   const tone = pct >= 90 ? 'danger' : pct >= 80 ? 'warn' : 'normal';
   const amount = `${formatMegabytes(used)} of ${formatMegabytes(quota)}`;
   return (
-    <div className="flex flex-col gap-2 rounded-lg bg-shelf p-4">
+    <div className="glass flex flex-col gap-2 rounded-3xl p-4">
       <p className="text-sm text-muted">Storage used</p>
       <div className="flex items-center gap-2">
         <TapeCounter
@@ -220,7 +217,7 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
           valueText={`${Math.round(pct)}% used, ${amount}`}
           tone={tone}
         />
-        <span aria-hidden className="font-display text-2xl text-muted">
+        <span aria-hidden className="text-2xl font-bold text-muted">
           %
         </span>
       </div>
@@ -235,10 +232,7 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
 
 function StatusBreakdown({ counts }: { counts: Record<ReleaseStatus, number> }) {
   return (
-    <section
-      aria-labelledby="statuses"
-      className="flex flex-col gap-2 rounded-lg border border-shelf-line p-4"
-    >
+    <section aria-labelledby="statuses" className="glass flex flex-col gap-2 rounded-3xl p-4">
       <h2 id="statuses" className="text-lg">
         Releases by status
       </h2>
@@ -277,7 +271,7 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
             <li
               key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}
               className={cn(
-                'flex gap-3 rounded-lg border border-l-4 border-shelf-line bg-shelf p-4',
+                'glass flex gap-3 rounded-3xl border-l-4 p-4',
                 critical ? 'border-l-danger' : 'border-l-warn',
               )}
             >
@@ -287,11 +281,11 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
                 className={cn('mt-0.5 shrink-0', critical ? 'text-danger' : 'text-warn')}
               />
               <div className="flex min-w-0 flex-col gap-1">
-                <h3 className="flex flex-wrap items-center gap-2 font-display text-lg uppercase">
+                <h3 className="flex flex-wrap items-center gap-2 text-lg">
                   {title}
                   <span
                     className={cn(
-                      'rounded px-1.5 font-body text-xs font-semibold normal-case',
+                      'rounded-full px-2 text-xs font-semibold',
                       critical ? 'bg-danger/20 text-danger' : 'bg-warn/20 text-warn',
                     )}
                   >

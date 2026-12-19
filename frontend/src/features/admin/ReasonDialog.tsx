@@ -76,11 +76,11 @@ function ReasonForm({ target, onDone }: { target: Target; onDone: () => void }) 
         <textarea
           rows={4}
           {...form.register('reason')}
-          className="rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal"
+          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
         />
         {error && <span className="text-danger">{error}</span>}
       </label>
-      <Button type="submit" loading={act.isPending} className="bg-danger">
+      <Button type="submit" loading={act.isPending} variant="danger">
         {text.button}
       </Button>
     </form>

@@ -1,3 +1,4 @@
+import { GlassSegmented } from '@/components/glass/GlassSegmented';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,7 +14,6 @@ import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
-import { cn } from '@/lib/cn';
 import { formatDateTime } from '@/lib/format';
 import { resolveSchema, type ResolveValues } from '@/lib/schemas';
 import { toast } from '@/stores/ui';
@@ -46,24 +46,12 @@ export function ReportsPage() {
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Reports</h1>
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Report status" className="flex gap-2">
-          {STATUSES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={s === filters.status}
-              onClick={() => write({ status: s, page: undefined })}
-              className={cn(
-                'rounded-full border px-3 py-1 text-sm capitalize',
-                s === filters.status
-                  ? 'border-accent text-accent'
-                  : 'border-shelf-line text-muted hover:text-paper',
-              )}
-            >
-              {words(s)}
-            </button>
-          ))}
-        </nav>
+        <GlassSegmented
+          label="Report status"
+          options={STATUSES.map((s) => ({ value: s, label: words(s) }))}
+          value={filters.status ?? 'OPEN'}
+          onChange={(s) => write({ status: s as (typeof STATUSES)[number], page: undefined })}
+        />
         <label className="flex items-center gap-2 text-sm">
           Reason
           <select
@@ -74,7 +62,7 @@ export function ReportsPage() {
                 page: undefined,
               })
             }
-            className="rounded-md border border-shelf-line bg-ink px-2 py-1"
+            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
           >
             <option value="">Any</option>
             {REASONS.map((r) => (
@@ -99,7 +87,7 @@ export function ReportsPage() {
             className="flex flex-col gap-2 rounded-lg border border-shelf-line p-3 text-sm"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-warn px-2 text-xs font-semibold text-warn uppercase">
+              <span className="rounded-full border border-warn px-2 text-xs font-semibold text-warn first-letter:uppercase">
                 {words(r.reason)}
               </span>
               <span className="text-muted">{words(r.targetType)}</span>
@@ -215,7 +203,7 @@ function ResolveForm({ report, onDone }: { report: Report; onDone: () => void })
         <textarea
           rows={3}
           {...form.register('note')}
-          className="rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal"
+          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
         />
         {form.formState.errors.note && (
           <span className="text-danger">{form.formState.errors.note.message}</span>

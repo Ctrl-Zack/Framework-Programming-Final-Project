@@ -1,3 +1,4 @@
+import { GlassTabs } from '@/components/glass/GlassTabs';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -13,7 +14,6 @@ import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
-import { cn } from '@/lib/cn';
 import { plural } from '@/lib/format';
 import { AlbumForm } from './AlbumForm';
 import { STATUS_LABEL } from './editRules';
@@ -33,22 +33,6 @@ export function AlbumsListPage() {
     placeholderData: keepPreviousData,
   });
 
-  const filter = (s?: ReleaseStatus) => (
-    <Link
-      key={s ?? 'all'}
-      to={s ? `?status=${s}` : '?'}
-      aria-current={s === status ? 'page' : undefined}
-      className={cn(
-        'rounded-full border px-3 py-1 text-sm',
-        s === status
-          ? 'border-accent text-accent'
-          : 'border-shelf-line text-muted hover:text-paper',
-      )}
-    >
-      {s ? STATUS_LABEL[s] : 'All'}
-    </Link>
-  );
-
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -57,10 +41,14 @@ export function AlbumsListPage() {
           <Plus size={16} /> New album
         </Button>
       </div>
-      <nav aria-label="Filter by status" className="flex flex-wrap gap-2">
-        {filter()}
-        {STATUSES.map(filter)}
-      </nav>
+      <GlassTabs
+        label="Filter by status"
+        tabs={[undefined, ...STATUSES].map((s) => ({
+          to: s ? `?status=${s}` : '?',
+          label: s ? STATUS_LABEL[s] : 'All',
+          current: s === status,
+        }))}
+      />
       <QueryState
         isPending={albums.isPending}
         error={albums.error}
@@ -87,10 +75,7 @@ export function AlbumsListPage() {
 
 function StudioAlbumCard({ album }: { album: AlbumSummary }) {
   return (
-    <Link
-      to={`/studio/albums/${album.id}`}
-      className="group flex flex-col gap-2 rounded-lg p-2 hover:bg-shelf"
-    >
+    <Link to={`/studio/albums/${album.id}`} className="group glass-row flex flex-col gap-2 p-2">
       <CassetteCard2D
         color={album.cassette.color}
         style={album.cassette.style}

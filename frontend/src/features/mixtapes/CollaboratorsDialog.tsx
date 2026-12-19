@@ -1,3 +1,4 @@
+import { GlassButton } from '@/components/glass/GlassButton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
@@ -76,18 +77,14 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
                       })
                     }
                     aria-label={`Role of ${c.user.displayName}`}
-                    className="rounded-md border border-shelf-line bg-ink px-2 py-1 text-sm"
+                    className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1 text-sm"
                   >
                     <option value="EDITOR">Editor</option>
                     <option value="VIEWER">Viewer</option>
                   </select>
-                  <button
-                    type="button"
-                    onClick={() => remove.mutate(c.user.id)}
-                    className="rounded-md px-2 py-1 text-sm text-danger hover:bg-ink"
-                  >
+                  <GlassButton tone="danger" onClick={() => remove.mutate(c.user.id)}>
                     Remove
-                  </button>
+                  </GlassButton>
                 </>
               ) : (
                 <span className="text-xs text-muted">{c.role.toLowerCase()}</span>
@@ -133,13 +130,13 @@ function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="Username"
-          className="min-w-0 flex-1 rounded-md border border-shelf-line bg-ink px-3 py-2"
+          className="min-w-0 flex-1 rounded-xl border border-paper/12 bg-ink/70 px-3 py-2"
         />
         <select
           value={role}
           onChange={(e) => setRole(e.target.value as CollaboratorRole)}
           aria-label="Role"
-          className="rounded-md border border-shelf-line bg-ink px-2"
+          className="rounded-xl border border-paper/12 bg-ink/70 px-2"
         >
           <option value="EDITOR">Editor</option>
           <option value="VIEWER">Viewer</option>

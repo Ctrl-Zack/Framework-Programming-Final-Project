@@ -1,7 +1,8 @@
+import { GlassTabs } from '@/components/glass/GlassTabs';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { meApi } from '@/api/endpoints/me';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
@@ -15,7 +16,6 @@ import { TapeShelf } from '@/components/TapeShelf';
 import { QueryState } from '@/components/QueryState';
 import { MixtapeFormDialog } from '@/features/mixtapes/MixtapeFormDialog';
 import { TrackList } from '@/features/player/TrackList';
-import { cn } from '@/lib/cn';
 
 const TABS = [
   { id: 'liked', label: 'Liked tracks' },
@@ -36,23 +36,10 @@ export function LibraryPage() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Library</h1>
-      <nav aria-label="Library lists" className="flex flex-wrap gap-1 border-b border-shelf-line">
-        {TABS.map((t) => (
-          <Link
-            key={t.id}
-            to={`?tab=${t.id}`}
-            aria-current={t.id === tab ? 'page' : undefined}
-            className={cn(
-              '-mb-px border-b-2 px-4 py-2',
-              t.id === tab
-                ? 'border-accent text-accent'
-                : 'border-transparent text-muted hover:text-paper',
-            )}
-          >
-            {t.label}
-          </Link>
-        ))}
-      </nav>
+      <GlassTabs
+        label="Library lists"
+        tabs={TABS.map((t) => ({ to: `?tab=${t.id}`, label: t.label, current: t.id === tab }))}
+      />
       {tab === 'liked' && <LikedTracks page={page} onPage={setPage} />}
       {tab === 'albums' && <SavedAlbums page={page} onPage={setPage} />}
       {tab === 'artists' && <Following page={page} onPage={setPage} />}

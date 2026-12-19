@@ -159,9 +159,9 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'grid grid-cols-[auto_2rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2 hover:bg-shelf',
-        isDragging && 'relative z-10 bg-shelf shadow-xl',
-        isCurrent && 'bg-shelf',
+        'grid grid-cols-[auto_2rem_1fr_auto] items-center gap-3 glass-row px-2 py-2',
+        isDragging && 'glass-float relative z-10',
+        isCurrent && 'bg-paper/6',
         !entry.available && 'opacity-50',
       )}
     >
@@ -213,7 +213,7 @@ const EntryCells = memo(function EntryCells({
           type="button"
           onClick={isCurrent ? playerStore.getState().toggle : () => onPlay(entry)}
           aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
-          className="grid size-8 place-items-center rounded-full text-sm text-muted hover:bg-accent hover:text-ink"
+          className="grid size-8 place-items-center rounded-full text-sm text-muted hover:bg-paper/8 hover:text-paper"
         >
           {isPlaying ? <Pause size={16} /> : isCurrent ? <Play size={16} /> : number}
         </button>
@@ -249,7 +249,7 @@ const EntryCells = memo(function EntryCells({
             type="button"
             onClick={() => onRemove(entry.entryId)}
             aria-label={`Remove ${track.title}`}
-            className="rounded p-1 hover:bg-ink hover:text-paper"
+            className="rounded-full p-1 hover:bg-paper/8 hover:text-paper"
           >
             <X size={16} />
           </button>

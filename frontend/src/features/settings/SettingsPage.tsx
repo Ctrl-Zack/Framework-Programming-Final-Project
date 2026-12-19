@@ -1,3 +1,4 @@
+import { GlassSwitch } from '@/components/glass/GlassSwitch';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ImageUp } from 'lucide-react';
@@ -51,20 +52,14 @@ function DisplaySection() {
     note = 'On because your system asks for reduced motion. You can turn it off.';
   return (
     <Section title="Display">
-      <label className="flex items-center gap-3">
-        <input
-          type="checkbox"
-          className="size-4 accent-accent"
-          checked={lite}
-          disabled={forced}
-          onChange={(e) => setChoice(e.target.checked)}
-          aria-describedby="lite-note"
-        />
-        <span>Lite mode</span>
-      </label>
-      <p id="lite-note" className="text-sm text-muted">
-        {note}
-      </p>
+      {/* A switch: it applies at once (ADR-081). The note is read with it. */}
+      <GlassSwitch
+        label="Lite mode"
+        hint={note}
+        checked={lite}
+        disabled={forced}
+        onChange={setChoice}
+      />
     </Section>
   );
 }
@@ -138,7 +133,7 @@ function ProfileSection({ user }: { user: Me }) {
           <textarea
             rows={3}
             {...form.register('bio')}
-            className="rounded-md border border-shelf-line bg-ink px-3 py-2 font-normal"
+            className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
           />
           {errors.bio && <span className="text-danger">{errors.bio.message}</span>}
         </label>
@@ -187,7 +182,7 @@ function AvatarUpload({ user }: { user: Me }) {
   );
 }
 
-/** Email preferences save as soon as a box changes. */
+/** Email preferences save as soon as a switch changes. */
 function EmailPrefsSection({ user }: { user: Me }) {
   const save = useMutation({
     mutationFn: (prefs: Partial<Me['emailPrefs']>) => meApi.update({ emailPrefs: prefs }),
@@ -196,16 +191,14 @@ function EmailPrefsSection({ user }: { user: Me }) {
       toast('Email preferences saved');
     },
   });
+  // Switches: each one saves at once (ADR-081).
   const box = (key: keyof Me['emailPrefs'], label: string) => (
-    <label className="flex items-center gap-2">
-      <input
-        type="checkbox"
-        checked={user.emailPrefs[key]}
-        disabled={save.isPending}
-        onChange={(e) => save.mutate({ [key]: e.target.checked })}
-      />
-      {label}
-    </label>
+    <GlassSwitch
+      label={label}
+      checked={user.emailPrefs[key]}
+      disabled={save.isPending}
+      onChange={(on) => save.mutate({ [key]: on })}
+    />
   );
   return (
     <Section title="Email">
@@ -308,7 +301,7 @@ function DeleteAccountForm() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <Button type="submit" loading={remove.isPending} className="bg-danger">
+      <Button type="submit" loading={remove.isPending} variant="danger">
         Delete forever
       </Button>
     </form>

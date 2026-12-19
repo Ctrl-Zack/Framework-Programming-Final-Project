@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readSearch, writeSearch } from './searchParams';
+import { readSearch, sameTabPlaceholder, writeSearch } from './searchParams';
 
 describe('search URL state', () => {
   it('reads track filters, repeated genres and the page', () => {
@@ -40,5 +40,24 @@ describe('search URL state', () => {
       new URLSearchParams('type=tracks&q=x&genreId=2&minDuration=60&page=2'),
     );
     expect(readSearch(writeSearch(state.type, state.params))).toEqual(state);
+  });
+});
+
+describe('search placeholder data', () => {
+  const artists = { data: [{ id: 'a1', displayName: 'Artist' }] };
+
+  it('keeps the previous result within the same tab (next page)', () => {
+    const placeholder = sameTabPlaceholder('artists');
+    expect(placeholder(artists, { queryKey: ['search', 'artists', { page: 1 }] })).toBe(artists);
+  });
+
+  it('drops the previous result when the tab changes', () => {
+    // Artists shown as mixtape cards crashed the page (no trackCount).
+    const placeholder = sameTabPlaceholder('playlists');
+    expect(placeholder(artists, { queryKey: ['search', 'artists', {}] })).toBeUndefined();
+  });
+
+  it('has nothing to keep on the first load', () => {
+    expect(sameTabPlaceholder('albums')(undefined, undefined)).toBeUndefined();
   });
 });

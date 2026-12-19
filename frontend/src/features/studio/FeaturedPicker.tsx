@@ -44,7 +44,7 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
                 type="button"
                 onClick={() => onChange(value.filter((x) => x.id !== a.id))}
                 aria-label={`Remove ${a.artistName}`}
-                className="rounded-full p-0.5 hover:bg-ink"
+                className="rounded-full p-0.5 hover:bg-paper/8"
               >
                 <X size={14} />
               </button>
@@ -58,7 +58,7 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
         disabled={full}
         placeholder={full ? `At most ${MAX_FEATURED} artists` : 'Search artists by name'}
         aria-label="Search artists to feature"
-        className="rounded-md border border-shelf-line bg-ink px-3 py-2"
+        className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2"
       />
       {term.length >= 2 && !full && (
         <ul
@@ -78,7 +78,7 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
                   onChange([...value, { id: a.id, artistName: a.artistName, slug: a.slug }]);
                   setQ('');
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-ink"
+                className="w-full px-3 py-2 text-left hover:bg-paper/8"
               >
                 {a.artistName}
               </button>
