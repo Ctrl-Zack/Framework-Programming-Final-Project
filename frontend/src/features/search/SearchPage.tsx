@@ -11,6 +11,7 @@ import { queryKeys } from '@/api/queryKeys';
 import { AlbumCard, ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
 import { cn } from '@/lib/cn';
 import { FilterPanel } from './FilterPanel';
@@ -67,7 +68,10 @@ export function SearchPage() {
         />
       </form>
 
-      <nav aria-label="Result type" className="flex gap-1 border-b border-shelf-line">
+      <nav
+        aria-label="Result type"
+        className="flex gap-1 overflow-x-auto border-b border-shelf-line [&>*]:shrink-0"
+      >
         {SEARCH_TYPES.map((t) => (
           <Link
             key={t}
@@ -113,7 +117,19 @@ export function SearchPage() {
         </label>
       )}
 
-      <QueryState isPending={results.isPending} error={results.error} what="results" />
+      <QueryState
+        isPending={results.isPending}
+        error={results.error}
+        what="results"
+        // Track lists for tracks and "all"; card grids for albums, artists and mixtapes.
+        skeleton={
+          type === 'all' || type === 'tracks' ? (
+            <TrackListSkeleton />
+          ) : (
+            <CardGridSkeleton round={type === 'artists'} />
+          )
+        }
+      />
       {results.data && (
         <div className={cn(results.isPlaceholderData && 'opacity-60')}>
           {type === 'all' ? (

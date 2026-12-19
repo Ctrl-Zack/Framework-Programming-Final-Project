@@ -54,7 +54,7 @@ export function DeckPanel() {
   return (
     <section
       aria-labelledby="deck-title"
-      className="col-start-2 row-start-2 flex flex-col items-center gap-6 overflow-y-auto p-6"
+      className="row-start-2 flex flex-col items-center gap-6 overflow-y-auto p-4 md:col-start-2 md:p-6"
     >
       <div className="flex w-full max-w-4xl items-center justify-between">
         <h2 id="deck-title" className="text-2xl">

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AlbumSummary } from '@/api/types';
 import { useLiteStore } from '@/stores/lite';
 import type { ShelfViewProps } from '@/three/ShelfView';
@@ -88,5 +88,26 @@ describe('TapeShelf', () => {
     await new Promise((resolve) => setTimeout(resolve, 50)); // let a lazy import settle
     expect(view.props).toBeNull();
     expect(screen.queryByRole('list', { name: 'New releases' })).not.toBeInTheDocument();
+  });
+
+  describe('on a phone', () => {
+    // jsdom has no matchMedia: report a narrow screen for every query.
+    beforeEach(() =>
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      })),
+    );
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('shows the card grid even in full mode (the rail labels would be too small)', async () => {
+      setLite(false);
+      renderShelf(3);
+      expect(await screen.findAllByRole('link')).toHaveLength(3);
+      await new Promise((resolve) => setTimeout(resolve, 50)); // let a lazy import settle
+      expect(view.props).toBeNull();
+    });
   });
 });

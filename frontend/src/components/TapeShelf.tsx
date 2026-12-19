@@ -2,6 +2,7 @@ import { lazy, Suspense, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { AlbumSummary } from '@/api/types';
 import { SHELF_SLOTS, slotLabelBox } from '@/lib/shelfLayout';
+import { useWideScreen } from '@/lib/useMediaQuery';
 import { useLite, useReducedMotion } from '@/stores/lite';
 import { useUiStore } from '@/stores/ui';
 import { AlbumCard, CardGrid } from './Cards';
@@ -21,10 +22,12 @@ type Props = {
  * Albums as tapes on a 3D shelf, two rows of six (FRONTEND_PLAN F4, ADR-069). Each tape has a
  * label link on the shelf rail under it: the links are the real, keyboard-reachable list, and
  * hovering or focusing one pulls its tape out. Lite mode, and the moment before the 3D code
- * has loaded, show the usual card grid.
+ * has loaded, show the usual card grid; so do phones, where the rail labels would be too small to
+ * read or tap (ADR-072).
  */
 export function TapeShelf({ albums, label }: Props) {
   const lite = useLite();
+  const wide = useWideScreen();
   const grid = (
     <CardGrid>
       {albums.map((a) => (
@@ -32,7 +35,7 @@ export function TapeShelf({ albums, label }: Props) {
       ))}
     </CardGrid>
   );
-  if (lite) return grid;
+  if (lite || !wide) return grid;
   return (
     <ThreeBoundary fallback={grid}>
       <Suspense fallback={grid}>

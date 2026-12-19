@@ -10,6 +10,7 @@ import { Button } from '@/components/Button';
 import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
+import { TableSkeleton } from '@/components/Skeleton';
 import { STATUS_LABEL } from '@/features/studio/editRules';
 import { cn } from '@/lib/cn';
 import { formatDate, plural } from '@/lib/format';
@@ -124,7 +125,12 @@ export function ReviewQueuePage() {
         </Button>
       </form>
 
-      <QueryState isPending={releases.isPending} error={releases.error} what="releases" />
+      <QueryState
+        isPending={releases.isPending}
+        error={releases.error}
+        what="releases"
+        skeleton={<TableSkeleton />}
+      />
       {releases.data?.meta.total === 0 && <p className="text-muted">Nothing here.</p>}
       <ul className="flex flex-col gap-2">
         {releases.data?.data.map((album) => (
@@ -169,7 +175,8 @@ function ReleaseRow({
     onError: (err) => toast(err.message, 'error'),
   });
   return (
-    <li className="grid grid-cols-[5rem_1fr_auto] items-center gap-4 rounded-lg border border-shelf-line p-3">
+    // Phones: the buttons move under the album.
+    <li className="grid grid-cols-[5rem_1fr] items-center gap-4 rounded-lg border border-shelf-line p-3 sm:grid-cols-[5rem_1fr_auto]">
       <CassetteCard2D
         color={album.cassette.color}
         style={album.cassette.style}
@@ -184,7 +191,7 @@ function ReleaseRow({
           {plural(album.trackCount, 'track')} · release {formatDate(album.releaseDate)}
         </p>
       </div>
-      <div className="flex gap-2">
+      <div className="col-span-2 flex gap-2 sm:col-span-1">
         {album.status === 'PENDING_REVIEW' && (
           <>
             <Button onClick={() => approve.mutate()} loading={approve.isPending}>
