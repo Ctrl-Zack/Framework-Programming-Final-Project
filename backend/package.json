@@ -16,6 +16,7 @@
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed",
     "db:reset": "prisma migrate reset --force",
+    "demo:files": "ts-node --transpile-only scripts/make-demo-files.ts",
     "pretest:e2e": "dotenv -e .env.test -- prisma migrate reset --force --skip-seed --skip-generate",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "pretest:cov": "dotenv -e .env.test -- prisma migrate reset --force --skip-seed --skip-generate",

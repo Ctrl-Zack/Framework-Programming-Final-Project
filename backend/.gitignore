@@ -24,6 +24,7 @@ tmp-test-uploads/
 # env and runtime data
 .env
 uploads/
+demo-files/
 
 # temp
 .temp
