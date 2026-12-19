@@ -8,6 +8,11 @@ import { Button } from '@/components/Button';
 type Props = { params: SearchParams; onApply: (filters: Partial<SearchParams>) => void };
 
 const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
+const chip =
+  'cursor-pointer rounded-full border border-paper/12 px-3 py-1 text-muted transition-colors select-none ' +
+  'hover:border-paper/30 hover:text-paper ' +
+  'has-checked:border-accent has-checked:bg-accent/15 has-checked:text-paper ' +
+  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';
 
 /** Track filters (US-03): genres, release years, duration in minutes, explicit, album type. */
 export function FilterPanel({ params, onApply }: Props) {
@@ -46,13 +51,16 @@ export function FilterPanel({ params, onApply }: Props) {
         <legend className="mb-2 font-medium">Genres</legend>
         <div className="flex flex-wrap gap-2">
           {genres.data?.map((g) => (
-            <label key={g.id} className="flex items-center gap-1">
+            // A toggle chip: the real checkbox is visually hidden (still focusable and announced),
+            // and the label styles itself from its state with has-checked / has-focus-visible.
+            <label key={g.id} className={chip}>
               <input
                 type="checkbox"
                 name="genreId"
                 value={g.id}
                 defaultChecked={params.genreId?.includes(g.id)}
-              />{' '}
+                className="sr-only"
+              />
               {g.name}
             </label>
           ))}
@@ -119,7 +127,7 @@ export function FilterPanel({ params, onApply }: Props) {
           </select>
         </label>
         <label className="flex items-center gap-2">
-          <input type="checkbox" name="hideExplicit" defaultChecked={params.explicit === false} />{' '}
+          <input type="checkbox" name="hideExplicit" defaultChecked={params.explicit === false} />
           Hide explicit tracks
         </label>
       </div>
