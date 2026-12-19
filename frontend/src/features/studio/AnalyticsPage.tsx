@@ -1,5 +1,13 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, Minus } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowDownRight,
+  ArrowUpRight,
+  HardDrive,
+  Minus,
+  TrendingDown,
+  XCircle,
+} from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { analyticsApi, type Period } from '@/api/endpoints/analytics';
@@ -11,6 +19,7 @@ import { lastDays } from '@/lib/dates';
 import { formatCount, formatMegabytes } from '@/lib/format';
 import { DayLineChart, TopTracksChart } from './charts';
 import { STATUS_LABEL } from './editRules';
+import { TapeCounter } from './TapeCounter';
 
 const PERIODS: { id: Period; label: string; days: string }[] = [
   { id: 'day', label: 'Today', days: 'yesterday' },
@@ -184,23 +193,29 @@ function Total({ label, value }: { label: string; value: string }) {
   );
 }
 
+/** Storage as a tape counter showing the percent used (ADR-071); amber from 80%, red from 90%. */
 function Storage({ used, quota, pct }: { used: number; quota: number; pct: number }) {
+  const tone = pct >= 90 ? 'danger' : pct >= 80 ? 'warn' : 'normal';
+  const amount = `${formatMegabytes(used)} of ${formatMegabytes(quota)}`;
   return (
     <div className="flex flex-col gap-2 rounded-lg bg-shelf p-4">
-      <p className="text-sm text-muted">Storage</p>
-      <p className="font-display text-2xl">
-        {formatMegabytes(used)}{' '}
-        <span className="text-base text-muted">of {formatMegabytes(quota)}</span>
+      <p className="text-sm text-muted">Storage used</p>
+      <div className="flex items-center gap-2">
+        <TapeCounter
+          value={pct}
+          label="Storage used"
+          valueText={`${Math.round(pct)}% used, ${amount}`}
+          tone={tone}
+        />
+        <span aria-hidden className="font-display text-2xl text-muted">
+          %
+        </span>
+      </div>
+      <p className="text-sm text-muted">
+        {amount}
+        {tone === 'danger' && <span className="ml-2 font-semibold text-danger">Almost full</span>}
+        {tone === 'warn' && <span className="ml-2 font-semibold text-warn">Filling up</span>}
       </p>
-      <meter
-        min={0}
-        max={100}
-        high={90}
-        optimum={0}
-        value={pct}
-        aria-label={`Storage used ${Math.round(pct)}%`}
-        className="h-2 w-full"
-      />
     </div>
   );
 }
@@ -228,32 +243,62 @@ function StatusBreakdown({ counts }: { counts: Record<ReleaseStatus, number> }) 
   );
 }
 
+const ALERT_LOOK: Record<Alert['type'], { title: string; Icon: typeof AlertTriangle }> = {
+  STORAGE: { title: 'Storage almost full', Icon: HardDrive },
+  PLAY_DROP: { title: 'Plays dropped', Icon: TrendingDown },
+  REJECTED: { title: 'Release rejected', Icon: XCircle },
+};
+
+/** Alerts as cards (ADR-071): what happened, how serious, and where to act. */
 function Alerts({ alerts }: { alerts: Alert[] }) {
   return (
-    <section aria-label="Alerts" className="flex flex-col gap-2">
-      {alerts.map((a, i) => (
-        <p
-          key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}
-          className={cn(
-            'flex items-center gap-2 rounded-md border p-3 text-sm',
-            a.severity === 'critical'
-              ? 'border-danger/60 bg-danger/10'
-              : 'border-warn/60 bg-warn/10',
-          )}
-        >
-          <AlertTriangle
-            size={16}
-            className={a.severity === 'critical' ? 'text-danger' : 'text-warn'}
-            aria-hidden
-          />
-          <span className="flex-1">{a.message}</span>
-          {a.albumId && (
-            <Link to={`/studio/albums/${a.albumId}`} className="underline">
-              Open release
-            </Link>
-          )}
-        </p>
-      ))}
+    <section aria-labelledby="alerts-title">
+      <h2 id="alerts-title" className="sr-only">
+        Alerts
+      </h2>
+      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        {alerts.map((a, i) => {
+          const { title, Icon } = ALERT_LOOK[a.type];
+          const critical = a.severity === 'critical';
+          return (
+            <li
+              key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}
+              className={cn(
+                'flex gap-3 rounded-lg border border-l-4 border-shelf-line bg-shelf p-4',
+                critical ? 'border-l-danger' : 'border-l-warn',
+              )}
+            >
+              <Icon
+                size={20}
+                aria-hidden
+                className={cn('mt-0.5 shrink-0', critical ? 'text-danger' : 'text-warn')}
+              />
+              <div className="flex min-w-0 flex-col gap-1">
+                <h3 className="flex flex-wrap items-center gap-2 font-display text-lg uppercase">
+                  {title}
+                  <span
+                    className={cn(
+                      'rounded px-1.5 font-body text-xs font-semibold normal-case',
+                      critical ? 'bg-danger/20 text-danger' : 'bg-warn/20 text-warn',
+                    )}
+                  >
+                    {critical ? 'Critical' : 'Warning'}
+                  </span>
+                </h3>
+                <p className="text-sm text-muted">{a.message}</p>
+                {a.albumId && (
+                  <Link
+                    to={`/studio/albums/${a.albumId}`}
+                    className="self-start text-sm underline hover:text-accent"
+                  >
+                    Open release
+                  </Link>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
