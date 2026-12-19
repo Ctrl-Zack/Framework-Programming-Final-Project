@@ -59,7 +59,7 @@ Code relies on these node names. Any model swap must keep them.
 | --- | --- | --- |
 | `cassette.glb` | `Shell`, `Window`, `Label` (UV 0-1 over the printable area), `ReelL`, `ReelR` (rotate around local Y), `TapeL`, `TapeR` (tape packs, scaled on X/Z), `Screws` | Album and mixtape tape |
 | `deck.glb` | `Body`, `Lid` (hinge pivot at the lid's bottom edge), `CassetteSlot` (empty transform where the tape snaps in), `BtnPlay`, `BtnStop`, `BtnRew`, `BtnFF`, `BtnEject` (each pivot set for a press offset), `VuLeft`, `VuRight` (needles). Built (ADR-067): `CassetteSlot` is a child of `Lid`; extra meshes `BtnRewIcon` ... `BtnEjectIcon`, `VuFace`, `VuMarks` | Player |
-| `shelf.glb` | `Shelf`, `SlotAnchor_00` ... `SlotAnchor_11` (empty transforms) | Library and home hero |
+| `shelf.glb` | `Shelf`, `SlotAnchor_00` ... `SlotAnchor_11` (empty transforms). Built (ADR-069): 00-05 the top row, 06-11 the bottom row, left to right | Library and home hero |
 | `case.glb` (optional) | `CaseBack`, `CaseLid`, `JCard` | Album page "open the case" moment |
 
 Scale: 1 unit = 1 cm; cassette about 10 x 6.4 x 1.2 units. Y up, facing +Z.
@@ -211,6 +211,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 - `shelf.glb`; home hero with up to 12 tapes; library shelf with pagination; hover pull-out; click navigates.
 - Keyboard: tapes are reachable through the DOM twin list; focus ring visible.
 - **Accept:** 60 fps on the shelf; navigation by keyboard alone reaches every tape.
+- Built (ADR-069): `components/TapeShelf.tsx` (label links on the rails are the twin list), `three/Shelf3D.tsx`, `three/ShelfView.tsx`, `three/models/shelf.ts`, `lib/shelfLayout.ts`; home shows New releases page 1 on the shelf, the library's Saved albums tab pages by 12.
 
 ### F5. Mixtape editor polish (1 day)
 - Mixtape tape preview with handwritten title that updates as you type; colour picker; drag reorder with smooth animation; collaborator avatars on entries ("added by").

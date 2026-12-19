@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F4. Home and library shelves** — not started, next when the user asks. (Backend B0-B12 and F0-F3 are done.)
+**F5. Mixtape editor polish** — not started, next when the user asks. (Backend B0-B12 and F0-F4 are done.)
 
 ## Phase 1: backend
 
@@ -34,7 +34,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F1 | All screens in 2D | Done | 2026-12-18 | Build ok, lint clean, Vitest 83/83, Playwright smoke 2/2, US-01..US-12 walkthrough passed |
 | F2 | 3D foundation | Done | 2026-12-18 | Build ok, lint clean, Vitest 92/92, Playwright smoke 2/2 (Lite), browser check passed |
 | F3 | The deck player | Done | 2026-12-18 | Build ok, lint clean, Vitest 97/97, Playwright smoke 2/2, browser check passed |
-| F4 | Home and library shelves | Not started | | |
+| F4 | Home and library shelves | Done | 2026-12-18 | Build ok, lint clean, Vitest 104/104, Playwright smoke 2/2, browser check passed |
 | F5 | Mixtape editor polish | Not started | | |
 | F6 | Studio cassette designer and dashboard polish | Not started | | |
 | F7 | Accessibility, performance, quality pass | Not started | | |
@@ -559,6 +559,32 @@ Not verified: that the sound is actually audible after the Web Audio routing (he
 Deviations from the plan: the deck opens as a panel, not a separate view (ADR-067); frames are requested from `useFrame` while things move instead of switching to `frameloop="always"`; the 3D Play key pauses too (play/pause), as the player bar does.
 
 Dev data: plays from the listener and a guest preview; no other changes.
+
+### F4. Home and library shelves — Done (2026-12-18)
+
+Decision: ADR-069 (two rows of six, label links on the rails as the keyboard list, New releases page 1 on the shelf). No new dependencies, no backend change. Built in `frontend/`:
+- Model: `scripts/make-shelf.mjs` writes `public/models/shelf.glb` (96 triangles, 2.8 KB; budget 300 KB); `pnpm models` builds all three models; credits updated.
+- `lib/shelfLayout.ts`: slot and camera numbers shared by the 3D view and the DOM labels (the camera looks straight at the rails, so labels are plain percentages).
+- `three/`: `Shelf3D` (a tape in each `SlotAnchor_NN`; the active tape slides forward and stands upright; frames only while moving; reduced motion jumps), `ShelfView`, `models/shelf.ts`.
+- `components/TapeShelf.tsx`: the shelf plus a label link per tape; hover or focus on a label, or the pointer on a tape, pulls it out; clicking either opens the album. Lite mode and loading show the card grid; it stops drawing while the deck panel covers the page.
+- Home: New releases page 1 on the shelf, later pages ("Show more") as cards below. Library: Saved albums on the shelf, paged by 12 (was 20).
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 104/104 (new: label positions and camera fit; shelf with at most 12 tapes and links in order, focus and hover pull the matching tape, a 3D click opens the album, Lite shows the grid), `pnpm exec playwright test` 2/2.
+- Headless Edge on the integrated GPU (AMD Radeon, D3D11), dev servers plus the seed:
+  - Home shelf with the seed's 4 new releases: 0 frames in 2 s idle; hover pulls the tape out with a pointer cursor, leaving puts it back (identical to the start) and then 0 frames.
+  - Keyboard alone: Tab from the top reaches every shelf label in slot order, with a visible 2 px focus ring; the focused tape pulls out; Enter opens the album. A click on a 3D tape opens its album.
+  - Full shelf (12 tapes, the 4 seed albums repeated by an intercepted New releases response, 14 in all): all 12 on the shelf, 12/12 labels reached by Tab in order, "Show more" puts page 2 below as cards; about 99 draw calls a frame (budget 150).
+  - 60 fps: production build (`vite preview`), 12 tapes, pulls driven by focus and by the pointer for 3 s each: the slowest frame took 14.2 ms (mean 7.0 ms at the 144 Hz refresh). In the dev server, pointer hover has a p95 of 21 ms (React development mode).
+  - Library: the listener's 2 saved albums on the shelf. Lite mode: card grid, no canvas.
+  - Deck panel opened over the home page hides the shelf; after Esc it is back.
+  - No console errors (only the expected 400 for an intercepted fake album id).
+
+Not verified: a real shelf of 12 different albums (the seed has 4; the 12-tape runs used copies); small screens (labels shrink and truncate; responsive work is F7); screen readers beyond the named list of links.
+
+Deviations from the plan: the twin list is the visible label links on the rails (ADR-069), not a separate list; the library shelf covers the Saved albums tab only (mixtapes and the other tabs keep their lists).
+
+Dev data: no changes.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

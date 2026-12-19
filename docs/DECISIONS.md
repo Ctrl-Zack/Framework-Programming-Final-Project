@@ -72,6 +72,7 @@ Short architecture decision records. Add new ones at the end. Do not rewrite an 
 | 066 | three.js pinned to 0.182 | Accepted |
 | 067 | Tape deck: scripted model, panel over the page, Stop ejects | Accepted |
 | 068 | VU meters from a Web Audio analyser | Accepted |
+| 069 | Tape shelf: two rows of six, labels on the rails, page 1 on the shelf | Accepted |
 
 ---
 
@@ -279,4 +280,7 @@ Context: F3 needs `deck.glb`, a place for the deck view and an "eject on stop", 
 
 ### ADR-068 VU meters from a Web Audio analyser (resolves Q12)
 Context: Q12 asked whether the deck shows VU meters; routing the audio element through Web Audio is permanent and could silence playback if it goes wrong. Decision (user, 2026-12-18): the first time the deck opens in full mode, inside that click, the audio element is routed to the speakers and to left / right analysers; if the audio context does not reach `running`, nothing is routed. Needles show the RMS level; a mono track drives both from the left channel. Never in Lite mode. Consequences: works only because audio is same-origin (the stream comes through the same origin as the app); the seed's sine tones give a steady, not a dancing, needle.
+
+### ADR-069 Tape shelf: two rows of six, labels on the rails, page 1 on the shelf
+Context: F4 asks for a 3D shelf on the home page and in the library with "hover pull-out" and a "DOM twin list", but does not say how tapes stand, what the twin list looks like, or how the shelf meets the paged New releases list. Decision (user, 2026-12-18): `shelf.glb` is a scripted blockout (`scripts/make-shelf.mjs`; 96 triangles, 2.8 KB) with two boards of six slots; the tapes stand face out, leaning back slightly. Under each tape, a label link (title, artist) sits on the board's front rail: the links are the keyboard list (Tab order = slot order, visible focus ring), and hovering or focusing a label pulls its tape out, as does pointing at the tape; clicking a tape or its label opens the album. The camera looks straight at the shelf so the labels are placed with plain percentages shared with the model script (`lib/shelfLayout.ts`). On the home page the first page of New releases (12) stands on the shelf and "Show more" adds later pages as cards below it; in the library the Saved albums tab shows its page on the shelf and now pages by 12 (was 20). Lite mode, and the moment before the 3D code loads, show the card grid. Consequences: at most 12 tapes are drawn (FRONTEND_PLAN 4.2); other library tabs keep their lists and grids.
 
