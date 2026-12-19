@@ -84,8 +84,8 @@ async function makeLabelTexture(input: LabelInput): Promise<CanvasTexture> {
     loadImage(input.coverUrl),
     // Text drawn before the font loads would use a fallback font forever.
     document.fonts.load('700 96px Caveat'),
-    document.fonts.load('600 44px Inter'),
-    document.fonts.load('600 120px Oswald'),
+    document.fonts.load("600 44px 'Bricolage Grotesque'"),
+    document.fonts.load("condensed 700 120px 'Bricolage Grotesque'"),
   ]);
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -146,15 +146,16 @@ function drawLabel(
   ctx.fillStyle = INK;
   fitText(ctx, input.title, 'Caveat', '700', 110, 56, 652, 336, 165);
   ctx.fillStyle = PENCIL;
-  fitText(ctx, input.artistName, 'Inter', '600', 44, 30, 652, 336, 245);
+  fitText(ctx, input.artistName, "'Bricolage Grotesque'", '600', 44, 30, 652, 336, 245);
 
-  // Side letter left of the window and the brand on the right.
+  // Side letter left of the window and the brand on the right, printed in the condensed width
+  // of the UI font (ADR-076).
   ctx.textAlign = 'center';
   ctx.fillStyle = INK;
-  ctx.font = '600 120px Oswald';
+  ctx.font = "condensed 700 120px 'Bricolage Grotesque'";
   ctx.fillText('A', WINDOW.left / 2, 500);
   ctx.fillStyle = PENCIL;
-  ctx.font = '600 36px Oswald';
+  ctx.font = "condensed 700 36px 'Bricolage Grotesque'";
   ctx.fillText('RITMO', (WINDOW.right + WIDTH) / 2, 470);
   ctx.textAlign = 'start';
 

@@ -1,33 +1,38 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { cn } from '@/lib/cn';
+import { GlassButton } from '@/components/glass/GlassButton';
+import type { Tone } from '@/components/glass/useGlassControl';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'ghost';
+  /** primary: the main action; ghost: the others; danger: destructive actions. */
+  variant?: 'primary' | 'ghost' | 'danger';
   /** Disables the button and shows a busy label while a request runs. */
   loading?: boolean;
+};
+
+// Every labelled button is the same liquid glass, told apart by tint (ADR-081).
+const TONE: Record<NonNullable<Props['variant']>, Tone> = {
+  primary: 'primary',
+  ghost: 'clear',
+  danger: 'danger',
 };
 
 export function Button({
   variant = 'primary',
   loading = false,
-  className,
-  children,
   disabled,
+  children,
   ...rest
 }: Props) {
   return (
-    <button
+    <GlassButton
       {...rest}
+      tone={TONE[variant]}
+      // The native default, as before: a Button in a form submits it unless told otherwise.
+      type={rest.type ?? 'submit'}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60',
-        variant === 'primary' && 'bg-accent text-ink hover:brightness-110',
-        variant === 'ghost' && 'border border-shelf-line text-paper hover:bg-shelf',
-        className,
-      )}
     >
       {loading ? 'Please wait…' : children}
-    </button>
+    </GlassButton>
   );
 }

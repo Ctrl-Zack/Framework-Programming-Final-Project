@@ -26,9 +26,9 @@ export function TapeStylePicker({ label, value, onChange }: Props) {
           <label
             key={s.value}
             className={cn(
-              'flex cursor-pointer flex-col rounded-md border border-shelf-line px-3 py-2',
+              'flex cursor-pointer flex-col rounded-xl border border-paper/12 px-3 py-2',
               'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
-              s.value === value ? 'border-paper bg-ink' : 'hover:border-muted',
+              s.value === value ? 'border-paper bg-paper/8' : 'hover:border-paper/30',
             )}
           >
             <input

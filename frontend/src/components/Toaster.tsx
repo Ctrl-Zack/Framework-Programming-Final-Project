@@ -11,8 +11,9 @@ export function Toaster() {
           key={t.id}
           role={t.tone === 'error' ? 'alert' : 'status'}
           className={cn(
-            'rounded-md border px-4 py-2 text-sm shadow-lg',
-            t.tone === 'error' ? 'border-danger bg-ink' : 'border-shelf-line bg-shelf',
+            // Level 3 glass (11.4); errors keep a red edge as well as role="alert".
+            'glass-float rounded-2xl px-4 py-3 text-sm',
+            t.tone === 'error' && 'border-danger/70',
           )}
         >
           {t.message}

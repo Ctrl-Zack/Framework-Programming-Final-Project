@@ -1,5 +1,7 @@
 import { X } from 'lucide-react';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 'react';
+import { PANEL_OPTICS } from '@/components/glass/optics';
+import { useSurface } from '@/components/glass/useSurface';
 
 type Props = {
   open: boolean;
@@ -10,9 +12,13 @@ type Props = {
   wide?: boolean;
 };
 
+// A darker tint than the controls: forms on the dialog must stay AA over any background.
+const TINT = { '--lg-tint': 'rgb(24 27 34 / 0.82)' } as CSSProperties;
+
 /**
  * A modal built on the native <dialog> element: the browser handles focus trapping, the Escape
- * key and the backdrop, so it is accessible without extra code.
+ * key and the backdrop, so it is accessible without extra code. Its body is liquid glass
+ * (ADR-075), added only while it is open, when it has a size to measure.
  */
 export function Dialog({ open, onClose, title, children, wide = false }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -23,6 +29,7 @@ export function Dialog({ open, onClose, title, children, wide = false }: Props) 
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+  useSurface(ref, { radius: 24, bleed: 8, optics: PANEL_OPTICS, active: open });
 
   return (
     <dialog
@@ -32,9 +39,11 @@ export function Dialog({ open, onClose, title, children, wide = false }: Props) 
       // (Add to mixtape -> New mixtape) would also close its parent.
       onClose={() => open && onClose()}
       aria-labelledby={titleId}
-      className={`m-auto w-full ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-xl border border-shelf-line bg-shelf p-6 text-paper backdrop:bg-black/60`}
+      style={TINT}
+      // isolate: the glass span stays behind the content; backdrop: the page dimmed to 40%.
+      className={`isolate m-auto w-full ${wide ? 'max-w-3xl' : 'max-w-md'} rounded-3xl bg-transparent p-6 text-paper backdrop:bg-ink/40`}
     >
-      <div className="mb-4 flex items-center justify-between">
+      <div className="relative z-[1] mb-4 flex items-center justify-between">
         <h2 id={titleId} className="text-xl">
           {title}
         </h2>
@@ -42,12 +51,12 @@ export function Dialog({ open, onClose, title, children, wide = false }: Props) 
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-md p-1 hover:bg-ink"
+          className="grid size-11 place-items-center rounded-full hover:bg-paper/8"
         >
           <X size={18} />
         </button>
       </div>
-      {open && children}
+      <div className="relative z-[1]">{open && children}</div>
     </dialog>
   );
 }
