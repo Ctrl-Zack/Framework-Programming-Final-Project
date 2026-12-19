@@ -1,27 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Flag, ImageUp, Pencil, Play, Trash2, Users } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { Dialog } from '@/components/Dialog';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
+import { Tape } from '@/components/Tape';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { ReportDialog } from '@/features/report/ReportDialog';
 import { formatLength } from '@/lib/format';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { playerStore, usePlayer } from '@/stores/player';
 import { toast } from '@/stores/ui';
 import { CollaboratorsDialog } from './CollaboratorsDialog';
 import { MixtapeEntries } from './MixtapeEntries';
-import { MixtapeFormDialog } from './MixtapeFormDialog';
+import { MixtapeForm, type MixtapeDraft } from './MixtapeFormDialog';
 
-/** Mixtape page (US-05, US-06): tracks with drag reorder, details, cover, collaborators. */
+/**
+ * Mixtape page (US-05, US-06): tracks with drag reorder, details, cover, collaborators. The owner
+ * edits the details in place, next to the tape, whose label follows the form (ADR-070).
+ */
 export function MixtapePage() {
   const { id = '' } = useParams();
   const mixtape = useQuery({
@@ -30,13 +34,18 @@ export function MixtapePage() {
   });
   if (!mixtape.data)
     return <QueryState isPending={mixtape.isPending} error={mixtape.error} what="mixtape" />;
-  return <Mixtape mixtape={mixtape.data} />;
+  return <Mixtape key={mixtape.data.id} mixtape={mixtape.data} />;
 }
 
-type Open = 'edit' | 'collaborators' | 'delete' | 'report' | null;
+type Open = 'collaborators' | 'delete' | 'report' | null;
 
 function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const [open, setOpen] = useState<Open>(null);
+  // The form's title and colour while editing; null shows the saved ones.
+  const [draft, setDraft] = useState<MixtapeDraft | null>(null);
+  const stopEditing = useCallback(() => setDraft(null), []);
+  // The 3D label is redrawn after a short pause in typing, not on every key.
+  const labelTitle = useDebouncedValue(draft ? draft.title || 'Untitled' : mixtape.title, 150);
   const requireLogin = useRequireLogin();
   const isOwner = mixtape.myRole === 'OWNER';
   const canEdit = isOwner || mixtape.myRole === 'EDITOR';
@@ -49,66 +58,85 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   return (
     <article className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end gap-6">
-        <div className="w-72">
-          <CassetteCard2D
-            color={mixtape.cassetteColor}
-            style="CLASSIC"
-            coverUrl={mixtape.coverUrl}
-            label={mixtape.title}
-            spinning={spinning}
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <p className="text-sm tracking-widest text-muted uppercase">
-            Mixtape · {mixtape.visibility.toLowerCase()}
-            {mixtape.myRole &&
-              mixtape.myRole !== 'OWNER' &&
-              ` · you are ${mixtape.myRole.toLowerCase()}`}
-          </p>
-          {/* Mixtape titles use the handwriting face (FRONTEND_PLAN 3). */}
-          <h1 className="font-hand text-6xl normal-case">{mixtape.title}</h1>
-          <p className="text-muted">
-            by <span className="text-paper">{mixtape.owner.displayName}</span> ·{' '}
-            {mixtape.trackCount} tracks · {formatLength(mixtape.totalDurationSec)}
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <Button
-              onClick={() => playerStore.getState().playList(playable)}
-              disabled={playable.length === 0}
-            >
-              <Play size={16} /> Play
-            </Button>
-            {isOwner && (
-              <>
-                <Button variant="ghost" onClick={() => setOpen('edit')}>
-                  <Pencil size={16} /> Edit
+        <Tape
+          className="w-72 self-start"
+          color={draft?.color ?? mixtape.cassetteColor}
+          style="CLASSIC"
+          coverUrl={mixtape.coverUrl}
+          title={labelTitle}
+          artistName={`by ${mixtape.owner.displayName}`}
+          handwritten
+          spinning={spinning}
+          hoverTilt
+          dragRotate
+        />
+        {draft ? (
+          <section aria-labelledby="edit-mixtape" className="max-w-xl min-w-72 flex-1">
+            <h2 id="edit-mixtape" className="mb-3 text-xl">
+              Edit mixtape
+            </h2>
+            <MixtapeForm
+              mixtape={mixtape}
+              onSaved={stopEditing}
+              onCancel={stopEditing}
+              onDraft={setDraft}
+            />
+          </section>
+        ) : (
+          <div className="flex flex-col gap-2">
+            <p className="text-sm tracking-widest text-muted uppercase">
+              Mixtape · {mixtape.visibility.toLowerCase()}
+              {mixtape.myRole &&
+                mixtape.myRole !== 'OWNER' &&
+                ` · you are ${mixtape.myRole.toLowerCase()}`}
+            </p>
+            {/* Mixtape titles use the handwriting face (FRONTEND_PLAN 3). */}
+            <h1 className="font-hand text-6xl normal-case">{mixtape.title}</h1>
+            <p className="text-muted">
+              by <span className="text-paper">{mixtape.owner.displayName}</span> ·{' '}
+              {mixtape.trackCount} tracks · {formatLength(mixtape.totalDurationSec)}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button
+                onClick={() => playerStore.getState().playList(playable)}
+                disabled={playable.length === 0}
+              >
+                <Play size={16} /> Play
+              </Button>
+              {isOwner && (
+                <>
+                  <Button
+                    variant="ghost"
+                    onClick={() => setDraft({ title: mixtape.title, color: mixtape.cassetteColor })}
+                  >
+                    <Pencil size={16} /> Edit
+                  </Button>
+                  <CoverUpload mixtape={mixtape} />
+                </>
+              )}
+              {mixtape.myRole && (
+                <Button variant="ghost" onClick={() => setOpen('collaborators')}>
+                  <Users size={16} /> Collaborators
                 </Button>
-                <CoverUpload mixtape={mixtape} />
-              </>
-            )}
-            {mixtape.myRole && (
-              <Button variant="ghost" onClick={() => setOpen('collaborators')}>
-                <Users size={16} /> Collaborators
-              </Button>
-            )}
-            {isOwner ? (
-              <Button variant="ghost" onClick={() => setOpen('delete')}>
-                <Trash2 size={16} /> Delete
-              </Button>
-            ) : (
-              <Button variant="ghost" onClick={requireLogin(() => setOpen('report'))}>
-                <Flag size={16} /> Report
-              </Button>
-            )}
+              )}
+              {isOwner ? (
+                <Button variant="ghost" onClick={() => setOpen('delete')}>
+                  <Trash2 size={16} /> Delete
+                </Button>
+              ) : (
+                <Button variant="ghost" onClick={requireLogin(() => setOpen('report'))}>
+                  <Flag size={16} /> Report
+                </Button>
+              )}
+            </div>
           </div>
-        </div>
+        )}
       </header>
       {mixtape.description && (
         <p className="max-w-2xl whitespace-pre-line text-muted">{mixtape.description}</p>
       )}
       <MixtapeEntries mixtape={mixtape} editable={canEdit} />
 
-      <MixtapeFormDialog open={open === 'edit'} onClose={close} mixtape={mixtape} onSaved={close} />
       <CollaboratorsDialog mixtape={mixtape} open={open === 'collaborators'} onClose={close} />
       <DeleteDialog mixtape={mixtape} open={open === 'delete'} onClose={close} />
       <ReportDialog

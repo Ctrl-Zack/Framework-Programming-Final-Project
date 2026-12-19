@@ -1,34 +1,72 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useEffect, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
 import { Button } from '@/components/Button';
+import { CassetteCard2D } from '@/components/CassetteCard2D';
 import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
+import { TapeColorPicker } from '@/components/TapeColorPicker';
 import { TextField } from '@/components/TextField';
 import { mixtapeSchema, type MixtapeValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
 
-type Props = {
+/** What the tape shows while the form is being filled in. */
+export type MixtapeDraft = { title: string; color: string };
+
+type DialogProps = {
   open: boolean;
   onClose: () => void;
-  /** Edit this mixtape; without it the dialog creates a new one. */
-  mixtape?: PlaylistDetail;
   onSaved: (mixtape: PlaylistDetail) => void;
 };
 
-/** Create or edit a mixtape's details (US-05). Only the owner edits (the page hides the button otherwise). */
-export function MixtapeFormDialog({ open, onClose, mixtape, onSaved }: Props) {
+/**
+ * "New mixtape" (US-05) with a live 2D tape preview. The 3D tape cannot be drawn inside a
+ * modal dialog (the browser keeps it above the page's canvas), so editing an existing
+ * mixtape happens on its page instead, next to its 3D tape (ADR-070).
+ */
+export function MixtapeFormDialog({ open, onClose, onSaved }: DialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title={mixtape ? 'Edit mixtape' : 'New mixtape'}>
-      <MixtapeForm mixtape={mixtape} onSaved={onSaved} />
+    <Dialog open={open} onClose={onClose} title="New mixtape" wide>
+      <NewMixtape onSaved={onSaved} />
     </Dialog>
   );
 }
 
-function MixtapeForm({ mixtape, onSaved }: Pick<Props, 'mixtape' | 'onSaved'>) {
+function NewMixtape({ onSaved }: Pick<DialogProps, 'onSaved'>) {
+  const [draft, setDraft] = useState<MixtapeDraft>({ title: '', color: DEFAULT_COLOR });
+  return (
+    <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
+      <div aria-hidden="true" className="self-start">
+        <CassetteCard2D
+          color={draft.color}
+          style="CLASSIC"
+          coverUrl={null}
+          label={draft.title || 'Untitled'}
+        />
+      </div>
+      <MixtapeForm onSaved={onSaved} onDraft={setDraft} />
+    </div>
+  );
+}
+
+const DEFAULT_COLOR = '#2E86AB'; // the API default
+
+type FormProps = {
+  /** Edit this mixtape; without it the form creates a new one. */
+  mixtape?: PlaylistDetail;
+  onSaved: (mixtape: PlaylistDetail) => void;
+  /** Shows a Cancel button (the inline editor on the mixtape page). */
+  onCancel?: () => void;
+  /** Called as the title or colour changes, for a live tape preview. */
+  onDraft?: (draft: MixtapeDraft) => void;
+};
+
+/** Create or edit a mixtape's details. Only the owner edits (the page hides the button otherwise). */
+export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) {
   const queryClient = useQueryClient();
   const verified = useAuthStore((s) => s.user?.emailVerified === true);
   const form = useForm<MixtapeValues>({
@@ -37,7 +75,7 @@ function MixtapeForm({ mixtape, onSaved }: Pick<Props, 'mixtape' | 'onSaved'>) {
       title: mixtape?.title ?? '',
       description: mixtape?.description ?? '',
       visibility: mixtape?.visibility ?? 'PRIVATE',
-      cassetteColor: mixtape?.cassetteColor ?? '#2E86AB', // the API default
+      cassetteColor: mixtape?.cassetteColor ?? DEFAULT_COLOR,
       allowDuplicates: mixtape?.allowDuplicates ?? false,
     },
   });
@@ -51,6 +89,10 @@ function MixtapeForm({ mixtape, onSaved }: Pick<Props, 'mixtape' | 'onSaved'>) {
     },
   });
   const { errors } = form.formState;
+
+  // Report the title and colour as they change, for the tape preview.
+  const [title, color] = useWatch({ control: form.control, name: ['title', 'cassetteColor'] });
+  useEffect(() => onDraft?.({ title: title.trim(), color }), [title, color, onDraft]);
 
   return (
     <form
@@ -91,21 +133,32 @@ function MixtapeForm({ mixtape, onSaved }: Pick<Props, 'mixtape' | 'onSaved'>) {
           {!verified && <span className="text-muted">(verify your email first)</span>}
         </label>
       </fieldset>
-      <label className="flex items-center gap-3 text-sm font-medium">
-        Tape colour
-        <input
-          type="color"
-          {...form.register('cassetteColor')}
-          className="h-9 w-14 rounded border border-shelf-line bg-ink"
-        />
-      </label>
+      <Controller
+        control={form.control}
+        name="cassetteColor"
+        render={({ field, fieldState }) => (
+          <TapeColorPicker
+            label="Tape colour"
+            value={field.value}
+            onChange={field.onChange}
+            error={fieldState.error?.message}
+          />
+        )}
+      />
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" {...form.register('allowDuplicates')} /> Allow the same track more
         than once
       </label>
-      <Button type="submit" loading={save.isPending}>
-        {mixtape ? 'Save changes' : 'Create mixtape'}
-      </Button>
+      <div className="flex justify-end gap-2">
+        {onCancel && (
+          <Button type="button" variant="ghost" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
+        <Button type="submit" loading={save.isPending}>
+          {mixtape ? 'Save changes' : 'Create mixtape'}
+        </Button>
+      </div>
     </form>
   );
 }
