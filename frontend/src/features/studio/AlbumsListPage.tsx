@@ -116,7 +116,11 @@ function CreateAlbumDialog({ open, onClose }: { open: boolean; onClose: () => vo
     <Dialog open={open} onClose={onClose} title="New album" wide>
       <FormAlert error={create.error} />
       {/* Creating sends every field, so the partial type is complete here. */}
-      <AlbumForm saving={create.isPending} onSave={(f) => create.mutate(f as AlbumFields)} />
+      <AlbumForm
+        inDialog
+        saving={create.isPending}
+        onSave={(f) => create.mutate(f as AlbumFields)}
+      />
     </Dialog>
   );
 }

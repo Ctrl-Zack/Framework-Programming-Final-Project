@@ -43,6 +43,9 @@ function useRefresh(albumId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.statusLog(albumId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.myAlbums });
     void queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
+    // Lists that show this album's tape (home shelf, library) pick up a new colour or style.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.newReleases });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
     return album
       ? Promise.resolve()
       : queryClient.invalidateQueries({ queryKey: queryKeys.album(albumId) });

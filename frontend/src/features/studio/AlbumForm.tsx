@@ -1,16 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { catalogApi } from '@/api/endpoints/catalog';
 import type { AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail, Genre } from '@/api/types';
 import { Button } from '@/components/Button';
-import { QueryState } from '@/components/QueryState';
 import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { QueryState } from '@/components/QueryState';
+import { Tape } from '@/components/Tape';
+import { TapeColorPicker } from '@/components/TapeColorPicker';
+import { TapeStylePicker } from '@/components/TapeStylePicker';
 import { TextField } from '@/components/TextField';
 import { todayKey } from '@/lib/dates';
 import { albumSchema, type AlbumValues } from '@/lib/schemas';
+import { useDebouncedValue } from '@/lib/useDebouncedValue';
+import { useAuthStore } from '@/stores/auth';
 import { canChange } from './editRules';
 
 const field =
@@ -22,10 +27,13 @@ type Props = {
   saving: boolean;
   /** Receives only the fields the user changed (all of them when creating). */
   onSave: (fields: Partial<AlbumFields>) => void;
+  /** In a modal dialog: a 3D tape cannot be drawn above the page there, so show the 2D one. */
+  inDialog?: boolean;
 };
 
 /**
- * Album details with a live tape preview. When editing, fields the status locks are disabled
+ * Album details with the cassette designer: a live tape (3D in full mode) that follows the unsaved
+ * title, colour and style (ADR-071). When editing, fields the status locks are disabled
  * (PRODUCT_SPEC edit rules) and only changed fields are sent, so an unchanged locked field never
  * causes a 409.
  */
@@ -41,7 +49,13 @@ export function AlbumForm(props: Props) {
   return <AlbumFormFields {...props} genres={genres.data} />;
 }
 
-function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Genre[] }) {
+function AlbumFormFields({
+  album,
+  saving,
+  onSave,
+  inDialog = false,
+  genres,
+}: Props & { genres: Genre[] }) {
   const form = useForm<AlbumValues>({
     resolver: zodResolver(albumSchema),
     defaultValues: {
@@ -58,7 +72,13 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
   const details = !album || canChange(album.status!, 'details');
   const structure = !album || canChange(album.status!, 'structure');
   // useWatch (not form.watch) re-renders only this form and works with the React Compiler.
-  const preview = useWatch({ control: form.control, name: ['cassetteColor', 'cassetteStyle'] });
+  const [title, color, style] = useWatch({
+    control: form.control,
+    name: ['title', 'cassetteColor', 'cassetteStyle'],
+  });
+  // The 3D label is redrawn after a short pause in typing, not on every key.
+  const labelTitle = useDebouncedValue(title.trim() || 'Untitled', 150);
+  const ownName = useAuthStore((s) => s.user?.artist?.artistName ?? '');
 
   const submit = (values: AlbumValues) => {
     if (!album) return onSave(values);
@@ -72,7 +92,7 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
     <form
       onSubmit={form.handleSubmit(submit)}
       noValidate
-      className="grid gap-6 md:grid-cols-[1fr_14rem]"
+      className="grid gap-6 md:grid-cols-[1fr_18rem]"
     >
       <div className="flex flex-col gap-4">
         <TextField
@@ -147,24 +167,43 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
       </div>
       <fieldset className="flex flex-col gap-3" disabled={!details}>
         <legend className="mb-2 text-sm font-medium">Cassette</legend>
-        <CassetteCard2D color={preview[0]} style={preview[1]} coverUrl={album?.coverUrl} />
-        <label className="flex items-center justify-between gap-2 text-sm">
-          Colour
-          <input
-            type="color"
-            {...form.register('cassetteColor')}
-            className="h-9 w-14 rounded border border-shelf-line bg-ink"
-          />
-        </label>
-        <label className="flex items-center justify-between gap-2 text-sm">
-          Style
-          <select {...form.register('cassetteStyle')} className={field}>
-            <option value="CLASSIC">Classic</option>
-            <option value="CHROME">Chrome</option>
-            <option value="METAL">Metal</option>
-            <option value="CLEAR">Clear</option>
-          </select>
-        </label>
+        {inDialog ? (
+          <CassetteCard2D color={color} style={style} coverUrl={null} />
+        ) : (
+          <>
+            <Tape
+              className="w-full"
+              color={color}
+              style={style}
+              coverUrl={album?.coverUrl}
+              title={labelTitle}
+              artistName={album?.artist.artistName ?? ownName}
+              dragRotate
+            />
+            <p className="text-xs text-muted">
+              Drag the tape to turn it. Changes show here at once and are saved with the details.
+            </p>
+          </>
+        )}
+        <Controller
+          control={form.control}
+          name="cassetteColor"
+          render={({ field: color, fieldState }) => (
+            <TapeColorPicker
+              label="Colour"
+              value={color.value}
+              onChange={color.onChange}
+              error={fieldState.error?.message}
+            />
+          )}
+        />
+        <Controller
+          control={form.control}
+          name="cassetteStyle"
+          render={({ field: style }) => (
+            <TapeStylePicker label="Style" value={style.value} onChange={style.onChange} />
+          )}
+        />
       </fieldset>
     </form>
   );
