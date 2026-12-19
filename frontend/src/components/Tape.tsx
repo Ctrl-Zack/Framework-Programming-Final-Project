@@ -19,6 +19,8 @@ type Props = {
   hoverTilt?: boolean;
   dragRotate?: boolean;
   autoRotate?: boolean;
+  /** Mixtapes: the 2D tape also writes the title by hand on its label (the 3D label always does). */
+  handwritten?: boolean;
   className?: string;
 };
 
@@ -27,7 +29,14 @@ type Props = {
  * Decorative only: every action stays a normal button on the page, so it is hidden from
  * screen readers. The 2D tape also shows while the 3D code loads.
  */
-export function Tape({ className, coverUrl = null, title, artistName, ...tape }: Props) {
+export function Tape({
+  className,
+  coverUrl = null,
+  title,
+  artistName,
+  handwritten = false,
+  ...tape
+}: Props) {
   const lite = useLite();
   const still = useReducedMotion();
   const deckOpen = useUiStore((s) => s.deckOpen);
@@ -36,6 +45,7 @@ export function Tape({ className, coverUrl = null, title, artistName, ...tape }:
       color={tape.color}
       style={tape.style}
       coverUrl={coverUrl}
+      label={handwritten ? title : undefined}
       spinning={tape.spinning}
     />
   );
