@@ -6,7 +6,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 
 ## Current step
 
-**F7. Accessibility, performance, quality pass** — not started, next when the user asks. (Backend B0-B12 and F0-F6 are done.)
+**F8. Demo readiness** — not started, next when the user asks. (Backend B0-B12 and F0-F7 are done.)
 
 ## Phase 1: backend
 
@@ -37,7 +37,7 @@ The repo is `finale/`: code in `backend/` (later `frontend/`), docs in `docs/` (
 | F4 | Home and library shelves | Done | 2026-12-18 | Build ok, lint clean, Vitest 104/104, Playwright smoke 2/2, browser check passed |
 | F5 | Mixtape editor polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 113/113, Playwright smoke 2/2, browser check passed |
 | F6 | Studio cassette designer and dashboard polish | Done | 2026-12-19 | Build ok, lint clean, Vitest 123/123, Playwright smoke 2/2, browser check passed |
-| F7 | Accessibility, performance, quality pass | Not started | | |
+| F7 | Accessibility, performance, quality pass | Done | 2026-12-19 | Build ok, lint clean, Vitest 133/133, Playwright smoke 2/2, Lighthouse accessibility 100 on Home, Album and Studio, no context loss |
 | F8 | Demo readiness | Not started | | |
 
 ## Step log
@@ -630,6 +630,30 @@ Not verified: the counter's roll animation (storage does not change during a vis
 Deviations from the plan: none beyond ADR-071's choices; the New album dialog keeps a 2D preview for the same reason as ADR-070.
 
 Dev data: Side A Stories' cassette was changed and restored (its `updatedAt` moved).
+
+### F7. Accessibility, performance, quality pass — Done (2026-12-19)
+
+Decision: ADR-072 (laptop, tablet and phone layouts; shaped skeletons; every mutation result reported; studio and admin loaded on demand). No new dependencies, no backend change. Built in `frontend/`:
+- Layout: `AppLayout` has a full sidebar from 1024 px, an icon sidebar on tablets and a Menu button with the navigation in a dialog on phones; a "Skip to content" link comes first. The player bar, queue, deck panel, card grids, search, studio and admin tab rows, the review queue row, the album form and the dashboard figures fit a 390 px phone; the shelf shows cards on phones (`lib/useMediaQuery.ts`).
+- Loading and empty states: `components/Skeleton.tsx` (card grid, track list, table, figures, detail page) passed to `QueryState`, which still announces "Loading …"; empty messages for the home shelf and trending.
+- Feedback: error toasts on invite accept and decline; "Mixtape saved" after the in-place edit. Every other mutation already showed its success and errors (checked mutation by mutation).
+- Accessibility: charts no longer take focus inside their hidden display; the upload buttons' file input is hidden from assistive tech; closing a track menu returns focus to its button (and so does a dialog it opened); track subtitles cut each link inside the column so phone tap targets stay clear.
+- Performance: studio and admin pages in their own chunks (`lazyPages.ts`); `three/CompileFirst.tsx` shows 3D content once its shaders are compiled, without blocking; the dashboard skeleton matches the figures' rows.
+
+Verified:
+- `pnpm build` ok, `pnpm lint` clean, `pnpm test` 133/133 (new: skeleton and errors in `QueryState`; phone menu, sidebar names and skip link in `AppLayout`; shelf cards on a phone; invite errors as toasts; track menu focus), `pnpm exec playwright test` 2/2.
+- Acceptance, production build (`vite preview`) in headless Edge on the integrated GPU: Lighthouse accessibility 100 on Home, Album and Studio. Also 100 on search, login, register, forgot password, artist, not found, library (two tabs), history, invites, settings, mixtape, studio releases and editor, and the four admin pages; at phone size 100 on home, album, studio, search, history, library, mixtape and settings.
+- Acceptance: 60 quick client-side moves between the shelf, album, artist, library and mixtape pages (150-400 ms apart) and 10 quick deck opens while playing: the page's WebGL context was never lost (the only loss is the start-up probe freeing its test context) and the app stayed in 3D.
+- Keyboard only (18 checks): skip link; shelf label to album; every Tab stop on the album page shows a focus ring; Play; deck open, its controls, close; like and unlike; track menu to Add to mixtape, Escape returns focus to the menu button; phone menu open, links, Escape back to the button, link closes it; editor style cards with arrow keys. Reduced motion: skeleton pulse, tape counter, reels, 3D motion and Recharts (its default follows the setting) stay still.
+- Screens: no sideways overflow at 390 and 768 px (and 1024 px for the guest pages) on 14 pages as guest, listener, artist and admin (screenshots checked); phone menu, playing bar and queue placement checked in the browser.
+- Performance: main bundle 324 kB to 201 kB gzipped (the charts library moved to the dashboard chunk). Home on a cold browser: Lighthouse total blocking time 3.1 s to 1.7 s and the longest task 3.0 s to 1.4 s (shader compile moved off the first frame); on repeat visits the long tasks are gone (about 0.1 s in all). Layout shift: Home 0.164 to 0.052, Studio 0.097 to 0.001.
+- Regression: the F2-F6 browser checks pass again (F2 failed once on its first album load, which had not shown its title within the script's wait, and passed on the rerun; not reproduced in a separate load). The F5 check's temporary mixtape was deleted and the F6 check put Side A Stories' cassette back (read back from the API).
+
+Not verified: a real screen reader (names, roles and announcements were checked through Lighthouse, Testing Library roles and the keyboard run, not by listening); real phones and tablets (emulated sizes in Edge only); touch gestures; browsers other than Edge; the ~1.4 s first-visit freeze on other GPUs (it comes from three.js prefiltering the environment map, once per visit).
+
+Deviations from the plan: models are not preloaded per route (all three are 30 kB together and already preload with the first 3D view); `rollup-plugin-visualizer` ran once from a temporary config outside the project and is not a dependency. The home and library shelves still show the card grid for a moment before the 3D shelf on a first visit (ADR-069); that remaining layout shift (0.05) stays.
+
+Dev data: unchanged (likes toggled and put back; the F5 and F6 checks restore what they change). Note: reloading twice while a session refresh is in flight can sign the user out, because the refresh token rotates and a reused one revokes the session (ADR-008, by design); seen only in a test script, not changed.
 
 Notes for later steps:
 - `prisma migrate reset` (run by `pretest:e2e` / `pretest:cov`) is blocked by Prisma for AI agents and needs the user's explicit consent text each time it runs.

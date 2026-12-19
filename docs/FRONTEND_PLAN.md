@@ -229,6 +229,7 @@ Each iteration: build, self-review against its acceptance list, record a short c
 - Bundle check (`vite build` output and `rollup-plugin-visualizer` once); lazy-load three.js chunk; preload models per route.
 - Error and empty states for every list; loading skeletons; toast for every mutation result.
 - **Accept:** Lighthouse accessibility at least 90 on Home, Album and Studio; no WebGL context loss when navigating quickly between 3D pages.
+- Built (ADR-072): responsive `AppLayout` (icon sidebar on tablets, Menu dialog on phones, skip link), `components/Skeleton.tsx` through `QueryState`, `lib/useMediaQuery.ts`, `lazyPages.ts` for the studio and admin pages, `three/CompileFirst.tsx` in every View, plus the toast, focus and empty-state fixes listed in PROGRESS.
 
 ### F8. Demo readiness (0.5 day)
 - Seed data looks good in 3D (colours and styles varied in `prisma/seed.ts`; adjust there if needed).
