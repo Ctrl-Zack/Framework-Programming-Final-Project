@@ -2,6 +2,7 @@ import { PerspectiveCamera, View } from '@react-three/drei';
 import { Suspense } from 'react';
 import { SHELF_CAMERA_Z, SHELF_VIEW } from '@/lib/shelfLayout';
 import { Shelf3D, type Shelf3DProps } from './Shelf3D';
+import { CompileFirst } from './CompileFirst';
 import { StudioLights } from './StudioLights';
 
 export type ShelfViewProps = Shelf3DProps & {
@@ -24,7 +25,9 @@ export default function ShelfView({ className, visible = true, ...shelf }: Shelf
       />
       <StudioLights />
       <Suspense fallback={null}>
-        <Shelf3D {...shelf} />
+        <CompileFirst>
+          <Shelf3D {...shelf} />
+        </CompileFirst>
       </Suspense>
     </View>
   );

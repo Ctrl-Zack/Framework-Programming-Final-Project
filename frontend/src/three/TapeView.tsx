@@ -1,6 +1,7 @@
 import { PerspectiveCamera, View } from '@react-three/drei';
 import { Suspense } from 'react';
 import { Cassette3D, type Cassette3DProps } from './Cassette3D';
+import { CompileFirst } from './CompileFirst';
 import { StudioLights } from './StudioLights';
 
 export type TapeViewProps = Cassette3DProps & {
@@ -16,7 +17,9 @@ export default function TapeView({ className, visible = true, ...tape }: TapeVie
       <PerspectiveCamera makeDefault position={[0, 0, 13]} fov={35} />
       <StudioLights />
       <Suspense fallback={null}>
-        <Cassette3D {...tape} />
+        <CompileFirst>
+          <Cassette3D {...tape} />
+        </CompileFirst>
       </Suspense>
     </View>
   );
