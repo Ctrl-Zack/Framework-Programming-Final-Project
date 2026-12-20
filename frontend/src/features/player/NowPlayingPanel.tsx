@@ -10,13 +10,15 @@ import { Artwork } from '@/components/Artwork';
 import { LikeButton } from '@/components/LikeButton';
 import { Button } from '@/components/ui/button';
 import { useTrackLike } from '@/features/library/useLikes';
-import { plural } from '@/lib/format';
+import { formatDuration, plural } from '@/lib/format';
 import { findActiveLyricIndex } from '@/lib/lyrics';
 import { fadeRise } from '@/lib/motion';
+import { PEAK_COUNT } from '@/lib/peaks';
 import { cn } from '@/lib/utils';
 import { playerStore, usePlayer } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
 import { usePlaybackTime } from './usePlaybackTime';
+import { WaveformScrubber } from './WaveformScrubber';
 
 const NEXT_SHOWN = 3;
 const ARTIST_STALE_MS = 5 * 60_000;
@@ -85,12 +87,35 @@ function Playing({ track }: { track: TrackSummary }) {
         </div>
         {like && <LikeButton title={track.title} liked={like.liked} onToggle={like.toggle} />}
       </div>
+      {track.peaks?.length === PEAK_COUNT && <NowPlayingWaveform track={track} />}
       {(track.lyricsMode === 'SYNCED' || track.lyricsMode === 'PLAIN') && (
         <LyricsPreview track={track} />
       )}
       <AboutArtist slug={track.artist.slug} />
       <NextInQueue />
     </>
+  );
+}
+
+function NowPlayingWaveform({ track }: { track: TrackSummary }) {
+  const currentTime = usePlaybackTime();
+  const duration = usePlayer((s) => s.duration) || track.durationSec;
+  const previewOnly = usePlayer((s) => s.previewOnly);
+  return (
+    <div className="flex flex-col gap-1 rounded-lg bg-secondary/60 px-3 py-2.5">
+      <WaveformScrubber
+        peaks={track.peaks}
+        currentTime={currentTime}
+        duration={duration}
+        previewOnly={previewOnly}
+        height={32}
+        onSeek={(seconds) => playerStore.getState().seek(seconds)}
+      />
+      <div className="flex justify-between text-xs text-muted-foreground tabular-nums">
+        <span>{formatDuration(currentTime)}</span>
+        <span>{formatDuration(duration)}</span>
+      </div>
+    </div>
   );
 }
 

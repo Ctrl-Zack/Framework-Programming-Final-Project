@@ -31,6 +31,7 @@ import { PREVIEW_SEC } from './engine';
 import { Queue } from './Queue';
 import { useMediaSession } from './useMediaSession';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
+import { WaveformScrubber } from './WaveformScrubber';
 
 export function PlayerBar() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
@@ -164,6 +165,8 @@ function Controls() {
 }
 
 function Progress() {
+  const track = usePlayer((s) => s.queue[s.index]!.track);
+  const previewOnly = usePlayer((s) => s.previewOnly);
   const currentTime = usePlaybackTime();
   const duration = usePlayer((s) => s.duration);
   const status = usePlayer((s) => s.status);
@@ -191,15 +194,12 @@ function Progress() {
   return (
     <div className="flex w-full max-w-xl items-center gap-2 text-xs text-muted-foreground tabular-nums">
       <span className="w-10 text-right">{formatDuration(currentTime)}</span>
-      <Slider
-        min={0}
-        max={Math.max(1, duration)}
-        step={1}
-        value={[Math.min(currentTime, duration)]}
-        onValueChange={([seconds]) => playerStore.getState().seek(seconds!)}
-        aria-label="Seek"
-        aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
-        className="flex-1"
+      <WaveformScrubber
+        peaks={track.peaks}
+        currentTime={currentTime}
+        duration={duration}
+        previewOnly={previewOnly}
+        onSeek={(seconds) => playerStore.getState().seek(seconds)}
       />
       <span className="w-10">{status === 'loading' ? '…' : formatDuration(duration)}</span>
     </div>

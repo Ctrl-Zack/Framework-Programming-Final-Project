@@ -16,6 +16,7 @@ import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { TextField } from '@/components/FormField';
 import { formatDuration } from '@/lib/format';
+import { computeAudioPeaks } from '@/lib/peaks';
 import { LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
@@ -68,7 +69,12 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
             onEdit={() => setEditing(t.id)}
             onHide={() => run.mutate(() => studioApi.setHidden(t.id, !t.hidden))}
             onDelete={() => run.mutate(() => studioApi.deleteTrack(t.id))}
-            onReplace={(file) => run.mutate(() => studioApi.replaceAudio(t.id, file))}
+            onReplace={(file) =>
+              run.mutate(async () => {
+                const peaks = await computeAudioPeaks(file);
+                return studioApi.replaceAudio(t.id, file, undefined, peaks ?? undefined);
+              })
+            }
           />
         ))}
       </AnimatedList>
@@ -216,7 +222,15 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
   });
 
   const single = useMutation({
-    mutationFn: (v: TrackValues) => studioApi.uploadTrack(albumId, file!, v, setProgress),
+    mutationFn: async (v: TrackValues) => {
+      const peaks = await computeAudioPeaks(file!);
+      return studioApi.uploadTrack(
+        albumId,
+        file!,
+        { ...v, peaks: peaks ?? undefined },
+        setProgress,
+      );
+    },
     onSuccess: (track) => {
       toast(`Uploaded ${track.title}`);
       form.reset();
@@ -228,7 +242,15 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
     },
   });
   const bulk = useMutation({
-    mutationFn: (files: File[]) => studioApi.uploadTracks(albumId, files, setProgress),
+    mutationFn: async (files: File[]) => {
+      const peaksList = await Promise.all(files.map((f) => computeAudioPeaks(f)));
+      return studioApi.uploadTracks(
+        albumId,
+        files,
+        setProgress,
+        peaksList.some(Boolean) ? peaksList : undefined,
+      );
+    },
     onSuccess: (tracks) => toast(`Uploaded ${tracks.length} tracks`),
     onError: (err) => toast(`Upload failed: ${err.message}`, 'error'),
     onSettled: () => {

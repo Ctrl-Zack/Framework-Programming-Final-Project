@@ -10,6 +10,7 @@ export function toTrackSummary(album: AlbumDetail, track: TrackInAlbum): TrackSu
     explicit: track.explicit,
     playCount: track.playCount,
     lyricsMode: track.lyricsMode,
+    peaks: track.peaks ?? null,
     featuredArtists: track.featuredArtists,
     artist: album.artist,
     album: {

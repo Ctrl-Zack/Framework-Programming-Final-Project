@@ -44,7 +44,13 @@ export const studioApi = {
   uploadTrack: (
     albumId: string,
     file: File,
-    fields: { title: string; explicit: boolean; lyrics: string; syncedLyricsLrc?: string },
+    fields: {
+      title: string;
+      explicit: boolean;
+      lyrics: string;
+      syncedLyricsLrc?: string;
+      peaks?: number[];
+    },
     onProgress?: OnProgress,
   ) =>
     upload<TrackSummary>(
@@ -55,18 +61,30 @@ export const studioApi = {
         explicit: String(fields.explicit),
         ...(fields.lyrics ? { lyrics: fields.lyrics } : {}),
         ...(fields.syncedLyricsLrc ? { syncedLyricsLrc: fields.syncedLyricsLrc } : {}),
+        ...(fields.peaks ? { peaks: JSON.stringify(fields.peaks) } : {}),
       }),
       onProgress,
     ),
-  uploadTracks: (albumId: string, files: File[], onProgress?: OnProgress) => {
+  uploadTracks: (
+    albumId: string,
+    files: File[],
+    onProgress?: OnProgress,
+    peaksList?: (number[] | null)[],
+  ) => {
     const form = new FormData();
     for (const file of files) form.append('files', file);
+    if (peaksList?.some((p) => p !== null)) form.append('peaksList', JSON.stringify(peaksList));
     return upload<TrackSummary[]>('POST', `/albums/${albumId}/tracks/bulk`, form, onProgress);
   },
   updateTrack: (id: string, body: TrackFields) =>
     request<TrackDetail>('PATCH', `/tracks/${id}`, { body }),
-  replaceAudio: (id: string, file: File, onProgress?: OnProgress) =>
-    upload<TrackDetail>('PUT', `/tracks/${id}/audio`, fileForm(file), onProgress),
+  replaceAudio: (id: string, file: File, onProgress?: OnProgress, peaks?: number[]) =>
+    upload<TrackDetail>(
+      'PUT',
+      `/tracks/${id}/audio`,
+      fileForm(file, peaks ? { peaks: JSON.stringify(peaks) } : undefined),
+      onProgress,
+    ),
   setHidden: (id: string, hidden: boolean) =>
     request<TrackDetail>('PATCH', `/tracks/${id}/visibility`, { body: { hidden } }),
   deleteTrack: (id: string) => request<void>('DELETE', `/tracks/${id}`),

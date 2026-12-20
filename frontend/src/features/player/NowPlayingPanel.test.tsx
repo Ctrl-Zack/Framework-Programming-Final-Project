@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import type { ArtistDetail, Me, TrackDetail, TrackSummary } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
 import { playerStore } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
+import { PEAK_COUNT } from '@/lib/peaks';
 import { NowPlayingPanel } from './NowPlayingPanel';
 
 vi.mock('@/api/endpoints/catalog', () => ({
@@ -134,5 +135,29 @@ describe('NowPlayingPanel', () => {
     renderPanel();
     expect(await screen.findByText('First preview line')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Show all' })).toHaveAttribute('href', '/lyrics');
+  });
+
+  it('shows a compact waveform scrubber when the track has 100 peaks and seeks on change', () => {
+    const seek = vi.fn();
+    playerStore.setState({
+      queue: [
+        {
+          key: 'q0',
+          track: {
+            ...track('t0', 'Rewind Morning'),
+            peaks: Array.from({ length: PEAK_COUNT }, () => 50),
+          },
+        },
+      ],
+      index: 0,
+      status: 'paused',
+      currentTime: 10,
+      duration: 72,
+      seek,
+    });
+    renderPanel();
+    expect(screen.getByTestId('waveform-unplayed')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('slider', { name: 'Seek' }), { target: { value: '30' } });
+    expect(seek).toHaveBeenCalledWith(30);
   });
 });

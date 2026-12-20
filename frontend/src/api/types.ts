@@ -68,6 +68,7 @@ export type TrackInAlbum = {
   explicit: boolean;
   playCount: number;
   lyricsMode: LyricsMode;
+  peaks?: number[] | null;
   featuredArtists: ArtistRef[];
   hidden?: boolean;
   hasAudio?: boolean;
@@ -81,6 +82,7 @@ export type TrackSummary = {
   explicit: boolean;
   playCount: number;
   lyricsMode: LyricsMode;
+  peaks?: number[] | null;
   featuredArtists: ArtistRef[];
   artist: ArtistRef;
   album: {
