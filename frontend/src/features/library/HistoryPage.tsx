@@ -18,6 +18,7 @@ import { formatDateTime, formatDuration, plural } from '@/lib/format';
 import { LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { playerStore } from '@/stores/player';
+import { PageTitle } from '@/components/PageTitle';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -58,113 +59,107 @@ export function HistoryPage() {
   const items = history.data?.data ?? [];
 
   return (
-    // Side by side only when the page panel itself is wide (container query, not the window:
-    // the panels beside it take room too).
-    <div className="@container">
-      <div className="grid gap-8 @3xl:grid-cols-[1fr_18rem]">
-        <section className="flex flex-col gap-4">
-          <h1 className="text-3xl font-bold tracking-tight">History</h1>
-          <form
-            key={url.toString()}
-            onSubmit={apply}
-            aria-label="History filters"
-            className="flex flex-wrap items-end gap-3 text-sm"
-          >
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="history-from">From</Label>
-              <Input id="history-from" type="date" name="from" defaultValue={filters.from} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="history-to">To</Label>
-              <Input id="history-to" type="date" name="to" defaultValue={filters.to} />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="history-genre">Genre</Label>
-              <NativeSelect id="history-genre" name="genreId" defaultValue={filters.genreId ?? ''}>
-                <NativeSelectOption value="">All genres</NativeSelectOption>
-                {genres.data?.map((g) => (
-                  <NativeSelectOption key={g.id} value={g.id}>
-                    {g.name}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-            <Button type="submit">Filter</Button>
-            <Button type="button" variant="secondary" onClick={() => write({})}>
-              Clear
-            </Button>
-          </form>
+    // Side by side only when the page panel itself is wide (`/main`: the panel's width).
+    <div className="grid gap-8 @3xl/main:grid-cols-[1fr_18rem]">
+      <section className="flex flex-col gap-4">
+        <PageTitle>History</PageTitle>
+        <form
+          key={url.toString()}
+          onSubmit={apply}
+          aria-label="History filters"
+          className="flex flex-wrap items-end gap-3 text-sm"
+        >
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="history-from">From</Label>
+            <Input id="history-from" type="date" name="from" defaultValue={filters.from} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="history-to">To</Label>
+            <Input id="history-to" type="date" name="to" defaultValue={filters.to} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="history-genre">Genre</Label>
+            <NativeSelect id="history-genre" name="genreId" defaultValue={filters.genreId ?? ''}>
+              <NativeSelectOption value="">All genres</NativeSelectOption>
+              {genres.data?.map((g) => (
+                <NativeSelectOption key={g.id} value={g.id}>
+                  {g.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+          <Button type="submit">Filter</Button>
+          <Button type="button" variant="secondary" onClick={() => write({})}>
+            Clear
+          </Button>
+        </form>
 
-          <QueryState
-            isPending={history.isPending}
-            error={history.error}
-            what="history"
-            skeleton={<TrackListSkeleton />}
-          />
-          {history.data?.meta.total === 0 && (
-            <EmptyState title="No plays">Nothing was played with these filters.</EmptyState>
-          )}
-          <ol className="flex flex-col">
-            {items.map((item, i) => (
-              <li
-                key={item.playId}
-                className={cn(
-                  'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3',
-                  LIST_ROW,
-                )}
+        <QueryState
+          isPending={history.isPending}
+          error={history.error}
+          what="history"
+          skeleton={<TrackListSkeleton />}
+        />
+        {history.data?.meta.total === 0 && (
+          <EmptyState title="No plays">Nothing was played with these filters.</EmptyState>
+        )}
+        <ol className="flex flex-col">
+          {items.map((item, i) => (
+            <li
+              key={item.playId}
+              className={cn('group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3', LIST_ROW)}
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  playerStore.getState().playList(
+                    items.map((x) => x.track),
+                    i,
+                  )
+                }
+                aria-label={`Play ${item.track.title}`}
+                className="relative size-10 overflow-hidden rounded active:scale-95"
               >
-                <button
-                  type="button"
-                  onClick={() =>
-                    playerStore.getState().playList(
-                      items.map((x) => x.track),
-                      i,
-                    )
-                  }
-                  aria-label={`Play ${item.track.title}`}
-                  className="relative size-10 overflow-hidden rounded active:scale-95"
-                >
-                  <Artwork
-                    src={item.track.album.coverUrl}
-                    name={item.track.album.title}
-                    color={item.track.album.cassette.color}
-                    className="size-10 rounded"
-                  />
-                  {/* The play icon appears over the artwork on hover. */}
-                  <span className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
-                    <Play className="size-4 fill-current" />
-                  </span>
-                </button>
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{item.track.title}</p>
-                  <p className="truncate text-sm text-muted-foreground">
-                    <Link to={`/artist/${item.track.artist.slug}`} className="hover:underline">
-                      {item.track.artist.artistName}
-                    </Link>{' '}
-                    ·{' '}
-                    <Link to={`/album/${item.track.album.id}`} className="hover:underline">
-                      {item.track.album.title}
-                    </Link>
-                  </p>
-                </div>
-                <p className="text-right text-sm text-muted-foreground">
-                  {formatDateTime(item.playedAt)}
-                  <br />
-                  listened {formatDuration(item.listenedSec)}
+                <Artwork
+                  src={item.track.album.coverUrl}
+                  name={item.track.album.title}
+                  color={item.track.album.cassette.color}
+                  className="size-10 rounded"
+                />
+                {/* The play icon appears over the artwork on hover. */}
+                <span className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                  <Play className="size-4 fill-current" />
+                </span>
+              </button>
+              <div className="min-w-0">
+                <p className="truncate font-medium">{item.track.title}</p>
+                <p className="truncate text-sm text-muted-foreground">
+                  <Link to={`/artist/${item.track.artist.slug}`} className="hover:underline">
+                    {item.track.artist.artistName}
+                  </Link>{' '}
+                  ·{' '}
+                  <Link to={`/album/${item.track.album.id}`} className="hover:underline">
+                    {item.track.album.title}
+                  </Link>
                 </p>
-              </li>
-            ))}
-          </ol>
-          {history.data && (
-            <Pagination
-              page={history.data.meta.page}
-              totalPages={history.data.meta.totalPages}
-              onPage={(p) => write({ ...filters, page: p })}
-            />
-          )}
-        </section>
-        <TopFive />
-      </div>
+              </div>
+              <p className="text-right text-sm text-muted-foreground">
+                {formatDateTime(item.playedAt)}
+                <br />
+                listened {formatDuration(item.listenedSec)}
+              </p>
+            </li>
+          ))}
+        </ol>
+        {history.data && (
+          <Pagination
+            page={history.data.meta.page}
+            totalPages={history.data.meta.totalPages}
+            onPage={(p) => write({ ...filters, page: p })}
+          />
+        )}
+      </section>
+      <TopFive />
     </div>
   );
 }

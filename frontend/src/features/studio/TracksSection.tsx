@@ -2,14 +2,22 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Eye, EyeOff, FileAudio, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { studioApi } from '@/api/endpoints/studio';
 import type { AlbumDetail, TrackInAlbum } from '@/api/types';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
+import { CheckboxField } from '@/components/ChoiceFields';
+import { IconButton } from '@/components/IconButton';
+import { Section } from '@/components/Section';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { TextField } from '@/components/FormField';
 import { formatDuration } from '@/lib/format';
+import { LIST_ROW } from '@/lib/styles';
+import { cn } from '@/lib/utils';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
 import { AUDIO_MAX_BYTES, AUDIO_TYPES, BULK_MAX_FILES } from '@/lib/uploadLimits';
 import { toast } from '@/lib/toast';
@@ -19,9 +27,6 @@ import { TrackEditDialog } from './TrackEditDialog';
 import { UploadDropzone } from './UploadDropzone';
 
 type Props = { album: AlbumDetail; ownArtistId: string; onChanged: () => Promise<unknown> };
-
-const iconButton =
-  'rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent';
 
 /** The album's tracks: upload (single or bulk), order, edit, hide, replace audio, delete. */
 export function TracksSection({ album, ownArtistId, onChanged }: Props) {
@@ -44,16 +49,14 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
     );
 
   return (
-    <section aria-labelledby="tracks-title" className="flex flex-col gap-4">
-      <h2 id="tracks-title" className="text-2xl">
-        Tracks
-      </h2>
+    <Section title="Tracks">
       {tracks.length === 0 && (
         <p className="text-muted-foreground">
           No tracks yet. Upload at least one before submitting.
         </p>
       )}
-      <ol className="flex flex-col">
+      {/* Animated: an uploaded row fades in, a deleted one collapses, a moved one glides. */}
+      <AnimatedList as="ol" className="flex flex-col">
         {tracks.map((t, i) => (
           <TrackRow
             key={t.id}
@@ -71,7 +74,7 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
             onReplace={(file) => run.mutate(() => studioApi.replaceAudio(t.id, file))}
           />
         ))}
-      </ol>
+      </AnimatedList>
       {structure && <Uploads albumId={album.id} onUploaded={onChanged} />}
       <TrackEditDialog
         trackId={editing}
@@ -83,7 +86,7 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
           void onChanged();
         }}
       />
-    </section>
+    </Section>
   );
 }
 
@@ -117,16 +120,28 @@ function TrackRow({
   onReplace,
 }: RowProps) {
   return (
-    <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-md transition-colors hover:bg-accent/60 px-2 py-2">
+    <AnimatedItem
+      className={cn(LIST_ROW, 'grid grid-cols-[2rem_1fr_auto] items-center gap-3 py-2')}
+    >
       <span className="text-center text-muted-foreground tabular-nums">{t.trackNumber}</span>
       <div className="min-w-0">
-        <p className="truncate font-medium">
-          {t.title}
+        <p className={cn('flex min-w-0 items-center gap-2 font-medium', t.hidden && 'opacity-60')}>
+          <span className="truncate">{t.title}</span>
           {t.explicit && (
-            <span className="ml-2 rounded bg-muted-foreground px-1 text-xs text-background">E</span>
+            <Badge variant="secondary" title="Explicit" className="shrink-0 px-1.5">
+              E
+            </Badge>
           )}
-          {t.hidden && <span className="ml-2 text-xs text-warning">hidden</span>}
-          {t.hasAudio === false && <span className="ml-2 text-xs text-destructive">no audio</span>}
+          {t.hidden && (
+            <Badge variant="outline" className="shrink-0 text-warning">
+              Hidden
+            </Badge>
+          )}
+          {t.hasAudio === false && (
+            <Badge variant="outline" className="shrink-0 text-destructive">
+              No audio
+            </Badge>
+          )}
         </p>
         <p className="truncate text-sm text-muted-foreground">
           {formatDuration(t.durationSec)}
@@ -137,72 +152,61 @@ function TrackRow({
       <div className="flex items-center">
         {structure && (
           <>
-            <button
-              type="button"
-              className={iconButton}
+            <IconButton
+              label={`Move ${t.title} up`}
               disabled={first || busy}
               onClick={() => onMove(-1)}
-              aria-label={`Move ${t.title} up`}
             >
-              <ArrowUp size={16} />
-            </button>
-            <button
-              type="button"
-              className={iconButton}
+              <ArrowUp />
+            </IconButton>
+            <IconButton
+              label={`Move ${t.title} down`}
               disabled={last || busy}
               onClick={() => onMove(1)}
-              aria-label={`Move ${t.title} down`}
             >
-              <ArrowDown size={16} />
-            </button>
+              <ArrowDown />
+            </IconButton>
           </>
         )}
         {editable && (
-          <button
-            type="button"
-            className={iconButton}
-            disabled={busy}
-            onClick={onEdit}
-            aria-label={`Edit ${t.title}`}
-          >
-            <Pencil size={16} />
-          </button>
+          <IconButton label={`Edit ${t.title}`} disabled={busy} onClick={onEdit}>
+            <Pencil />
+          </IconButton>
         )}
         {hideable && (
-          <button
-            type="button"
-            className={iconButton}
+          <IconButton
+            label={`${t.hidden ? 'Unhide' : 'Hide'} ${t.title}`}
             disabled={busy}
             onClick={onHide}
-            aria-label={`${t.hidden ? 'Unhide' : 'Hide'} ${t.title}`}
           >
-            {t.hidden ? <Eye size={16} /> : <EyeOff size={16} />}
-          </button>
+            {t.hidden ? <Eye /> : <EyeOff />}
+          </IconButton>
         )}
         {structure && (
           <>
             <FilePicker
-              label={<FileAudio size={16} />}
-              ariaLabel={`Replace audio of ${t.title}`}
               accept={AUDIO_TYPES}
               maxBytes={AUDIO_MAX_BYTES}
               onFiles={([file]) => onReplace(file!)}
               disabled={busy}
-              className={iconButton}
+              renderTrigger={(open) => (
+                <IconButton label={`Replace audio of ${t.title}`} disabled={busy} onClick={open}>
+                  <FileAudio />
+                </IconButton>
+              )}
             />
-            <button
-              type="button"
-              className={iconButton}
+            <IconButton
+              label={`Delete ${t.title}`}
               disabled={busy}
               onClick={onDelete}
-              aria-label={`Delete ${t.title}`}
+              className="hover:bg-destructive/10 hover:text-destructive"
             >
-              <Trash2 size={16} />
-            </button>
+              <Trash2 />
+            </IconButton>
           </>
         )}
       </div>
-    </li>
+    </AnimatedItem>
   );
 }
 
@@ -239,64 +243,71 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
   const busy = progress !== null;
 
   return (
-    <div className="rounded-lg bg-secondary/50 grid gap-6  p-4 md:grid-cols-2">
-      <form
-        onSubmit={form.handleSubmit((v) => file && single.mutate(v))}
-        noValidate
-        className="flex flex-col gap-3"
-        aria-label="Upload one track"
-      >
-        <h3 className="text-lg">Upload one track</h3>
-        <FormAlert error={single.error} />
-        <TextField
-          label="Track title"
-          error={form.formState.errors.title?.message}
-          {...form.register('title')}
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" {...form.register('explicit')} /> Explicit
-        </label>
-        <div className="flex items-center gap-3 text-sm">
-          <FilePicker
-            label="Choose audio"
+    <Card>
+      <CardContent className="grid gap-6 @2xl/main:grid-cols-2">
+        <form
+          onSubmit={form.handleSubmit((v) => file && single.mutate(v))}
+          noValidate
+          className="flex flex-col gap-3"
+          aria-label="Upload one track"
+        >
+          <h3 className="font-semibold">Upload one track</h3>
+          <FormAlert error={single.error} />
+          <TextField
+            label="Track title"
+            error={form.formState.errors.title?.message}
+            {...form.register('title')}
+          />
+          <Controller
+            control={form.control}
+            name="explicit"
+            render={({ field }) => (
+              <CheckboxField label="Explicit" checked={field.value} onChange={field.onChange} />
+            )}
+          />
+          <div className="flex items-center gap-3 text-sm">
+            <FilePicker
+              label="Choose audio"
+              accept={AUDIO_TYPES}
+              maxBytes={AUDIO_MAX_BYTES}
+              onFiles={([f]) => {
+                setFile(f!);
+                // Suggest the file name as the title when none is typed yet.
+                if (!form.getValues('title'))
+                  form.setValue('title', f!.name.replace(/\.[^.]+$/, ''));
+              }}
+              disabled={busy}
+            />
+            <span className="truncate text-muted-foreground">
+              {file ? file.name : 'No file chosen'}
+            </span>
+          </div>
+          <Button
+            type="submit"
+            disabled={!file || busy}
+            loading={single.isPending}
+            className="self-start"
+          >
+            Upload
+          </Button>
+        </form>
+        <div className="flex flex-col gap-3">
+          <h3 className="font-semibold">Upload several</h3>
+          <UploadDropzone
             accept={AUDIO_TYPES}
             maxBytes={AUDIO_MAX_BYTES}
-            onFiles={([f]) => {
-              setFile(f!);
-              // Suggest the file name as the title when none is typed yet.
-              if (!form.getValues('title')) form.setValue('title', f!.name.replace(/\.[^.]+$/, ''));
-            }}
+            maxFiles={BULK_MAX_FILES}
+            onFiles={(files) => bulk.mutate(files)}
             disabled={busy}
+            hint="MP3, FLAC, WAV or OGG, up to 20 MB and 5 s to 20 min each; up to 10 files. Titles come from the file names."
           />
-          <span className="truncate text-muted-foreground">
-            {file ? file.name : 'No file chosen'}
-          </span>
         </div>
-        <Button
-          type="submit"
-          disabled={!file || busy}
-          loading={single.isPending}
-          className="self-start"
-        >
-          Upload
-        </Button>
-      </form>
-      <div className="flex flex-col gap-3">
-        <h3 className="text-lg">Upload several</h3>
-        <UploadDropzone
-          accept={AUDIO_TYPES}
-          maxBytes={AUDIO_MAX_BYTES}
-          maxFiles={BULK_MAX_FILES}
-          onFiles={(files) => bulk.mutate(files)}
-          disabled={busy}
-          hint="MP3, FLAC, WAV or OGG, up to 20 MB and 5 s to 20 min each; up to 10 files. Titles come from the file names."
-        />
-      </div>
-      {busy && (
-        <div className="md:col-span-2">
-          <ProgressBar value={progress} label="Track upload" />
-        </div>
-      )}
-    </div>
+        {busy && (
+          <div className="@2xl/main:col-span-2">
+            <ProgressBar value={progress} label="Track upload" />
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

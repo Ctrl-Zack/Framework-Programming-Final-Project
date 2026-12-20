@@ -37,7 +37,7 @@ function renderForm(props: Partial<Parameters<typeof AlbumForm>[0]> = {}) {
   return onSave;
 }
 
-describe('AlbumForm cassette designer', () => {
+describe('AlbumForm artwork', () => {
   beforeEach(() => {
     preview.props = null;
     vi.spyOn(catalogApi, 'genres').mockResolvedValue([album.genre]);
@@ -48,13 +48,10 @@ describe('AlbumForm cassette designer', () => {
     await waitFor(() =>
       expect(preview.props).toMatchObject({ color: '#E4572E', name: 'Side A Stories' }),
     );
-    fireEvent.click(screen.getByRole('radio', { name: /Metal/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Teal' }));
     expect(preview.props).toMatchObject({ color: '#1B998B' });
     fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
-    await waitFor(() =>
-      expect(onSave).toHaveBeenCalledWith({ cassetteColor: '#1B998B', cassetteStyle: 'METAL' }),
-    );
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ cassetteColor: '#1B998B' }));
   });
 
   it('a new album previews "Untitled" until it has a title', async () => {
@@ -63,9 +60,22 @@ describe('AlbumForm cassette designer', () => {
     expect(preview.props).toMatchObject({ src: null, name: 'Untitled' });
   });
 
-  it('a locked album cannot change its cassette', async () => {
+  it('has no cassette style choice; a new album is created with the default style (ADR-090)', async () => {
+    const onSave = renderForm({ album: undefined });
+    await screen.findByRole('button', { name: 'Create album' });
+    expect(screen.queryByRole('radio', { name: /Metal/ })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Night Bus' } });
+    fireEvent.change(screen.getByLabelText('Genre'), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create album' }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Night Bus', cassetteStyle: 'CLASSIC' }),
+      ),
+    );
+  });
+
+  it('a locked album cannot change its colour', async () => {
     renderForm({ album: { ...album, status: 'PENDING_REVIEW' } as AlbumDetail });
-    await waitFor(() => expect(screen.getByRole('radio', { name: /Metal/ })).toBeDisabled());
-    expect(screen.getByRole('radio', { name: 'Teal' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Teal' })).toBeDisabled());
   });
 });

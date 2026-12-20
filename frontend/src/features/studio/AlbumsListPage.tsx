@@ -1,14 +1,16 @@
-import { NavTabs } from '@/components/NavTabs';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { Disc3, Plus } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
 import { Button } from '@/components/ui/button';
 import { CardGrid } from '@/components/Cards';
-import { Artwork } from '@/components/Artwork';
+import { EmptyState } from '@/components/EmptyState';
+import { MediaCard } from '@/components/MediaCard';
+import { NavTabs } from '@/components/NavTabs';
+import { PageTitle } from '@/components/PageTitle';
 import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
@@ -35,12 +37,15 @@ export function AlbumsListPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl">Releases</h1>
-        <Button onClick={() => setCreating(true)}>
-          <Plus size={16} /> New album
-        </Button>
-      </div>
+      <PageTitle
+        action={
+          <Button onClick={() => setCreating(true)}>
+            <Plus /> New album
+          </Button>
+        }
+      >
+        Releases
+      </PageTitle>
       <NavTabs
         label="Filter by status"
         tabs={[undefined, ...STATUSES].map((s) => ({
@@ -56,7 +61,9 @@ export function AlbumsListPage() {
         skeleton={<TableSkeleton />}
       />
       {albums.data?.meta.total === 0 && (
-        <p className="text-muted-foreground">No releases here yet.</p>
+        <EmptyState icon={<Disc3 />} title="No releases here yet">
+          {status ? 'No album has this status.' : 'Create an album to start a release.'}
+        </EmptyState>
       )}
       <CardGrid>
         {albums.data?.data.map((a) => (
@@ -75,26 +82,23 @@ export function AlbumsListPage() {
   );
 }
 
+/** A release as a card: artwork, title, then status, type and track count. */
 function StudioAlbumCard({ album }: { album: AlbumSummary }) {
   return (
-    <Link
+    <MediaCard
       to={`/studio/albums/${album.id}`}
-      className="group rounded-md transition-colors hover:bg-accent/60 flex flex-col gap-2 p-2"
-    >
-      <Artwork
-        src={album.coverUrl}
-        name={album.title}
-        color={album.cassette.color}
-        className="w-full"
-      />
-      <p className="truncate font-semibold group-hover:underline">{album.title}</p>
-      {/* Each part keeps to one line and the row wraps between them (audit F21). */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm whitespace-nowrap text-muted-foreground">
-        {album.status && <StatusBadge status={album.status} />}
-        <span>{TYPE_LABEL[album.type]}</span>
-        <span>{plural(album.trackCount, 'track')}</span>
-      </div>
-    </Link>
+      title={album.title}
+      imageUrl={album.coverUrl}
+      color={album.cassette.color}
+      subtitle={
+        // Each part keeps to one line and the row wraps between them (audit F21).
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap">
+          {album.status && <StatusBadge status={album.status} />}
+          <span>{TYPE_LABEL[album.type]}</span>
+          <span>{plural(album.trackCount, 'track')}</span>
+        </span>
+      }
+    />
   );
 }
 

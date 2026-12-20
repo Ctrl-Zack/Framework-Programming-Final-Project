@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { studioApi } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
@@ -10,7 +10,8 @@ import { Button } from '@/components/ui/button';
 import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
-import { TextField } from '@/components/FormField';
+import { CheckboxField } from '@/components/ChoiceFields';
+import { TextareaField, TextField } from '@/components/FormField';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
 import { FeaturedPicker } from './FeaturedPicker';
 
@@ -73,20 +74,21 @@ function TrackForm({
     >
       <FormAlert error={save.error} />
       <TextField label="Title" error={errors.title?.message} {...form.register('title')} />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...form.register('explicit')} /> Explicit
-      </label>
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Lyrics (optional)
-        <textarea
-          rows={6}
-          {...form.register('lyrics')}
-          className="rounded-xl border border-input bg-input/30 px-3 py-2 font-normal"
-        />
-        {errors.lyrics && <span className="text-destructive">{errors.lyrics.message}</span>}
-      </label>
+      <Controller
+        control={form.control}
+        name="explicit"
+        render={({ field }) => (
+          <CheckboxField label="Explicit" checked={field.value} onChange={field.onChange} />
+        )}
+      />
+      <TextareaField
+        label="Lyrics (optional)"
+        rows={6}
+        error={errors.lyrics?.message}
+        {...form.register('lyrics')}
+      />
       <FeaturedPicker value={featured} onChange={setFeatured} ownArtistId={ownArtistId} />
-      <Button type="submit" loading={save.isPending} className="self-start">
+      <Button type="submit" loading={save.isPending} className="self-end">
         Save track
       </Button>
     </form>

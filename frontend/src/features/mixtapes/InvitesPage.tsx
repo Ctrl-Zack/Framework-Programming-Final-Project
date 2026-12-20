@@ -12,13 +12,14 @@ import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { formatDateTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
+import { PageTitle } from '@/components/PageTitle';
 
 /** Pending mixtape invites with accept and decline (US-06, ADR-057). */
 export function InvitesPage() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-3xl font-bold tracking-tight">Invites</h1>
+      <PageTitle>Invites</PageTitle>
       <QueryState
         isPending={invites.isPending}
         error={invites.error}

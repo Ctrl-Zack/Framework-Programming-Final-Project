@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ApiError } from '@/api/client';
+import { PageTitle } from './PageTitle';
 
 /**
  * Loading and error states for a page's main query; 404 reads as "not found" (hidden or missing).
@@ -31,7 +32,7 @@ export function QueryState({
   if (error instanceof ApiError && error.status === 404)
     return (
       <section>
-        <h1 className="text-3xl font-bold tracking-tight">Not found</h1>
+        <PageTitle>Not found</PageTitle>
         <p className="mt-2 text-muted-foreground">
           This {what} does not exist or is not available.
         </p>

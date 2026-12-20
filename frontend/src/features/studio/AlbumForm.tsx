@@ -9,14 +9,12 @@ import { Button } from '@/components/ui/button';
 import { Artwork } from '@/components/Artwork';
 import { QueryState } from '@/components/QueryState';
 import { TapeColorPicker } from '@/components/TapeColorPicker';
-import { TapeStylePicker } from '@/components/TapeStylePicker';
-import { TextField } from '@/components/FormField';
+import { SelectField, TextareaField, TextField } from '@/components/FormField';
+import { FieldDescription, FieldLegend, FieldSet } from '@/components/ui/field';
+import { NativeSelectOption } from '@/components/ui/native-select';
 import { todayKey } from '@/lib/dates';
 import { albumSchema, type AlbumValues } from '@/lib/schemas';
 import { canChange } from './editRules';
-
-const field =
-  'rounded-xl border border-input bg-input/30 px-3 py-2 font-normal disabled:opacity-50';
 
 type Props = {
   /** Edit this album; without it the form creates one. */
@@ -27,9 +25,10 @@ type Props = {
 };
 
 /**
- * Album details with a live artwork preview that follows the unsaved title and colour (ADR-090). When editing, fields the status locks are disabled
- * (PRODUCT_SPEC edit rules) and only changed fields are sent, so an unchanged locked field never
- * causes a 409.
+ * Album details with a live artwork preview that follows the unsaved title and colour (ADR-090).
+ * The cassette style is not shown (ADR-090): a new album keeps the default and an edit never sends
+ * it. When editing, fields the status locks are disabled (PRODUCT_SPEC edit rules) and only changed
+ * fields are sent, so an unchanged locked field never causes a 409.
  */
 export function AlbumForm(props: Props) {
   const genres = useQuery({
@@ -74,7 +73,7 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
     <form
       onSubmit={form.handleSubmit(submit)}
       noValidate
-      className="grid gap-6 md:grid-cols-[1fr_18rem]"
+      className="grid gap-6 @2xl/main:grid-cols-[1fr_14rem]"
     >
       <div className="flex flex-col gap-4">
         <TextField
@@ -83,84 +82,58 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
           error={errors.title?.message}
           {...form.register('title')}
         />
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Type
-            <select disabled={!structure} {...form.register('type')} className={field}>
-              <option value="SINGLE">Single</option>
-              <option value="EP">EP</option>
-              <option value="ALBUM">Album</option>
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Genre
-            <select
-              disabled={!structure}
-              {...form.register('genreId', { valueAsNumber: true })}
-              className={field}
-            >
-              <option value={0}>Choose…</option>
-              {genres.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-            {errors.genreId && <span className="text-destructive">{errors.genreId.message}</span>}
-          </label>
-          <label className="flex flex-col gap-1 text-sm font-medium">
-            Release date
-            <input
-              type="date"
-              disabled={!structure}
-              {...form.register('releaseDate')}
-              className={field}
-            />
-            {errors.releaseDate && (
-              <span className="text-destructive">{errors.releaseDate.message}</span>
-            )}
-          </label>
-        </div>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Description (optional)
-          <textarea
-            rows={4}
-            disabled={!details}
-            {...form.register('description')}
-            className={field}
-          />
-          {errors.description && (
-            <span className="text-destructive">{errors.description.message}</span>
-          )}
-        </label>
-        {album && !structure && details && (
-          <p className="text-xs text-muted-foreground">
-            Type, genre, release date, cover and tracks can only change while the album is a draft.
-          </p>
-        )}
-        {details && (
-          <Button
-            type="submit"
-            loading={saving}
-            disabled={!!album && !isDirty}
-            className="self-start"
+        <div className="grid gap-3 @lg/main:grid-cols-3">
+          <SelectField label="Type" disabled={!structure} {...form.register('type')}>
+            <NativeSelectOption value="SINGLE">Single</NativeSelectOption>
+            <NativeSelectOption value="EP">EP</NativeSelectOption>
+            <NativeSelectOption value="ALBUM">Album</NativeSelectOption>
+          </SelectField>
+          <SelectField
+            label="Genre"
+            disabled={!structure}
+            error={errors.genreId?.message}
+            {...form.register('genreId', { valueAsNumber: true })}
           >
-            {album ? 'Save details' : 'Create album'}
-          </Button>
+            <NativeSelectOption value={0}>Choose…</NativeSelectOption>
+            {genres.map((g) => (
+              <NativeSelectOption key={g.id} value={g.id}>
+                {g.name}
+              </NativeSelectOption>
+            ))}
+          </SelectField>
+          <TextField
+            label="Release date"
+            type="date"
+            disabled={!structure}
+            error={errors.releaseDate?.message}
+            {...form.register('releaseDate')}
+          />
+        </div>
+        <TextareaField
+          label="Description (optional)"
+          rows={4}
+          disabled={!details}
+          error={errors.description?.message}
+          {...form.register('description')}
+        />
+        {album && !structure && details && (
+          <FieldDescription>
+            Type, genre, release date, cover and tracks can only change while the album is a draft.
+          </FieldDescription>
         )}
       </div>
-      <fieldset className="flex flex-col gap-3" disabled={!details}>
-        <legend className="mb-2 text-sm font-medium">Cassette</legend>
+      <FieldSet disabled={!details} className="gap-3">
+        <FieldLegend variant="label">Artwork</FieldLegend>
         <Artwork
           src={album?.coverUrl ?? null}
           name={title.trim() || 'Untitled'}
           color={color}
-          className="w-40 rounded-lg"
+          className="w-40 rounded-lg shadow-lg shadow-black/30"
         />
-        <p className="text-xs text-muted-foreground">
-          Without a cover, the artwork shows the colour. Changes show here at once and are saved
-          with the details.
-        </p>
+        <FieldDescription>
+          Without a cover, the artwork shows the colour, which also tints the album page. Changes
+          show here at once and are saved with the details.
+        </FieldDescription>
         <Controller
           control={form.control}
           name="cassetteColor"
@@ -173,14 +146,18 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
             />
           )}
         />
-        <Controller
-          control={form.control}
-          name="cassetteStyle"
-          render={({ field: style }) => (
-            <TapeStylePicker label="Style" value={style.value} onChange={style.onChange} />
-          )}
-        />
-      </fieldset>
+      </FieldSet>
+      {/* Last, under both columns: it also saves the colour. */}
+      {details && (
+        <Button
+          type="submit"
+          loading={saving}
+          disabled={!!album && !isDirty}
+          className="justify-self-start @2xl/main:col-span-2"
+        >
+          {album ? 'Save details' : 'Create album'}
+        </Button>
+      )}
     </form>
   );
 }

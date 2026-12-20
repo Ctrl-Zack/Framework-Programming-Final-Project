@@ -21,6 +21,7 @@ import { artistNameSchema, profileSchema, type ProfileValues } from '@/lib/schem
 import { AVATAR_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/lib/toast';
+import { PageTitle } from '@/components/PageTitle';
 
 /** Account settings (US-12). Each section saves on its own. */
 export function SettingsPage() {
@@ -28,7 +29,7 @@ export function SettingsPage() {
   if (!user) return null; // RequireAuth renders this page only with a user
   return (
     <div className="flex max-w-2xl flex-col gap-10">
-      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+      <PageTitle>Settings</PageTitle>
       {!user.emailVerified && <VerifyNotice />}
       <ProfileSection user={user} />
       <EmailPrefsSection user={user} />

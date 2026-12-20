@@ -1,9 +1,11 @@
-import { useRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { pickFiles } from '@/lib/pickFiles';
 
 type Props = {
-  label: ReactNode;
+  /** The button's text; not used with `renderTrigger`. */
+  label?: ReactNode;
   /** MIME types for the file dialog and the quick check. */
   accept: string[];
   maxBytes: number;
@@ -12,10 +14,8 @@ type Props = {
   /** More than 1 allows choosing several files (bulk upload). */
   maxFiles?: number;
   disabled?: boolean;
-  /** An icon-only picker's own look, instead of the secondary button. */
-  className?: string;
-  /** Accessible name when the label is only an icon. */
-  ariaLabel?: string;
+  /** Draws the trigger instead of the secondary button (an icon button); call `open` on click. */
+  renderTrigger?: (open: () => void) => ReactNode;
 };
 
 /**
@@ -29,15 +29,17 @@ export function FilePicker({
   onFiles,
   maxFiles = 1,
   disabled,
-  className,
-  ariaLabel,
+  renderTrigger,
 }: Props) {
-  const input = useRef<HTMLInputElement>(null);
+  // The input in state (a callback ref), not useRef: `open` goes to renderTrigger during render,
+  // and a function that reads a ref must not be handed out while rendering.
+  const [input, setInput] = useState<HTMLInputElement | null>(null);
+  const open = () => input?.click();
   return (
     <>
       {/* Only the mechanism behind the button (the real control), so hidden from everyone. */}
       <input
-        ref={input}
+        ref={setInput}
         type="file"
         accept={accept.join(',')}
         hidden
@@ -48,24 +50,10 @@ export function FilePicker({
           pickFiles(files, accept, maxBytes, maxFiles, onFiles);
         }}
       />
-      {className ? (
-        <button
-          type="button"
-          disabled={disabled}
-          aria-label={ariaLabel}
-          onClick={() => input.current?.click()}
-          className={className}
-        >
-          {label}
-        </button>
+      {renderTrigger ? (
+        renderTrigger(open)
       ) : (
-        <Button
-          type="button"
-          variant="secondary"
-          disabled={disabled}
-          aria-label={ariaLabel}
-          onClick={() => input.current?.click()}
-        >
+        <Button type="button" variant="secondary" disabled={disabled} onClick={open}>
           {label}
         </Button>
       )}
@@ -73,17 +61,13 @@ export function FilePicker({
   );
 }
 
-/** A thin progress bar for uploads; `value` from 0 to 1. */
+/** A thin progress bar for uploads (shadcn Progress); `value` from 0 to 1. */
 export function ProgressBar({ value, label }: { value: number; label: string }) {
+  const pct = Math.round(value * 100);
   return (
-    <div className="flex items-center gap-2 text-xs text-muted-foreground">
-      <progress
-        value={Math.round(value * 100)}
-        max={100}
-        aria-label={label}
-        className="h-2 flex-1 accent-primary"
-      />
-      <span className="w-10 text-right tabular-nums">{Math.round(value * 100)}%</span>
+    <div className="flex items-center gap-2 text-xs text-muted-foreground duration-200 animate-in fade-in-0">
+      <Progress value={pct} aria-label={label} className="h-1.5 flex-1" />
+      <span className="w-10 text-right tabular-nums">{pct}%</span>
     </div>
   );
 }

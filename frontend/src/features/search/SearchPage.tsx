@@ -22,6 +22,7 @@ import { TrackList } from '@/features/player/TrackList';
 import { cn } from '@/lib/utils';
 import { FilterPanel } from './FilterPanel';
 import { readSearch, sameTabPlaceholder, SEARCH_TYPES, SORTS, writeSearch } from './searchParams';
+import { PageTitle } from '@/components/PageTitle';
 
 const TAB_LABELS: Record<SearchType, string> = {
   all: 'All',
@@ -58,7 +59,7 @@ export function SearchPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl font-bold tracking-tight">Search</h1>
+      <PageTitle>Search</PageTitle>
       <form role="search" onSubmit={onQuery} className="relative w-full max-w-lg">
         <label htmlFor="search-q" className="sr-only">
           Search

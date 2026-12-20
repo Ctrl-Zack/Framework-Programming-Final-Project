@@ -8,20 +8,26 @@ import {
   TrendingDown,
   XCircle,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
 import { analyticsApi, type Period } from '@/api/endpoints/analytics';
 import { queryKeys } from '@/api/queryKeys';
 import type { Alert, AnalyticsSummary, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
+import { Section } from '@/components/Section';
 import { Bone, FiguresSkeleton } from '@/components/Skeleton';
 import { ChipGroup } from '@/components/ChipGroup';
+import { Alert as Callout, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
+import { LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { lastDays } from '@/lib/dates';
-import { formatCount, formatMegabytes } from '@/lib/format';
+import { formatCount } from '@/lib/format';
 import { DayLineChart, TopTracksChart } from './charts';
 import { STATUS_LABEL } from '@/lib/labels';
-import { TapeCounter } from './TapeCounter';
+import { StorageMeter } from './StorageMeter';
 
 /**
  * One range for the whole dashboard (audit F10). `chartDays`: the charts' range; a single day has
@@ -90,13 +96,18 @@ export function AnalyticsPage() {
         skeleton={
           <div className="flex flex-col gap-8">
             <FiguresSkeleton className="h-30" />
-            <Bone className="h-22 rounded-3xl" />
+            <Bone className="h-22 rounded-xl" />
           </div>
         }
       />
       {s && (
         <>
-          <section aria-label="Key figures" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* key: a new period fades the figures in again, so the change is seen. */}
+          <section
+            key={period}
+            aria-label="Key figures"
+            className="grid grid-cols-2 gap-3 duration-300 animate-in fade-in-0 @3xl/main:grid-cols-4"
+          >
             <KpiCard label="Plays" kpi={s.plays} versus={versus} />
             <KpiCard label="Unique listeners" kpi={s.uniqueListeners} versus={versus} />
             <KpiCard label="New followers" kpi={s.newFollowers} versus={versus} />
@@ -106,11 +117,8 @@ export function AnalyticsPage() {
         </>
       )}
 
-      <section aria-labelledby="charts" className="flex flex-col gap-3">
-        <h2 id="charts" className="text-xl">
-          Last {current.chartDays} days
-        </h2>
-        <div className="grid gap-4 lg:grid-cols-2">
+      <Section title={`Last ${current.chartDays} days`}>
+        <div className="grid gap-4 @3xl/main:grid-cols-2">
           {plays.data && <DayLineChart title="Plays per day" name="Plays" data={plays.data} />}
           {followers.data && (
             <DayLineChart
@@ -127,7 +135,7 @@ export function AnalyticsPage() {
             ))}
           {statuses.data && <StatusBreakdown counts={statuses.data} />}
         </div>
-      </section>
+      </Section>
     </div>
   );
 }
@@ -164,29 +172,30 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   const Icon = pct === null || pct === 0 ? Minus : pct > 0 ? ArrowUpRight : ArrowDownRight;
   const change = pct === null ? 'new' : `${pct > 0 ? '+' : ''}${Math.round(pct)}%`;
   return (
-    <div className="rounded-lg bg-secondary/50 flex flex-col gap-1  p-4">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className="text-3xl font-bold tabular-nums">{formatCount(kpi.value)}</p>
-      <p
-        className={cn(
-          // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
-          'text-sm',
-          pct !== null && pct > 0 && 'text-success',
-          pct !== null && pct < 0 && 'text-destructive',
-          (pct === null || pct === 0) && 'text-muted-foreground',
-        )}
-      >
-        <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
-        <span className="text-muted-foreground">
-          {' '}
-          vs {versus} ({formatCount(kpi.previous)})
-        </span>
-      </p>
-    </div>
+    <Card size="sm">
+      <CardContent className="flex flex-col gap-1">
+        <p className="text-muted-foreground">{label}</p>
+        <p className="text-3xl font-bold tracking-tight tabular-nums">{formatCount(kpi.value)}</p>
+        <p
+          className={cn(
+            // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
+            pct !== null && pct > 0 && 'text-success',
+            pct !== null && pct < 0 && 'text-destructive',
+            (pct === null || pct === 0) && 'text-muted-foreground',
+          )}
+        >
+          <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
+          <span className="text-muted-foreground">
+            {' '}
+            vs {versus} ({formatCount(kpi.previous)})
+          </span>
+        </p>
+      </CardContent>
+    </Card>
   );
 }
 
-/** All-time numbers and storage as one compact line under the period's figures (audit F10). */
+/** All-time numbers and storage as one compact card under the period's figures (audit F10). */
 function Totals({ summary: s }: { summary: AnalyticsSummary }) {
   const items: [string, number][] = [
     ['Followers', s.totals.followers],
@@ -194,72 +203,51 @@ function Totals({ summary: s }: { summary: AnalyticsSummary }) {
     ['Published albums', s.totals.publishedAlbums],
   ];
   return (
-    <section
-      aria-label="Totals"
-      className="rounded-lg bg-secondary/50 flex flex-wrap items-center justify-between gap-x-10 gap-y-4  p-4"
-    >
-      <dl className="flex flex-wrap gap-x-8 gap-y-2">
-        {items.map(([label, value]) => (
-          <div key={label} className="flex flex-col">
-            <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="text-xl font-bold tabular-nums">{formatCount(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <Storage used={s.storage.usedBytes} quota={s.storage.quotaBytes} pct={s.storage.usedPct} />
-    </section>
-  );
-}
-
-/** Storage as a tape counter showing the percent used (ADR-071); amber from 80%, red from 90%. */
-function Storage({ used, quota, pct }: { used: number; quota: number; pct: number }) {
-  const tone = pct >= 90 ? 'danger' : pct >= 80 ? 'warn' : 'normal';
-  const amount = `${formatMegabytes(used)} of ${formatMegabytes(quota)}`;
-  return (
-    <div className="flex flex-col gap-1">
-      <p className="text-sm text-muted-foreground">Storage used</p>
-      <div className="flex items-center gap-2">
-        <TapeCounter
-          value={pct}
-          label="Storage used"
-          valueText={`${Math.round(pct)}% used, ${amount}`}
-          tone={tone}
+    <Card role="region" aria-label="Totals">
+      <CardContent className="flex flex-wrap items-center justify-between gap-x-10 gap-y-4">
+        <dl className="flex flex-wrap gap-x-8 gap-y-2">
+          {items.map(([label, value]) => (
+            <div key={label} className="flex flex-col">
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-xl font-bold tabular-nums">{formatCount(value)}</dd>
+            </div>
+          ))}
+        </dl>
+        <StorageMeter
+          used={s.storage.usedBytes}
+          quota={s.storage.quotaBytes}
+          pct={s.storage.usedPct}
         />
-        <span aria-hidden className="text-2xl font-bold text-muted-foreground">
-          %
-        </span>
-      </div>
-      <p className="text-sm text-muted-foreground">
-        {amount}
-        {tone === 'danger' && (
-          <span className="ml-2 font-semibold text-destructive">Almost full</span>
-        )}
-        {tone === 'warn' && <span className="ml-2 font-semibold text-warning">Filling up</span>}
-      </p>
-    </div>
+      </CardContent>
+    </Card>
   );
 }
 
 function StatusBreakdown({ counts }: { counts: Record<ReleaseStatus, number> }) {
+  const titleId = useId();
   return (
-    <section
-      aria-labelledby="statuses"
-      className="rounded-lg bg-secondary/50 flex flex-col gap-2  p-4"
-    >
-      <h2 id="statuses" className="text-lg">
-        Releases by status
-      </h2>
-      <ul className="flex flex-col gap-1 text-sm">
-        {(Object.keys(STATUS_LABEL) as ReleaseStatus[]).map((st) => (
-          <li key={st} className="flex justify-between">
-            <Link to={`/studio/albums?status=${st}`} className="hover:underline">
-              {STATUS_LABEL[st]}
-            </Link>
-            <span className="tabular-nums">{counts[st] ?? 0}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Card role="region" aria-labelledby={titleId}>
+      <CardHeader>
+        <CardTitle>
+          <h3 id={titleId}>Releases by status</h3>
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <ul className="flex flex-col">
+          {(Object.keys(STATUS_LABEL) as ReleaseStatus[]).map((st) => (
+            <li key={st}>
+              <Link
+                to={`/studio/albums?status=${st}`}
+                className={cn(LIST_ROW, 'flex justify-between')}
+              >
+                {STATUS_LABEL[st]}
+                <span className="tabular-nums text-muted-foreground">{counts[st] ?? 0}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -269,58 +257,43 @@ const ALERT_LOOK: Record<Alert['type'], { title: string; Icon: typeof AlertTrian
   REJECTED: { title: 'Release rejected', Icon: XCircle },
 };
 
-/** Alerts as cards (ADR-071): what happened, how serious, and where to act. */
+/** Alerts as callouts: what happened, how serious, and where to act. */
 function Alerts({ alerts }: { alerts: Alert[] }) {
   return (
     <section aria-labelledby="alerts-title">
       <h2 id="alerts-title" className="sr-only">
         Alerts
       </h2>
-      <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <AnimatedList className="grid gap-3 @xl/main:grid-cols-2 @5xl/main:grid-cols-3">
         {alerts.map((a, i) => {
           const { title, Icon } = ALERT_LOOK[a.type];
           const critical = a.severity === 'critical';
           return (
-            <li
-              key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}
-              className={cn(
-                'rounded-lg bg-secondary/50 flex gap-3  border-l-4 p-4',
-                critical ? 'border-l-destructive' : 'border-l-warning',
-              )}
-            >
-              <Icon
-                size={20}
-                aria-hidden
-                className={cn('mt-0.5 shrink-0', critical ? 'text-destructive' : 'text-warning')}
-              />
-              <div className="flex min-w-0 flex-col gap-1">
-                <h3 className="flex flex-wrap items-center gap-2 text-lg">
-                  {title}
-                  <span
-                    className={cn(
-                      'rounded-full px-2 text-xs font-semibold',
-                      critical
-                        ? 'bg-destructive/20 text-destructive'
-                        : 'bg-warning/20 text-warning',
-                    )}
-                  >
+            <AnimatedItem key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}>
+              <Callout variant={critical ? 'destructive' : 'warning'} className="h-full p-4">
+                <Icon aria-hidden />
+                <AlertTitle className="flex flex-wrap items-center gap-2">
+                  <h3 className="font-semibold">{title}</h3>
+                  <Badge variant={critical ? 'destructive' : 'outline'}>
                     {critical ? 'Critical' : 'Warning'}
-                  </span>
-                </h3>
-                <p className="text-sm text-muted-foreground">{a.message}</p>
-                {a.albumId && (
-                  <Link
-                    to={`/studio/albums/${a.albumId}`}
-                    className="self-start text-sm underline hover:text-primary"
-                  >
-                    Open release
-                  </Link>
-                )}
-              </div>
-            </li>
+                  </Badge>
+                </AlertTitle>
+                <AlertDescription className="flex flex-col items-start gap-1 text-muted-foreground">
+                  {a.message}
+                  {a.albumId && (
+                    <Link
+                      to={`/studio/albums/${a.albumId}`}
+                      className="text-foreground underline underline-offset-4 hover:text-primary"
+                    >
+                      Open release
+                    </Link>
+                  )}
+                </AlertDescription>
+              </Callout>
+            </AnimatedItem>
           );
         })}
-      </ul>
+      </AnimatedList>
     </section>
   );
 }

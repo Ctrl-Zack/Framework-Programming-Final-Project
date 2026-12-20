@@ -5,7 +5,7 @@ import type { ReleaseStatus } from '@/api/types';
  * The UI uses it to show or disable controls; the server enforces the same rules with 409.
  */
 export type Change =
-  | 'details' // title, description, cassette colour and style
+  | 'details' // title, description and colour (the style is kept, not shown)
   | 'structure' // genre, type, release date, cover; add, delete, replace and reorder tracks
   | 'trackEdit' // track title, explicit, lyrics, featured artists
   | 'visibility' // hide or unhide a track

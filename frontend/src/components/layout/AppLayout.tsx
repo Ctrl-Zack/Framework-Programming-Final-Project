@@ -40,8 +40,10 @@ export function AppLayout() {
         <main
           id="main"
           // Focusable by script only, for the skip link; it is not a control, so no outline.
+          // @container/main: pages lay out by this panel's width (`@3xl/main:`), not the
+          // window's, because Your library and Now playing take room beside it.
           tabIndex={-1}
-          className={`${PANEL} overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
+          className={`${PANEL} @container/main overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
         >
           {/* Each page fades and rises in when the path changes (SHADCN_PLAN 5). */}
           <motion.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>

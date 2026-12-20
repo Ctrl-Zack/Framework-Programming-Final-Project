@@ -32,4 +32,23 @@ describe('FilePicker', () => {
     expect(onFiles).not.toHaveBeenCalled();
     expect(vi.mocked(toast).mock.calls[0]?.[0]).toMatch(/not supported/);
   });
+
+  it('can draw its own trigger, which opens the file dialog', () => {
+    const { container } = render(
+      <FilePicker
+        accept={['image/png']}
+        maxBytes={10}
+        onFiles={onFiles}
+        renderTrigger={(open) => (
+          <button type="button" onClick={open}>
+            Replace
+          </button>
+        )}
+      />,
+    );
+    const input = container.querySelector<HTMLInputElement>('input[type=file]')!;
+    const click = vi.spyOn(input, 'click');
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }));
+    expect(click).toHaveBeenCalled();
+  });
 });

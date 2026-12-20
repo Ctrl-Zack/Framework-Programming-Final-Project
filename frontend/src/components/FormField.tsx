@@ -1,6 +1,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 
 /** What a control needs to be tied to its label and messages. */
@@ -70,6 +71,26 @@ export function TextareaField({
   return (
     <FormField label={label} error={error} hint={hint} className={className}>
       {(control) => <Textarea {...textarea} {...control} />}
+    </FormField>
+  );
+}
+
+/** A labelled select of `<option>`s; takes React Hook Form's `register(...)` props. */
+export function SelectField({
+  label,
+  error,
+  hint,
+  className,
+  children,
+  ...select
+}: FieldProps & Omit<ComponentProps<'select'>, 'id' | 'size'>) {
+  return (
+    <FormField label={label} error={error} hint={hint} className={className}>
+      {(control) => (
+        <NativeSelect {...select} {...control} className="w-full">
+          {children}
+        </NativeSelect>
+      )}
     </FormField>
   );
 }

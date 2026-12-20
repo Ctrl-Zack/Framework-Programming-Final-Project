@@ -1,12 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ExternalLink, ImageUp } from 'lucide-react';
+import { Ban, Clock, ExternalLink, ImageUp, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
-import type { AlbumDetail, StatusLogEntry } from '@/api/types';
+import type { AlbumDetail, ReleaseStatus, StatusLogEntry } from '@/api/types';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { CheckboxField } from '@/components/ChoiceFields';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { PageHeader } from '@/components/PageHeader';
+import { Section } from '@/components/Section';
 import { Artwork } from '@/components/Artwork';
 import { Modal } from '@/components/Modal';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
@@ -52,7 +57,7 @@ function useRefresh(albumId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.statusLog(albumId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.myAlbums });
     void queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
-    // Lists that show this album's tape (home shelf, library) pick up a new colour or style.
+    // Lists that show this album's artwork (home, library) pick up a new colour.
     void queryClient.invalidateQueries({ queryKey: queryKeys.newReleases });
     void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
     return album
@@ -72,76 +77,45 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
       toast('Album saved');
     },
   });
-  const rejection =
-    status === 'REJECTED' ? [...log].reverse().find((e) => e.to === 'REJECTED')?.reason : null;
-  const takedown =
-    status === 'TAKEN_DOWN' ? [...log].reverse().find((e) => e.to === 'TAKEN_DOWN') : null;
 
   return (
     <article className="flex flex-col gap-10">
-      <header className="flex flex-wrap items-end gap-6">
-        <Artwork
-          src={album.coverUrl}
-          name={album.title}
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          inset
           color={album.cassette.color}
-          className="w-48 rounded-lg shadow-xl shadow-black/40"
+          art={
+            <Artwork
+              src={album.coverUrl}
+              name={album.title}
+              color={album.cassette.color}
+              className="rounded-lg shadow-xl shadow-black/40"
+            />
+          }
+          kicker={<StatusBadge status={status} />}
+          title={album.title}
+          titleClassName="sm:text-4xl xl:text-5xl"
+          meta={[
+            `${TYPE_LABEL[album.type]}, ${album.genre.name}`,
+            plural(album.trackCount, 'track'),
+            formatLength(album.totalDurationSec),
+          ]}
         />
-        <div className="flex flex-col gap-2">
-          <Link to="/studio/albums" className="text-sm text-muted-foreground hover:underline">
-            ← Releases
-          </Link>
-          <div className="flex items-center gap-3">
-            <h1 className="text-4xl">{album.title}</h1>
-            <StatusBadge status={status} />
-          </div>
-          <ul className="flex flex-wrap gap-x-4 text-muted-foreground">
-            <li>
-              {TYPE_LABEL[album.type]}, {album.genre.name}
-            </li>
-            <li>{plural(album.trackCount, 'track')}</li>
-            <li>{formatLength(album.totalDurationSec)}</li>
-          </ul>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <StatusActions album={album} onChanged={refresh} />
-            {status === 'PUBLISHED' && (
-              <Button asChild variant="secondary">
-                <Link to={`/album/${album.id}`}>
-                  <ExternalLink /> Public page
-                </Link>
-              </Button>
-            )}
-            {canChange(status, 'structure') && <CoverUpload album={album} onUploaded={refresh} />}
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusActions album={album} onChanged={refresh} />
+          {status === 'PUBLISHED' && (
+            <Button asChild variant="secondary">
+              <Link to={`/album/${album.id}`}>
+                <ExternalLink /> Public page
+              </Link>
+            </Button>
+          )}
+          {canChange(status, 'structure') && <CoverUpload album={album} onUploaded={refresh} />}
         </div>
-      </header>
+        <StatusNotice status={status} log={log} />
+      </div>
 
-      {rejection && (
-        <p
-          role="status"
-          className="rounded-md border border-destructive/60 bg-destructive/10 p-3 text-sm"
-        >
-          Rejected: “{rejection}”. Reopen the album to fix it and submit again.
-        </p>
-      )}
-      {takedown && (
-        <p
-          role="status"
-          className="rounded-md border border-destructive/60 bg-destructive/10 p-3 text-sm"
-        >
-          Taken down{takedown.reason ? `: “${takedown.reason}”` : ' by you'}. A taken-down album
-          cannot be edited; it can only be deleted.
-        </p>
-      )}
-      {status === 'PENDING_REVIEW' && (
-        <p role="status" className="rounded-md border border-warning/60 bg-warning/10 p-3 text-sm">
-          In review. Nothing can change until an admin approves or rejects it.
-        </p>
-      )}
-
-      <section aria-labelledby="details-title" className="flex flex-col gap-4">
-        <h2 id="details-title" className="text-2xl">
-          Details
-        </h2>
+      <Section title="Details">
         <FormAlert error={save.error} />
         {/* key: a saved album remounts the form, so its "changed" state starts fresh. */}
         <AlbumForm
@@ -157,12 +131,46 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
           saving={save.isPending}
           onSave={(f) => save.mutate(f)}
         />
-      </section>
+      </Section>
 
       <TracksSection album={album} ownArtistId={ownArtistId} onChanged={() => refresh()} />
       {log.length > 0 && <StatusTimeline entries={log} />}
     </article>
   );
+}
+
+/** Why the album is locked, or what the artist should do next; nothing for a draft or a live album. */
+function StatusNotice({ status, log }: { status: ReleaseStatus; log: StatusLogEntry[] }) {
+  const last = [...log].reverse().find((e) => e.to === status);
+  if (status === 'REJECTED')
+    return (
+      <Alert variant="destructive" className="animate-in fade-in-0">
+        <XCircle aria-hidden />
+        <AlertTitle>Rejected{last?.reason ? `: “${last.reason}”` : ''}</AlertTitle>
+        <AlertDescription>Reopen the album to fix it and submit again.</AlertDescription>
+      </Alert>
+    );
+  if (status === 'TAKEN_DOWN')
+    return (
+      <Alert variant="destructive" className="animate-in fade-in-0">
+        <Ban aria-hidden />
+        <AlertTitle>Taken down{last?.reason ? `: “${last.reason}”` : ' by you'}</AlertTitle>
+        <AlertDescription>
+          A taken-down album cannot be edited; it can only be deleted.
+        </AlertDescription>
+      </Alert>
+    );
+  if (status === 'PENDING_REVIEW')
+    return (
+      <Alert variant="warning" className="animate-in fade-in-0">
+        <Clock aria-hidden />
+        <AlertTitle>In review</AlertTitle>
+        <AlertDescription>
+          Nothing can change until an admin approves or rejects it.
+        </AlertDescription>
+      </Alert>
+    );
+  return null;
 }
 
 /** The one status action this status allows, plus delete when the rules allow it. */
@@ -240,16 +248,17 @@ function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
           review, nothing can change.
         </p>
         <FormAlert error={submit.error} />
-        <label className="flex items-start gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={rights}
-            onChange={(e) => setRights(e.target.checked)}
-            className="mt-1"
-          />
-          I confirm I own or have licensed all rights to this music and artwork.
-        </label>
-        <Button onClick={() => submit.mutate()} disabled={!rights} loading={submit.isPending}>
+        <CheckboxField
+          label="I confirm I own or have licensed all rights to this music and artwork."
+          checked={rights}
+          onChange={setRights}
+        />
+        <Button
+          onClick={() => submit.mutate()}
+          disabled={!rights}
+          loading={submit.isPending}
+          className="self-end"
+        >
           Submit
         </Button>
       </div>
@@ -267,25 +276,18 @@ function UnpublishDialog({ album, open, onClose, onDone }: ActionDialogProps) {
     },
   });
   return (
-    <Modal open={open} onClose={onClose} title="Unpublish album">
-      <p className="mb-4 text-sm">
-        <strong>{album.title}</strong> disappears from search and the catalogue, and its tracks stop
-        streaming. A taken-down album cannot be published again; it can only be deleted.
-      </p>
-      <FormAlert error={unpublish.error} />
-      <div className="mt-2 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button
-          onClick={() => unpublish.mutate()}
-          loading={unpublish.isPending}
-          variant="destructive"
-        >
-          Unpublish
-        </Button>
-      </div>
-    </Modal>
+    <ConfirmDialog
+      open={open}
+      onClose={onClose}
+      title="Unpublish album"
+      confirmLabel="Unpublish"
+      onConfirm={() => unpublish.mutate()}
+      pending={unpublish.isPending}
+      error={<FormAlert error={unpublish.error} />}
+    >
+      <strong>{album.title}</strong> disappears from search and the catalogue, and its tracks stop
+      streaming. A taken-down album cannot be published again; it can only be deleted.
+    </ConfirmDialog>
   );
 }
 
@@ -303,20 +305,17 @@ function DeleteDialog({ album, open, onClose }: Omit<ActionDialogProps, 'onDone'
     },
   });
   return (
-    <Modal open={open} onClose={onClose} title="Delete album">
-      <p className="mb-4 text-sm">
-        Delete <strong>{album.title}</strong>, its tracks and files? This cannot be undone.
-      </p>
-      <FormAlert error={remove.error} />
-      <div className="mt-2 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="destructive">
-          Delete
-        </Button>
-      </div>
-    </Modal>
+    <ConfirmDialog
+      open={open}
+      onClose={onClose}
+      title="Delete album"
+      confirmLabel="Delete"
+      onConfirm={() => remove.mutate()}
+      pending={remove.isPending}
+      error={<FormAlert error={remove.error} />}
+    >
+      Delete <strong>{album.title}</strong>, its tracks and files? This cannot be undone.
+    </ConfirmDialog>
   );
 }
 

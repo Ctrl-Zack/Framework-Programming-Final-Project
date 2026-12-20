@@ -30,8 +30,8 @@ export function UploadDropzone({ accept, maxBytes, maxFiles, onFiles, disabled, 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
       className={cn(
-        'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted-foreground',
-        over ? 'border-primary bg-primary/10' : 'border-border',
+        'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted-foreground transition-[border-color,background-color,scale] duration-150',
+        over ? 'scale-[1.01] border-primary bg-primary/10' : 'border-border',
       )}
     >
       <Upload size={24} aria-hidden />

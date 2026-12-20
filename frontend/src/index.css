@@ -382,8 +382,3 @@
     scrollbar-color: rgb(232 236 243 / 0.2) transparent;
   }
 }
-
-/* Dashboard charts (ADR-071): the cyan trace glows like a lit display. */
-.chart-display .recharts-area-curve {
-  filter: drop-shadow(0 0 3px rgb(98 208 230 / 0.8));
-}
