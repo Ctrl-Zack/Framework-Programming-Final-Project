@@ -16,6 +16,7 @@ type Props = {
   peaks: number[] | null | undefined;
   currentTime: number;
   duration: number;
+  trackDurationSec?: number;
   onSeek: (seconds: number) => void;
   previewOnly?: boolean;
   height?: number;
@@ -27,6 +28,7 @@ export function WaveformScrubber({
   peaks,
   currentTime,
   duration,
+  trackDurationSec = 0,
   onSeek,
   previewOnly = false,
   height = 28,
@@ -53,10 +55,16 @@ export function WaveformScrubber({
     );
   }
 
-  const progress = duration > 0 ? Math.min(1, Math.max(0, currentTime / duration)) : 0;
+  // A guest's stream is cut at 30 s, so the audio reports about 30 s; the peaks describe the
+  // whole track, so the waveform keeps the track's own length and marks where the preview ends.
+  const timeline = previewOnly ? Math.max(duration, trackDurationSec) : duration;
+  const timelineMax = Math.max(1, timeline);
+  const timelineValue = Math.min(Math.max(0, currentTime), timelineMax);
+  const timelineText = `${formatDuration(currentTime)} of ${formatDuration(timeline)}`;
+  const progress = timeline > 0 ? Math.min(1, Math.max(0, currentTime / timeline)) : 0;
   const progressX = progress * VIEW_WIDTH;
-  const hasPreviewCap = previewOnly && duration > PREVIEW_SEC;
-  const previewRatio = hasPreviewCap ? PREVIEW_SEC / duration : 1;
+  const hasPreviewCap = previewOnly && timeline > PREVIEW_SEC;
+  const previewRatio = hasPreviewCap ? PREVIEW_SEC / timeline : 1;
   const previewX = previewRatio * VIEW_WIDTH;
 
   const bars = peaks.map((peak, i) => {
@@ -139,12 +147,12 @@ export function WaveformScrubber({
       <input
         type="range"
         min={0}
-        max={safeDuration}
+        max={timelineMax}
         step={1}
-        value={clamped}
+        value={timelineValue}
         aria-label={ariaLabel}
-        aria-valuenow={Math.floor(clamped)}
-        aria-valuetext={valueText}
+        aria-valuenow={Math.floor(timelineValue)}
+        aria-valuetext={timelineText}
         onChange={(e) => onSeek(Number(e.target.value))}
         className="absolute inset-0 size-full cursor-pointer opacity-0"
       />

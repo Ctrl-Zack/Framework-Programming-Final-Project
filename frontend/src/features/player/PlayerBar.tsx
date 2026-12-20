@@ -165,7 +165,8 @@ function Controls() {
 }
 
 function Progress() {
-  const track = usePlayer((s) => s.queue[s.index]!.track);
+  const peaks = usePlayer((s) => s.queue[s.index]?.track.peaks);
+  const trackDurationSec = usePlayer((s) => s.queue[s.index]?.track.durationSec ?? 0);
   const previewOnly = usePlayer((s) => s.previewOnly);
   const currentTime = usePlaybackTime();
   const duration = usePlayer((s) => s.duration);
@@ -195,9 +196,10 @@ function Progress() {
     <div className="flex w-full max-w-xl items-center gap-2 text-xs text-muted-foreground tabular-nums">
       <span className="w-10 text-right">{formatDuration(currentTime)}</span>
       <WaveformScrubber
-        peaks={track.peaks}
+        peaks={peaks}
         currentTime={currentTime}
         duration={duration}
+        trackDurationSec={trackDurationSec}
         previewOnly={previewOnly}
         onSeek={(seconds) => playerStore.getState().seek(seconds)}
       />

@@ -107,6 +107,7 @@ function NowPlayingWaveform({ track }: { track: TrackSummary }) {
         peaks={track.peaks}
         currentTime={currentTime}
         duration={duration}
+        trackDurationSec={track.durationSec}
         previewOnly={previewOnly}
         height={32}
         onSeek={(seconds) => playerStore.getState().seek(seconds)}

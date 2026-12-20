@@ -51,6 +51,25 @@ describe('WaveformScrubber', () => {
     expect(bars[99]).toHaveAttribute('fill-opacity', '0.14');
   });
 
+  it('keeps the whole track as the timeline for a guest whose stream stops at 30 s', () => {
+    render(
+      <WaveformScrubber
+        peaks={samplePeaks()}
+        currentTime={15}
+        duration={30}
+        trackDurationSec={120}
+        previewOnly
+        onSeek={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('waveform-preview-marker')).toHaveAttribute('x1', '75');
+    expect(document.querySelector('clipPath rect')).toHaveAttribute('width', '37.5');
+    const slider = screen.getByRole('slider', { name: 'Seek' });
+    expect(slider).toHaveAttribute('max', '120');
+    expect(slider).toHaveAttribute('aria-valuetext', '0:15 of 2:00');
+  });
+
   it('falls back to the plain Slider when peaks are missing or invalid length', () => {
     const { rerender } = render(
       <WaveformScrubber peaks={null} currentTime={12} duration={120} onSeek={vi.fn()} />,
