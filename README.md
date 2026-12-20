@@ -2,11 +2,11 @@
 
 A cassette-tape–inspired music streaming platform built with **NestJS 11**, **Prisma 6**, and **PostgreSQL 16**, paired with a **React 19 + shadcn/ui** web client.
 
-> This is branch `ui/shadcn`: the web client is built with shadcn/ui (Radix + Tailwind CSS 4) and has no 3D. Branch `main` keeps the React Three Fiber client with the 3D tape deck.
+> The web client is built with shadcn/ui (Radix + Tailwind CSS 4) and has no 3D. The earlier React Three Fiber client with the 3D tape deck is kept on branch `main-3d`.
 
 Ritmo brings tactile cassette culture into digital music streaming:
 
-- **Albums as Tapes** — Releases carry a cassette colour (`#RRGGBB`) that tints their artwork and page, plus square cover art. (The API also stores a shell style, which only the 3D client on `main` shows.)
+- **Albums as Tapes** — Releases carry a cassette colour (`#RRGGBB`) that tints their artwork and page, plus square cover art. (The API also stores a shell style, which only the 3D client on branch `main-3d` shows.)
 - **Playlists as Mixtapes** — Collaborative playlists styled as handwritten-label mixtapes with custom colours, track ordering, and contributor attribution.
 - **Persistent Player** — A player bar that keeps playing across pages, with a waveform scrubber, a Now playing panel and synced lyrics.
 - **Library as a Tape Shelf** — Personal collection for liked tracks, saved albums, followed artists, listening history, and shared mixtapes.

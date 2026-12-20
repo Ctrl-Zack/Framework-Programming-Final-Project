@@ -4,7 +4,7 @@ Guidance for Claude Code in this repository.
 
 ## Project
 
-Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + Prisma 6 + PostgreSQL REST API (`backend/`) and a React 19 app (`frontend/`; on `main` with React Three Fiber, on branch `ui/shadcn` with shadcn/ui and no 3D, ADR-089). It is an individual final project for the Framework Programming course (ITS Informatics). The author must explain almost every line on video: write clear, conventional code, small functions, and short comments for non-obvious choices.
+Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + Prisma 6 + PostgreSQL REST API (`backend/`) and a React 19 app (`frontend/`) built with shadcn/ui and no 3D (ADR-089). Since ADR-095 this is `main`; the earlier React Three Fiber version with the 3D deck is kept on branch `main-3d` and is no longer developed. It is an individual final project for the Framework Programming course (ITS Informatics). The author must explain almost every line on video: write clear, conventional code, small functions, and short comments for non-obvious choices.
 
 ## Rules
 
@@ -51,7 +51,7 @@ All documents are in `docs/`; references to them elsewhere in this file and in t
 | `SECURITY_COMPLIANCE.md` | Security rules and the pre-submission checklist |
 | `OPEN_QUESTIONS.md` | Unresolved items and their defaults |
 | `UI_AUDIT_PLAN.md` | Frontend UI audit and component-first refactor (step RC, C0-C9) |
-| `SHADCN_PLAN.md` | Branch `ui/shadcn`: frontend rewrite with shadcn/ui, no 3D or glass (S0-S5, ADR-089) |
+| `SHADCN_PLAN.md` | The shadcn/ui frontend rewrite, no 3D or glass (S0-S5, ADR-089); now `main` (ADR-095) |
 | `PROGRESS.md` | Status of every step; read first, update when a step's status changes |
 
 If code and documents disagree, stop and ask which is right, then update the document in the same change.
@@ -128,14 +128,14 @@ pnpm exec playwright test            # smoke tests (backend running with seed)
 
 ## Frontend conventions (phase 2)
 
-- On branch `ui/shadcn` (ADR-089): primitives come from shadcn/ui in `components/ui/` (add them with `pnpm dlx shadcn@latest add <name>`, then `pnpm format`); colours only through the tokens in `index.css` (`bg-card`, `text-muted-foreground`, `bg-primary`, ...); animation timing from `lib/motion.ts`; `cn` from `@/lib/utils`. Pictures of albums, mixtapes and artists use `Artwork`; lists that add or remove rows use `AnimatedList`. There is no 3D and no Lite mode on this branch (S1 removed them), so the 3D rules below apply to `main` only; the glass code goes in S2.
+- shadcn/ui (ADR-089, `main` since ADR-095): primitives come from shadcn/ui in `components/ui/` (add them with `pnpm dlx shadcn@latest add <name>`, then `pnpm format`); colours only through the tokens in `index.css` (`bg-card`, `text-muted-foreground`, `bg-primary`, ...); animation timing from `lib/motion.ts`; `cn` from `@/lib/utils`. Pictures of albums, mixtapes and artists use `Artwork`; lists that add or remove rows use `AnimatedList`. There is no 3D and no Lite mode (S1 removed them), so the 3D rules below and the 3D parts of `FRONTEND_PLAN.md` apply to branch `main-3d` only.
 
 - Feature folders; server state in TanStack Query; client state in Zustand; forms with React Hook Form + Zod.
 - API types in `src/api/types.ts` must match `ARCHITECTURE.md` section 8.
 - Access token only in memory. No tokens in `localStorage`.
-- `main` only: one `<Canvas>` (in `three/SceneRoot.tsx`); 3D regions use drei `<View>`. `frameloop="demand"`.
-- `main` only: every 3D interaction has a DOM equivalent. Lite mode must keep full functionality.
-- `main` only: model node names follow `FRONTEND_PLAN.md` section 4.1. Load Draco from `/draco/`, never a CDN.
+- `main-3d` only: one `<Canvas>` (in `three/SceneRoot.tsx`); 3D regions use drei `<View>`. `frameloop="demand"`.
+- `main-3d` only: every 3D interaction has a DOM equivalent. Lite mode must keep full functionality.
+- `main-3d` only: model node names follow `FRONTEND_PLAN.md` section 4.1. Load Draco from `/draco/`, never a CDN.
 - No real brand names or logos in models, textures or copy.
 - Do not change the backend during frontend work without an ADR and a backend test.
 - Component-first (ADR-088, `UI_AUDIT_PLAN.md`): a pattern with the same structure in two or more places becomes a component. `components/ui/` holds primitives (no data fetching, no feature imports); `components/` holds shared domain components; `features/<x>/` holds the page and feature-only pieces.
