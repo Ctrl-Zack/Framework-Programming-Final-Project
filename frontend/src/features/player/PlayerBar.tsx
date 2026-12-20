@@ -1,5 +1,6 @@
 import {
   ListMusic,
+  MicVocal,
   PanelRight,
   Repeat,
   Repeat1,
@@ -10,8 +11,8 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import type { ComponentProps } from 'react';
-import { Link, useLocation } from 'react-router';
+import { useCallback, useMemo, type ComponentProps } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { Artwork } from '@/components/Artwork';
 import { LikeButton } from '@/components/LikeButton';
 import { PlayButton } from '@/components/PlayButton';
@@ -33,7 +34,17 @@ import { usePlayerShortcuts } from './usePlayerShortcuts';
 
 export function PlayerBar() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
-  usePlayerShortcuts();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const onLyrics = location.pathname === '/lyrics';
+  const hasLyrics = track?.lyricsMode === 'SYNCED' || track?.lyricsMode === 'PLAIN';
+  const toggleLyrics = useCallback(() => {
+    if (!track) return;
+    if (onLyrics) navigate(-1);
+    else if (hasLyrics) navigate('/lyrics');
+  }, [hasLyrics, navigate, onLyrics, track]);
+  const shortcutOpts = useMemo(() => ({ onToggleLyrics: toggleLyrics }), [toggleLyrics]);
+  usePlayerShortcuts(shortcutOpts);
   useMediaSession();
 
   if (!track) {
@@ -51,6 +62,7 @@ export function PlayerBar() {
         <Progress />
       </div>
       <div className="flex items-center justify-end gap-1">
+        <LyricsToggle disabled={!hasLyrics && !onLyrics} on={onLyrics} onToggle={toggleLyrics} />
         <NowPlayingToggle />
         <QueueToggle />
         <VolumeControl />
@@ -231,6 +243,29 @@ function QueueToggle() {
       on={open}
     >
       <ListMusic />
+    </BarButton>
+  );
+}
+
+function LyricsToggle({
+  disabled,
+  on,
+  onToggle,
+}: {
+  disabled: boolean;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <BarButton
+      onClick={onToggle}
+      disabled={disabled}
+      aria-label="Lyrics"
+      aria-pressed={on}
+      title={disabled ? 'No lyrics available' : 'Lyrics (L)'}
+      on={on}
+    >
+      <MicVocal />
     </BarButton>
   );
 }

@@ -72,6 +72,7 @@ export const trackSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(120, 'At most 120 characters'),
   explicit: z.boolean(),
   lyrics: z.string().trim().max(10_000, 'At most 10,000 characters'),
+  syncedLyricsLrc: z.string().trim().max(30_000, 'At most 30,000 characters'),
 });
 
 export type AlbumValues = z.infer<typeof albumSchema>;

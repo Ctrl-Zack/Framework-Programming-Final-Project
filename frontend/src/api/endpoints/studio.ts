@@ -26,6 +26,7 @@ export type TrackFields = {
   title?: string;
   explicit?: boolean;
   lyrics?: string;
+  syncedLyricsLrc?: string;
   trackNumber?: number;
   featuredArtistIds?: string[];
 };
@@ -43,7 +44,7 @@ export const studioApi = {
   uploadTrack: (
     albumId: string,
     file: File,
-    fields: { title: string; explicit: boolean; lyrics: string },
+    fields: { title: string; explicit: boolean; lyrics: string; syncedLyricsLrc?: string },
     onProgress?: OnProgress,
   ) =>
     upload<TrackSummary>(
@@ -53,6 +54,7 @@ export const studioApi = {
         title: fields.title,
         explicit: String(fields.explicit),
         ...(fields.lyrics ? { lyrics: fields.lyrics } : {}),
+        ...(fields.syncedLyricsLrc ? { syncedLyricsLrc: fields.syncedLyricsLrc } : {}),
       }),
       onProgress,
     ),

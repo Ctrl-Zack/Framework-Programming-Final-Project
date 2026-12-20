@@ -212,7 +212,7 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
   const [progress, setProgress] = useState<number | null>(null);
   const form = useForm<TrackValues>({
     resolver: zodResolver(trackSchema),
-    defaultValues: { title: '', explicit: false, lyrics: '' },
+    defaultValues: { title: '', explicit: false, lyrics: '', syncedLyricsLrc: '' },
   });
 
   const single = useMutation({

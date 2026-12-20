@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
@@ -10,9 +11,12 @@ import { LikeButton } from '@/components/LikeButton';
 import { Button } from '@/components/ui/button';
 import { useTrackLike } from '@/features/library/useLikes';
 import { plural } from '@/lib/format';
+import { findActiveLyricIndex } from '@/lib/lyrics';
 import { fadeRise } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 import { playerStore, usePlayer } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
+import { usePlaybackTime } from './usePlaybackTime';
 
 const NEXT_SHOWN = 3;
 const ARTIST_STALE_MS = 5 * 60_000;
@@ -81,9 +85,73 @@ function Playing({ track }: { track: TrackSummary }) {
         </div>
         {like && <LikeButton title={track.title} liked={like.liked} onToggle={like.toggle} />}
       </div>
+      {(track.lyricsMode === 'SYNCED' || track.lyricsMode === 'PLAIN') && (
+        <LyricsPreview track={track} />
+      )}
       <AboutArtist slug={track.artist.slug} />
       <NextInQueue />
     </>
+  );
+}
+
+function LyricsPreview({ track }: { track: TrackSummary }) {
+  const detail = useQuery({
+    queryKey: queryKeys.track(track.id),
+    queryFn: () => catalogApi.track(track.id),
+    staleTime: ARTIST_STALE_MS,
+  });
+  const currentTime = usePlaybackTime();
+  if (!detail.data) return null;
+
+  const synced = detail.data.syncedLyrics;
+  const plain = detail.data.lyrics;
+  if (!synced?.length && !plain) return null;
+
+  let body: ReactNode;
+  if (synced?.length) {
+    const active = findActiveLyricIndex(synced, currentTime * 1000);
+    const start = Math.max(0, Math.min(Math.max(0, active - 1), Math.max(0, synced.length - 3)));
+    const slice = synced.slice(start, start + 3);
+    body = (
+      <div className="flex flex-col gap-1.5 text-sm">
+        {slice.map((line, offset) => {
+          const index = start + offset;
+          const isCurrent = index === active;
+          return (
+            <p
+              key={`${line.timeMs}-${index}`}
+              className={cn(
+                'font-semibold leading-snug transition-colors',
+                isCurrent ? 'text-foreground' : 'text-muted-foreground',
+              )}
+            >
+              {line.text || '•••'}
+            </p>
+          );
+        })}
+      </div>
+    );
+  } else {
+    body = (
+      <p className="line-clamp-4 whitespace-pre-line text-sm text-muted-foreground">{plain}</p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg bg-secondary/60 p-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-bold">Lyrics</h3>
+        <Button
+          asChild
+          variant="link"
+          size="sm"
+          className="h-auto p-0 text-muted-foreground hover:text-foreground"
+        >
+          <Link to="/lyrics">Show all</Link>
+        </Button>
+      </div>
+      {body}
+    </div>
   );
 }
 

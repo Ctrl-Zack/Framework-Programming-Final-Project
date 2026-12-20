@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ArtistDetail, Me, TrackSummary } from '@/api/types';
+import type { ArtistDetail, Me, TrackDetail, TrackSummary } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
 import { playerStore } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
@@ -20,6 +20,16 @@ vi.mock('@/api/endpoints/catalog', () => ({
         followerCount: 1,
         bio: 'Sine tones from a bedroom studio.',
       }) as ArtistDetail,
+    track: async (id: string) =>
+      ({
+        id,
+        lyrics: null,
+        syncedLyrics: [
+          { timeMs: 1000, text: 'First preview line' },
+          { timeMs: 5000, text: 'Second preview line' },
+          { timeMs: 9000, text: 'Third preview line' },
+        ],
+      }) as TrackDetail,
   },
 }));
 
@@ -112,5 +122,17 @@ describe('NowPlayingPanel', () => {
     expect(screen.getByText('Nothing playing. Pick a track to start.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close Now playing' }));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('shows a lyrics preview card with a Show all link when the track has lyrics', async () => {
+    playerStore.setState({
+      queue: [{ key: 'q0', track: { ...track('t0', 'Rewind Morning'), lyricsMode: 'SYNCED' } }],
+      index: 0,
+      status: 'paused',
+      currentTime: 5,
+    });
+    renderPanel();
+    expect(await screen.findByText('First preview line')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Show all' })).toHaveAttribute('href', '/lyrics');
   });
 });

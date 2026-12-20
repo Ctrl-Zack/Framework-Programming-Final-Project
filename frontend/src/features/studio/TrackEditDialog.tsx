@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { catalogApi } from '@/api/endpoints/catalog';
@@ -11,9 +11,11 @@ import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
 import { CheckboxField } from '@/components/ChoiceFields';
-import { TextareaField, TextField } from '@/components/FormField';
+import { TextField } from '@/components/FormField';
+import { serializeLrc } from '@/lib/lyrics';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
 import { FeaturedPicker } from './FeaturedPicker';
+import { LyricsEditor } from './LyricsEditor';
 
 type Props = {
   trackId: string | null;
@@ -53,15 +55,31 @@ function TrackForm({
   ownArtistId: string;
   onSaved: () => void;
 }) {
+  const queryClient = useQueryClient();
   const [featured, setFeatured] = useState<ArtistRef[]>(track.featuredArtists);
   const form = useForm<TrackValues>({
     resolver: zodResolver(trackSchema),
-    defaultValues: { title: track.title, explicit: track.explicit, lyrics: track.lyrics ?? '' },
+    defaultValues: {
+      title: track.title,
+      explicit: track.explicit,
+      lyrics: track.lyrics ?? '',
+      syncedLyricsLrc: track.syncedLyrics ? serializeLrc(track.syncedLyrics) : '',
+    },
   });
   const save = useMutation({
     mutationFn: (v: TrackValues) =>
-      studioApi.updateTrack(track.id, { ...v, featuredArtistIds: featured.map((a) => a.id) }),
-    onSuccess: onSaved,
+      studioApi.updateTrack(track.id, {
+        title: v.title,
+        explicit: v.explicit,
+        lyrics: v.lyrics,
+        syncedLyricsLrc: v.syncedLyricsLrc,
+        featuredArtistIds: featured.map((a) => a.id),
+      }),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(queryKeys.track(track.id), updated);
+      void queryClient.invalidateQueries({ queryKey: queryKeys.track(track.id) });
+      onSaved();
+    },
   });
   const { errors } = form.formState;
   return (
@@ -79,11 +97,20 @@ function TrackForm({
           <CheckboxField label="Explicit" checked={field.value} onChange={field.onChange} />
         )}
       />
-      <TextareaField
-        label="Lyrics (optional)"
-        rows={6}
-        error={errors.lyrics?.message}
-        {...form.register('lyrics')}
+      <Controller
+        control={form.control}
+        name="syncedLyricsLrc"
+        render={({ field }) => (
+          <LyricsEditor
+            plainRegister={form.register('lyrics')}
+            plainError={errors.lyrics?.message}
+            lrcValue={field.value}
+            onLrcChange={field.onChange}
+            lrcError={errors.syncedLyricsLrc?.message}
+            durationSec={track.durationSec}
+            defaultTab={track.syncedLyrics?.length ? 'synced' : 'plain'}
+          />
+        )}
       />
       <FeaturedPicker value={featured} onChange={setFeatured} ownArtistId={ownArtistId} />
       <Button type="submit" loading={save.isPending} className="self-end">

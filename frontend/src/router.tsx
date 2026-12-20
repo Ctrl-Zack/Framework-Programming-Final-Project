@@ -15,6 +15,7 @@ import { HistoryPage } from '@/features/library/HistoryPage';
 import { LibraryPage } from '@/features/library/LibraryPage';
 import { InvitesPage } from '@/features/mixtapes/InvitesPage';
 import { NotFoundPage } from '@/features/NotFoundPage';
+import { LyricsPage } from '@/features/player/LyricsPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { StudioLayout } from '@/features/studio/StudioLayout';
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
       { path: '/album/:id', element: <AlbumPage /> },
       { path: '/artist/:slug', element: <ArtistPage /> },
       { path: '/mixtape/:id', element: <MixtapePage /> },
+      { path: '/lyrics', element: <LyricsPage /> },
       {
         path: '/library',
         element: (

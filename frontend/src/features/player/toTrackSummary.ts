@@ -9,6 +9,7 @@ export function toTrackSummary(album: AlbumDetail, track: TrackInAlbum): TrackSu
     durationSec: track.durationSec,
     explicit: track.explicit,
     playCount: track.playCount,
+    lyricsMode: track.lyricsMode,
     featuredArtists: track.featuredArtists,
     artist: album.artist,
     album: {

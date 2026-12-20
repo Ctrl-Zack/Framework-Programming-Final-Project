@@ -56,6 +56,9 @@ export type AlbumDetail = AlbumSummary & {
   rightsConfirmedAt?: string | null;
   deletedAt?: string | null;
 };
+export type LyricLine = { timeMs: number; text: string };
+export type LyricsMode = 'NONE' | 'PLAIN' | 'SYNCED';
+
 export type TrackInAlbum = {
   id: string;
   code: string;
@@ -64,6 +67,7 @@ export type TrackInAlbum = {
   durationSec: number;
   explicit: boolean;
   playCount: number;
+  lyricsMode: LyricsMode;
   featuredArtists: ArtistRef[];
   hidden?: boolean;
   hasAudio?: boolean;
@@ -76,6 +80,7 @@ export type TrackSummary = {
   durationSec: number;
   explicit: boolean;
   playCount: number;
+  lyricsMode: LyricsMode;
   featuredArtists: ArtistRef[];
   artist: ArtistRef;
   album: {
@@ -86,7 +91,11 @@ export type TrackSummary = {
     releaseDate: string;
   };
 };
-export type TrackDetail = TrackSummary & { lyrics: string | null; hidden?: boolean };
+export type TrackDetail = TrackSummary & {
+  lyrics: string | null;
+  syncedLyrics: LyricLine[] | null;
+  hidden?: boolean;
+};
 export type StatusLogEntry = {
   id: string;
   from: ReleaseStatus | null;

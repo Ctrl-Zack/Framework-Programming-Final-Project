@@ -14,7 +14,7 @@ function isTyping(e: KeyboardEvent): boolean {
   return e.key.startsWith('Arrow') && target.closest(ARROW_CONTROLS) !== null;
 }
 
-export function usePlayerShortcuts() {
+export function usePlayerShortcuts(opts?: { onToggleLyrics?: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -33,10 +33,11 @@ export function usePlayerShortcuts() {
       else if (e.key === 'ArrowLeft') player.seek(player.currentTime - SEEK_STEP_SEC);
       else if (e.key === 'ArrowRight') player.seek(player.currentTime + SEEK_STEP_SEC);
       else if (e.key.toLowerCase() === 'm') player.toggleMute();
+      else if (e.key.toLowerCase() === 'l' && opts?.onToggleLyrics) opts.onToggleLyrics();
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [opts]);
 }
