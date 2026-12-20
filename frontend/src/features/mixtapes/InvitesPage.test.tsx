@@ -5,8 +5,11 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@/api/client';
 import type { Invite } from '@/api/types';
-import { useUiStore } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { InvitesPage } from './InvitesPage';
+
+// Toasts go through one function (lib/toast.ts); the tests check what it was asked to show.
+vi.mock('@/lib/toast', () => ({ toast: vi.fn() }));
 
 const invite = {
   playlist: { id: 'pl-1', title: 'Late Night Mixtape', cassetteColor: '#1b998b', coverUrl: null },
@@ -32,15 +35,11 @@ function renderPage() {
 }
 
 describe('InvitesPage', () => {
-  beforeEach(() => useUiStore.setState({ toasts: [] }));
+  beforeEach(() => vi.mocked(toast).mockClear());
 
   it.each(['Accept', 'Decline'])('a failed %s is reported in a toast', async (button) => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: button }));
-    await vi.waitFor(() =>
-      expect(useUiStore.getState().toasts).toEqual([
-        expect.objectContaining({ message: 'Invite not found', tone: 'error' }),
-      ]),
-    );
+    await vi.waitFor(() => expect(toast).toHaveBeenCalledWith('Invite not found', 'error'));
   });
 });

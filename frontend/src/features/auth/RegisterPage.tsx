@@ -4,9 +4,9 @@ import { MailCheck } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { authApi } from '@/api/endpoints/auth';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { registerSchema, type RegisterValues } from '@/lib/schemas';
 
 export function RegisterPage() {
@@ -26,7 +26,7 @@ export function RegisterPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl">Create an account</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Create an account</h1>
       <form
         onSubmit={form.handleSubmit((v) => register.mutate(v))}
         noValidate
@@ -68,13 +68,13 @@ export function RegisterPage() {
           error={errors.artistName?.message}
           {...form.register('artistName')}
         />
-        <Button type="submit" loading={register.isPending}>
+        <Button type="submit" size="lg" className="w-full" loading={register.isPending}>
           Sign up
         </Button>
       </form>
       <p className="mt-4 text-sm text-muted-foreground">
         Already have an account?{' '}
-        <Link to="/login" className="underline hover:text-paper">
+        <Link to="/login" className="underline hover:text-foreground">
           Log in
         </Link>
       </p>
@@ -86,14 +86,14 @@ function CheckEmail({ email }: { email: string }) {
   return (
     <div className="text-center" role="status">
       <MailCheck size={40} className="mx-auto mb-3 text-primary" aria-hidden />
-      <h1 className="mb-2 text-2xl">Check your email</h1>
+      <h1 className="mb-2 text-2xl font-bold tracking-tight">Check your email</h1>
       <p className="text-muted-foreground">
-        We sent a verification link to <strong className="text-paper">{email}</strong>. Open it to
-        verify your account, then log in.
+        We sent a verification link to <strong className="text-foreground">{email}</strong>. Open it
+        to verify your account, then log in.
       </p>
       <Link
         to="/login"
-        className="mt-6 inline-block rounded-md bg-primary px-4 py-2 font-semibold text-ink"
+        className="mt-6 inline-block rounded-md bg-primary px-4 py-2 font-semibold text-background"
       >
         Go to log in
       </Link>

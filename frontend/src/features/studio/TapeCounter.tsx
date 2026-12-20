@@ -29,16 +29,16 @@ export function TapeCounter({ value, label, valueText, tone = 'normal' }: Props)
       aria-valuetext={valueText}
       className={cn(
         'inline-flex gap-1 rounded-md bg-black p-1.5 ring-2',
-        tone === 'normal' && 'ring-shelf-line',
-        tone === 'warn' && 'ring-warn',
-        tone === 'danger' && 'ring-danger',
+        tone === 'normal' && 'ring-border',
+        tone === 'warn' && 'ring-warning',
+        tone === 'danger' && 'ring-destructive',
       )}
     >
       {digits.map((digit, i) => (
         <span
           key={i}
           aria-hidden="true"
-          className="relative h-[1.4em] w-[0.9em] overflow-hidden rounded-sm bg-[#14171d] text-3xl font-bold tabular-nums leading-[1.4em] text-paper shadow-[inset_0_6px_6px_rgba(0,0,0,0.8),inset_0_-6px_6px_rgba(0,0,0,0.8)]"
+          className="relative h-[1.4em] w-[0.9em] overflow-hidden rounded-sm bg-[#14171d] text-3xl font-bold tabular-nums leading-[1.4em] text-foreground shadow-[inset_0_6px_6px_rgba(0,0,0,0.8),inset_0_-6px_6px_rgba(0,0,0,0.8)]"
         >
           <span
             className="absolute inset-x-0 top-0 flex flex-col items-center transition-transform duration-700 ease-out motion-reduce:transition-none"

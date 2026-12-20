@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { authApi } from '@/api/endpoints/auth';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { safeNext } from '@/lib/safeNext';
 import { loginSchema, type LoginValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
@@ -25,7 +25,7 @@ export function LoginPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl">Log in</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Log in</h1>
       <form
         onSubmit={form.handleSubmit((v) => login.mutate(v))}
         noValidate
@@ -47,15 +47,18 @@ export function LoginPage() {
           error={errors.password?.message}
           {...form.register('password')}
         />
-        <Button type="submit" loading={login.isPending}>
+        <Button type="submit" size="lg" className="w-full" loading={login.isPending}>
           Log in
         </Button>
       </form>
       <div className="mt-4 flex justify-between text-sm">
-        <Link to="/forgot-password" className="text-muted-foreground underline hover:text-paper">
+        <Link
+          to="/forgot-password"
+          className="text-muted-foreground underline hover:text-foreground"
+        >
           Forgot password?
         </Link>
-        <Link to="/register" className="text-muted-foreground underline hover:text-paper">
+        <Link to="/register" className="text-muted-foreground underline hover:text-foreground">
           Create an account
         </Link>
       </div>

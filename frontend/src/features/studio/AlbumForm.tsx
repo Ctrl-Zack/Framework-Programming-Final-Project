@@ -5,18 +5,18 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import type { AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail, Genre } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Artwork } from '@/components/Artwork';
 import { QueryState } from '@/components/QueryState';
 import { TapeColorPicker } from '@/components/TapeColorPicker';
 import { TapeStylePicker } from '@/components/TapeStylePicker';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { todayKey } from '@/lib/dates';
 import { albumSchema, type AlbumValues } from '@/lib/schemas';
 import { canChange } from './editRules';
 
 const field =
-  'rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal disabled:opacity-50';
+  'rounded-xl border border-input bg-input/30 px-3 py-2 font-normal disabled:opacity-50';
 
 type Props = {
   /** Edit this album; without it the form creates one. */
@@ -106,7 +106,7 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
                 </option>
               ))}
             </select>
-            {errors.genreId && <span className="text-danger">{errors.genreId.message}</span>}
+            {errors.genreId && <span className="text-destructive">{errors.genreId.message}</span>}
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             Release date
@@ -117,7 +117,7 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
               className={field}
             />
             {errors.releaseDate && (
-              <span className="text-danger">{errors.releaseDate.message}</span>
+              <span className="text-destructive">{errors.releaseDate.message}</span>
             )}
           </label>
         </div>
@@ -129,7 +129,9 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
             {...form.register('description')}
             className={field}
           />
-          {errors.description && <span className="text-danger">{errors.description.message}</span>}
+          {errors.description && (
+            <span className="text-destructive">{errors.description.message}</span>
+          )}
         </label>
         {album && !structure && details && (
           <p className="text-xs text-muted-foreground">

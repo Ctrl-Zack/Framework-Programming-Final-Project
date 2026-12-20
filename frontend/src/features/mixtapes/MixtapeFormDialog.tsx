@@ -5,16 +5,17 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Artwork } from '@/components/Artwork';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { TapeColorPicker } from '@/components/TapeColorPicker';
-import { TextField } from '@/components/TextField';
+import { CheckboxField, RadioChoices } from '@/components/ChoiceFields';
+import { TextareaField, TextField } from '@/components/FormField';
 import { mixtapeSchema, type MixtapeValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
 
-/** What the tape shows while the form is being filled in. */
+/** What the artwork shows while the form is being filled in. */
 export type MixtapeDraft = { title: string; color: string };
 
 type DialogProps = {
@@ -24,15 +25,14 @@ type DialogProps = {
 };
 
 /**
- * "New mixtape" (US-05) with a live 2D tape preview. The 3D tape cannot be drawn inside a
- * modal dialog (the browser keeps it above the page's canvas), so editing an existing
- * mixtape happens on its page instead, next to its 3D tape (ADR-070).
+ * "New mixtape" (US-05) with a live artwork preview. Editing an existing mixtape happens on its
+ * page instead, in place, next to its artwork (ADR-070).
  */
 export function MixtapeFormDialog({ open, onClose, onSaved }: DialogProps) {
   return (
-    <Dialog open={open} onClose={onClose} title="New mixtape" wide>
+    <Modal open={open} onClose={onClose} title="New mixtape" wide>
       <NewMixtape onSaved={onSaved} />
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -60,7 +60,7 @@ type FormProps = {
   onSaved: (mixtape: PlaylistDetail) => void;
   /** Shows a Cancel button (the inline editor on the mixtape page). */
   onCancel?: () => void;
-  /** Called as the title or colour changes, for a live tape preview. */
+  /** Called as the title or colour changes, for a live artwork preview. */
   onDraft?: (draft: MixtapeDraft) => void;
 };
 
@@ -89,7 +89,7 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
   });
   const { errors } = form.formState;
 
-  // Report the title and colour as they change, for the tape preview.
+  // Report the title and colour as they change, for the artwork preview.
   const [title, color] = useWatch({ control: form.control, name: ['title', 'cassetteColor'] });
   useEffect(() => onDraft?.({ title: title.trim(), color }), [title, color, onDraft]);
 
@@ -102,55 +102,65 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
       {/* For example 403 "verify your email to make a mixtape public". */}
       <FormAlert error={save.error} />
       <TextField label="Title" error={errors.title?.message} {...form.register('title')} />
-      <label className="flex flex-col gap-1 text-sm font-medium">
-        Description (optional)
-        <textarea
-          rows={3}
-          {...form.register('description')}
-          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
-        />
-        {errors.description && <span className="text-danger">{errors.description.message}</span>}
-      </label>
-      <fieldset className="flex flex-col gap-1 text-sm">
-        <legend className="mb-1 font-medium">Who can see it</legend>
-        <label className="flex items-center gap-2">
-          <input type="radio" value="PRIVATE" {...form.register('visibility')} /> Private: only you
-          and collaborators
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" value="UNLISTED" {...form.register('visibility')} /> Unlisted: anyone
-          with the link
-        </label>
-        <label className="flex items-center gap-2">
-          <input
-            type="radio"
-            value="PUBLIC"
-            disabled={!verified}
-            {...form.register('visibility')}
-          />{' '}
-          Public: in search
-          {!verified && <span className="text-muted-foreground">(verify your email first)</span>}
-        </label>
-      </fieldset>
+      <TextareaField
+        label="Description (optional)"
+        rows={3}
+        error={errors.description?.message}
+        {...form.register('description')}
+      />
+      <Controller
+        control={form.control}
+        name="visibility"
+        render={({ field }) => (
+          <RadioChoices
+            legend="Who can see it"
+            value={field.value}
+            onChange={field.onChange}
+            options={[
+              { value: 'PRIVATE', label: 'Private: only you and collaborators' },
+              { value: 'UNLISTED', label: 'Unlisted: anyone with the link' },
+              {
+                value: 'PUBLIC',
+                disabled: !verified,
+                label: (
+                  <>
+                    Public: in search
+                    {!verified && (
+                      <span className="text-muted-foreground">(verify your email first)</span>
+                    )}
+                  </>
+                ),
+              },
+            ]}
+          />
+        )}
+      />
       <Controller
         control={form.control}
         name="cassetteColor"
         render={({ field, fieldState }) => (
           <TapeColorPicker
-            label="Tape colour"
+            label="Colour"
             value={field.value}
             onChange={field.onChange}
             error={fieldState.error?.message}
           />
         )}
       />
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" {...form.register('allowDuplicates')} /> Allow the same track more
-        than once
-      </label>
+      <Controller
+        control={form.control}
+        name="allowDuplicates"
+        render={({ field }) => (
+          <CheckboxField
+            label="Allow the same track more than once"
+            checked={field.value}
+            onChange={field.onChange}
+          />
+        )}
+      />
       <div className="flex justify-end gap-2">
         {onCancel && (
-          <Button type="button" variant="ghost" onClick={onCancel}>
+          <Button type="button" variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
         )}

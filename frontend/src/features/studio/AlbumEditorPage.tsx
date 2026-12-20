@@ -2,14 +2,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ExternalLink, ImageUp } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { GlassLink } from '@/components/glass/GlassLink';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail, StatusLogEntry } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Artwork } from '@/components/Artwork';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
@@ -17,10 +16,11 @@ import { PageSkeleton } from '@/components/Skeleton';
 import { formatLength, plural } from '@/lib/format';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { AlbumForm } from './AlbumForm';
-import { canChange, ownerAction, TYPE_LABEL } from './editRules';
-import { StatusBadge } from './StudioLayout';
+import { TYPE_LABEL } from '@/lib/labels';
+import { canChange, ownerAction } from './editRules';
+import { StatusBadge } from '@/components/StatusBadge';
 import { StatusTimeline } from './StatusTimeline';
 import { TracksSection } from './TracksSection';
 
@@ -104,9 +104,11 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
           <div className="mt-2 flex flex-wrap gap-2">
             <StatusActions album={album} onChanged={refresh} />
             {status === 'PUBLISHED' && (
-              <GlassLink to={`/album/${album.id}`}>
-                <ExternalLink size={16} /> Public page
-              </GlassLink>
+              <Button asChild variant="secondary">
+                <Link to={`/album/${album.id}`}>
+                  <ExternalLink /> Public page
+                </Link>
+              </Button>
             )}
             {canChange(status, 'structure') && <CoverUpload album={album} onUploaded={refresh} />}
           </div>
@@ -114,18 +116,24 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
       </header>
 
       {rejection && (
-        <p role="status" className="rounded-md border border-danger/60 bg-danger/10 p-3 text-sm">
+        <p
+          role="status"
+          className="rounded-md border border-destructive/60 bg-destructive/10 p-3 text-sm"
+        >
           Rejected: “{rejection}”. Reopen the album to fix it and submit again.
         </p>
       )}
       {takedown && (
-        <p role="status" className="rounded-md border border-danger/60 bg-danger/10 p-3 text-sm">
+        <p
+          role="status"
+          className="rounded-md border border-destructive/60 bg-destructive/10 p-3 text-sm"
+        >
           Taken down{takedown.reason ? `: “${takedown.reason}”` : ' by you'}. A taken-down album
           cannot be edited; it can only be deleted.
         </p>
       )}
       {status === 'PENDING_REVIEW' && (
-        <p role="status" className="rounded-md border border-warn/60 bg-warn/10 p-3 text-sm">
+        <p role="status" className="rounded-md border border-warning/60 bg-warning/10 p-3 text-sm">
           In review. Nothing can change until an admin approves or rejects it.
         </p>
       )}
@@ -185,12 +193,12 @@ function StatusActions({
         </Button>
       )}
       {action === 'unpublish' && (
-        <Button variant="ghost" onClick={() => setOpen('unpublish')}>
+        <Button variant="secondary" onClick={() => setOpen('unpublish')}>
           Unpublish
         </Button>
       )}
       {canChange(album.status!, 'delete') && (
-        <Button variant="danger" onClick={() => setOpen('delete')}>
+        <Button variant="destructive" onClick={() => setOpen('delete')}>
           Delete
         </Button>
       )}
@@ -225,7 +233,7 @@ function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title="Submit for review">
+    <Modal open={open} onClose={onClose} title="Submit for review">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           An admin checks the release. Once approved it goes live on its release date. While in
@@ -245,7 +253,7 @@ function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
           Submit
         </Button>
       </div>
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -259,21 +267,25 @@ function UnpublishDialog({ album, open, onClose, onDone }: ActionDialogProps) {
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title="Unpublish album">
+    <Modal open={open} onClose={onClose} title="Unpublish album">
       <p className="mb-4 text-sm">
         <strong>{album.title}</strong> disappears from search and the catalogue, and its tracks stop
         streaming. A taken-down album cannot be published again; it can only be deleted.
       </p>
       <FormAlert error={unpublish.error} />
       <div className="mt-2 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={() => unpublish.mutate()} loading={unpublish.isPending} variant="danger">
+        <Button
+          onClick={() => unpublish.mutate()}
+          loading={unpublish.isPending}
+          variant="destructive"
+        >
           Unpublish
         </Button>
       </div>
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -291,20 +303,20 @@ function DeleteDialog({ album, open, onClose }: Omit<ActionDialogProps, 'onDone'
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title="Delete album">
+    <Modal open={open} onClose={onClose} title="Delete album">
       <p className="mb-4 text-sm">
         Delete <strong>{album.title}</strong>, its tracks and files? This cannot be undone.
       </p>
       <FormAlert error={remove.error} />
       <div className="mt-2 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>
+        <Button variant="secondary" onClick={onClose}>
           Cancel
         </Button>
-        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="danger">
+        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="destructive">
           Delete
         </Button>
       </div>
-    </Dialog>
+    </Modal>
   );
 }
 

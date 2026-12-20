@@ -5,17 +5,19 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import { libraryApi } from '@/api/endpoints/library';
 import { queryKeys } from '@/api/queryKeys';
 import type { ArtistDetail } from '@/api/types';
-import { ActionRow } from '@/components/ActionRow';
-import { Button } from '@/components/Button';
+import { ActionBar } from '@/components/ActionBar';
+import { Button } from '@/components/ui/button';
 import { AlbumCard, Avatar, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
-import { Hero } from '@/components/Hero';
+import { PageHeader } from '@/components/PageHeader';
+import { Section } from '@/components/Section';
+import { EmptyState } from '@/components/EmptyState';
 import { PageSkeleton } from '@/components/Skeleton';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { TrackList } from '@/features/player/TrackList';
 import { useListPlayback } from '@/features/player/useListPlayback';
 import { plural } from '@/lib/format';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 /** Artist page (FRONTEND_PLAN 6, R3): hero with play and follow, top tracks, discography. */
 export function ArtistPage() {
@@ -40,10 +42,9 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
   const playback = useListPlayback(a.topTracks);
   return (
     <article className="flex flex-col gap-8">
-      <Hero
-        // An artist has no tape of their own: the newest release's colour tints the hero.
+      <PageHeader
+        // An artist has no colour of their own: the newest release's colour tints the header.
         color={a.albums[0]?.cassette.color}
-        coverUrl={a.avatarUrl}
         art={
           <Avatar name={a.artistName} url={a.avatarUrl} className="size-32 text-5xl sm:size-40" />
         }
@@ -51,29 +52,21 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
         kicker="Artist"
         title={a.artistName}
         meta={[plural(a.followerCount, 'follower'), plural(a.albums.length, 'release')]}
-        actions={
-          <ActionRow
-            name={`top tracks of ${a.artistName}`}
-            playing={playback.playing}
-            onPlay={playback.onPlay}
-            playDisabled={a.topTracks.length === 0}
-            toggle={<FollowButton artist={a} />}
-          />
-        }
+      />
+      <ActionBar
+        name={`top tracks of ${a.artistName}`}
+        playing={playback.playing}
+        onPlay={playback.onPlay}
+        playDisabled={a.topTracks.length === 0}
+        toggle={<FollowButton artist={a} />}
       />
       {a.bio && <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{a.bio}</p>}
-      <section aria-labelledby="top-tracks">
-        <h2 id="top-tracks" className="mb-2 text-2xl">
-          Top tracks
-        </h2>
+      <Section title="Top tracks">
         <TrackList tracks={a.topTracks} showPlays />
-      </section>
-      <section aria-labelledby="discography">
-        <h2 id="discography" className="mb-2 text-2xl">
-          Discography
-        </h2>
+      </Section>
+      <Section title="Discography">
         {a.albums.length === 0 ? (
-          <p className="text-muted-foreground">No releases yet.</p>
+          <EmptyState title="No releases yet" />
         ) : (
           <CardGrid>
             {a.albums.map((album) => (
@@ -81,7 +74,7 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
             ))}
           </CardGrid>
         )}
-      </section>
+      </Section>
     </article>
   );
 }
@@ -106,13 +99,14 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
   const following = artist.following === true;
   return (
     <Button
-      // The toggle beside Play is clear glass; the word stays, as a person icon alone is unclear.
-      variant="ghost"
+      // An outlined pill beside Play; the word stays, as a person icon alone is unclear.
+      variant="outline"
+      className="h-9 rounded-full px-4 active:scale-[0.97]"
       aria-pressed={following}
       loading={follow.isPending}
       onClick={requireLogin(() => follow.mutate(!following))}
     >
-      {following ? <UserCheck size={16} /> : <UserPlus size={16} />}{' '}
+      {!follow.isPending && (following ? <UserCheck /> : <UserPlus />)}
       {following ? 'Following' : 'Follow'}
     </Button>
   );

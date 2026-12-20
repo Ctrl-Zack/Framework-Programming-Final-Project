@@ -37,8 +37,8 @@ describe('TrackList menu', () => {
     );
     const menuButton = screen.getByLabelText('More actions for Rewind Morning');
     await userEvent.click(menuButton);
-    await userEvent.click(screen.getByRole('button', { name: /Play next/ }));
-    expect(menuButton.closest('details')).not.toHaveAttribute('open');
+    await userEvent.click(screen.getByRole('menuitem', { name: /Play next/ }));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(menuButton).toHaveFocus();
   });
 });

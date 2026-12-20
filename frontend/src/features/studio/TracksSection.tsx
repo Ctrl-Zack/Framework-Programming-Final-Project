@@ -5,14 +5,14 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { studioApi } from '@/api/endpoints/studio';
 import type { AlbumDetail, TrackInAlbum } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { formatDuration } from '@/lib/format';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
 import { AUDIO_MAX_BYTES, AUDIO_TYPES, BULK_MAX_FILES } from '@/lib/uploadLimits';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { canChange } from './editRules';
 import { swapTracks } from './moveTrack';
 import { TrackEditDialog } from './TrackEditDialog';
@@ -21,7 +21,7 @@ import { UploadDropzone } from './UploadDropzone';
 type Props = { album: AlbumDetail; ownArtistId: string; onChanged: () => Promise<unknown> };
 
 const iconButton =
-  'rounded-full p-1.5 text-muted-foreground hover:bg-paper/8 hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent';
+  'rounded-full p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-30 disabled:hover:bg-transparent';
 
 /** The album's tracks: upload (single or bulk), order, edit, hide, replace audio, delete. */
 export function TracksSection({ album, ownArtistId, onChanged }: Props) {
@@ -117,16 +117,16 @@ function TrackRow({
   onReplace,
 }: RowProps) {
   return (
-    <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 glass-row px-2 py-2">
+    <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 rounded-md transition-colors hover:bg-accent/60 px-2 py-2">
       <span className="text-center text-muted-foreground tabular-nums">{t.trackNumber}</span>
       <div className="min-w-0">
         <p className="truncate font-medium">
           {t.title}
           {t.explicit && (
-            <span className="ml-2 rounded bg-muted-foreground px-1 text-xs text-ink">E</span>
+            <span className="ml-2 rounded bg-muted-foreground px-1 text-xs text-background">E</span>
           )}
-          {t.hidden && <span className="ml-2 text-xs text-warn">hidden</span>}
-          {t.hasAudio === false && <span className="ml-2 text-xs text-danger">no audio</span>}
+          {t.hidden && <span className="ml-2 text-xs text-warning">hidden</span>}
+          {t.hasAudio === false && <span className="ml-2 text-xs text-destructive">no audio</span>}
         </p>
         <p className="truncate text-sm text-muted-foreground">
           {formatDuration(t.durationSec)}
@@ -239,7 +239,7 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
   const busy = progress !== null;
 
   return (
-    <div className="glass grid gap-6 rounded-3xl p-4 md:grid-cols-2">
+    <div className="rounded-lg bg-secondary/50 grid gap-6  p-4 md:grid-cols-2">
       <form
         onSubmit={form.handleSubmit((v) => file && single.mutate(v))}
         noValidate

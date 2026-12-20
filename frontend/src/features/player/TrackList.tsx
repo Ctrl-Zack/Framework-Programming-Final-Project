@@ -1,16 +1,20 @@
-import { Flag, Heart, ListEnd, ListPlus, ListStart, Pause, Play } from 'lucide-react';
+import { Flag, ListEnd, ListPlus, ListStart, Pause, Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import type { TrackSummary } from '@/api/types';
+import { Equalizer } from '@/components/Equalizer';
+import { LikeButton } from '@/components/LikeButton';
 import { MoreMenu, type MoreItem } from '@/components/MoreMenu';
+import { Badge } from '@/components/ui/badge';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { useLikedIds, useToggleLike } from '@/features/library/useLikes';
 import { AddToMixtapeDialog } from '@/features/mixtapes/AddToMixtapeDialog';
 import { ReportDialog } from '@/features/report/ReportDialog';
+import { LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { formatCount, formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 type Props = {
   tracks: TrackSummary[];
@@ -108,8 +112,10 @@ function TrackRow({
   return (
     <li
       className={cn(
-        'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 glass-row px-2 py-2',
-        isCurrent && 'bg-paper/6',
+        // Hover tints the row; the current row keeps a light tint (SHADCN_PLAN 5, track row).
+        'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 focus-within:bg-accent/60',
+        LIST_ROW,
+        isCurrent && 'bg-accent/40',
         !available && 'opacity-50',
       )}
     >
@@ -120,23 +126,34 @@ function TrackRow({
         <span
           aria-hidden={available && !isCurrent ? true : undefined}
           className={cn(
+            'tabular-nums',
             available && 'group-focus-within:invisible group-hover:invisible',
             available && isCurrent && 'invisible',
           )}
         >
           {number}
         </span>
+        {/* The current row shows bouncing bars instead of its number until it is hovered. */}
+        {isCurrent && (
+          <Equalizer
+            playing={isPlaying}
+            className="absolute inset-0 m-auto w-fit group-focus-within:invisible group-hover:invisible"
+          />
+        )}
         {available && (
           <button
             type="button"
             onClick={isCurrent ? playerStore.getState().toggle : onPlay}
             aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
             className={cn(
-              'absolute inset-0 mx-auto grid size-8 place-items-center rounded-full hover:bg-paper/8 hover:text-paper',
-              !isCurrent && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+              'absolute inset-0 mx-auto grid size-8 place-items-center rounded-full text-foreground opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 active:scale-90',
             )}
           >
-            {isPlaying ? <Pause size={16} /> : <Play size={16} />}
+            {isPlaying ? (
+              <Pause className="size-4 fill-current" />
+            ) : (
+              <Play className="size-4 fill-current" />
+            )}
           </button>
         )}
       </span>
@@ -145,12 +162,13 @@ function TrackRow({
         <p className={cn('truncate font-medium', isCurrent && 'text-primary')}>
           {track.title}
           {track.explicit && (
-            <span
+            <Badge
               title="Explicit"
-              className="ml-2 rounded bg-muted-foreground px-1 text-xs font-bold text-ink"
+              variant="secondary"
+              className="ml-2 h-4 rounded-sm px-1 text-[0.65rem] font-bold"
             >
               E
-            </span>
+            </Badge>
           )}
           {!available && <span className="ml-2 text-xs text-muted-foreground">(unavailable)</span>}
         </p>
@@ -184,15 +202,16 @@ function TrackRow({
         {showPlays && (
           <span className="mr-2 hidden sm:inline">{formatCount(track.playCount)} plays</span>
         )}
-        <button
-          type="button"
-          onClick={requireLogin(() => toggleLike.mutate({ trackId: track.id, liked: !liked }))}
-          aria-label={liked ? `Unlike ${track.title}` : `Like ${track.title}`}
-          aria-pressed={liked}
-          className="rounded-full p-2 hover:bg-paper/8"
-        >
-          <Heart size={16} className={cn(liked && 'fill-primary text-primary')} />
-        </button>
+        <LikeButton
+          size="sm"
+          title={track.title}
+          liked={liked}
+          onToggle={requireLogin(() => toggleLike.mutate({ trackId: track.id, liked: !liked }))}
+          // Only liked hearts stay visible; the others show on hover, like the reference app.
+          className={cn(
+            !liked && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+          )}
+        />
         <span className="w-12 text-right tabular-nums">{formatDuration(track.durationSec)}</span>
         <TrackMenu
           track={track}

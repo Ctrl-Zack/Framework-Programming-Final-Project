@@ -1,20 +1,15 @@
-import { cn } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * Loading placeholders shaped like what is coming (ADR-072), so the page does not jump when the
- * data arrives. They are decoration: `QueryState` announces "Loading …" for screen readers.
- * The pulse stops with reduced motion.
+ * data arrives. Built on shadcn's Skeleton (a pulse that stops with reduced motion). They are
+ * decoration: `QueryState` announces "Loading …" for screen readers.
  */
 export function Bone({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn('rounded-xl bg-paper/6 motion-safe:animate-pulse', className)}
-    />
-  );
+  return <Skeleton aria-hidden="true" className={className} />;
 }
 
-/** A grid of tape cards (albums, mixtapes) or round artist cards. */
+/** A grid of cards (albums, mixtapes) or round artist cards. */
 export function CardGridSkeleton({
   count = 6,
   round = false,
@@ -23,10 +18,10 @@ export function CardGridSkeleton({
   round?: boolean;
 }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="flex flex-col gap-2 p-2">
-          <Bone className={round ? 'mx-auto size-24 rounded-full' : 'aspect-[8/5] w-full'} />
+        <div key={i} className="flex flex-col gap-2 p-3">
+          <Bone className={round ? 'aspect-square w-full rounded-full' : 'aspect-square w-full'} />
           <Bone className="h-4 w-3/4" />
           <Bone className="h-3 w-1/2" />
         </div>
@@ -81,19 +76,19 @@ export function FiguresSkeleton({
   );
 }
 
-/** A detail page: the tape, a title block, then a track list (album, artist, mixtape, editor). */
+/** A detail page: the artwork, a title block, then a track list (album, artist, mixtape, editor). */
 export function PageSkeleton() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end gap-6">
-        <Bone className="aspect-[8/5] w-72" />
+        <Bone className="aspect-square w-44 lg:w-52" />
         <div className="flex flex-col gap-3">
           <Bone className="h-3 w-32" />
-          <Bone className="h-10 w-72" />
+          <Bone className="h-12 w-72" />
           <Bone className="h-4 w-48" />
-          <Bone className="h-10 w-40" />
         </div>
       </div>
+      <Bone className="size-14 rounded-full" />
       <TrackListSkeleton />
     </div>
   );

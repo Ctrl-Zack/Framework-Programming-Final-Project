@@ -1,4 +1,3 @@
-import { GlassTabs } from '@/components/glass/GlassTabs';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -8,9 +7,11 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { Paginated } from '@/api/types';
 import type { QueryKey } from '@tanstack/react-query';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { AlbumCard, ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
-import { Hero } from '@/components/Hero';
+import { EmptyState } from '@/components/EmptyState';
+import { NavTabs } from '@/components/NavTabs';
+import { PageHeader } from '@/components/PageHeader';
 import { Pagination } from '@/components/Pagination';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { QueryState } from '@/components/QueryState';
@@ -35,11 +36,11 @@ export function LibraryPage() {
 
   return (
     <section className="flex flex-col gap-4">
-      <Hero
+      <PageHeader
         title="Your library"
         meta={['Liked tracks, saved albums, the artists you follow and your mixtapes.']}
       />
-      <GlassTabs
+      <NavTabs
         label="Library lists"
         tabs={TABS.map((t) => ({ to: `?tab=${t.id}`, label: t.label, current: t.id === tab }))}
       />
@@ -83,7 +84,7 @@ function PagedList<T>({
     return (
       <QueryState isPending={list.isPending} error={list.error} what={name} skeleton={skeleton} />
     );
-  if (list.data.meta.total === 0) return <p className="text-muted-foreground">{empty}</p>;
+  if (list.data.meta.total === 0) return <EmptyState title={`No ${name} yet`}>{empty}</EmptyState>;
   return (
     <>
       {render(list.data.data)}
@@ -148,7 +149,7 @@ function Mixtapes({ scope, ...p }: ListProps & { scope: 'owned' | 'shared' }) {
     <>
       {scope === 'owned' && (
         <Button className="self-start" onClick={() => setCreating(true)}>
-          <Plus size={16} /> New mixtape
+          <Plus /> New mixtape
         </Button>
       )}
       <PagedList

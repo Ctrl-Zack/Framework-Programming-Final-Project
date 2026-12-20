@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
 import { authApi } from '@/api/endpoints/auth';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { resetPasswordSchema, type ResetPasswordValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
 
@@ -24,10 +24,10 @@ export function ResetPasswordPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl">Choose a new password</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Choose a new password</h1>
       {reset.isSuccess ? (
         <div role="status">
-          <p className="text-ok">Your password was changed.</p>
+          <p className="text-success">Your password was changed.</p>
           <Link to="/login" className="mt-4 inline-block underline">
             Log in with the new password
           </Link>
@@ -48,7 +48,7 @@ export function ResetPasswordPage() {
             error={form.formState.errors.password?.message}
             {...form.register('password')}
           />
-          <Button type="submit" loading={reset.isPending}>
+          <Button type="submit" size="lg" className="w-full" loading={reset.isPending}>
             Change password
           </Button>
         </form>

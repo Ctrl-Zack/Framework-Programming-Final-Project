@@ -1,4 +1,4 @@
-import { GlassTabs } from '@/components/glass/GlassTabs';
+import { NavTabs } from '@/components/NavTabs';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -6,18 +6,18 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { CardGrid } from '@/components/Cards';
 import { Artwork } from '@/components/Artwork';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { plural } from '@/lib/format';
 import { AlbumForm } from './AlbumForm';
-import { STATUS_LABEL, TYPE_LABEL } from './editRules';
-import { StatusBadge } from './StudioLayout';
+import { STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
+import { StatusBadge } from '@/components/StatusBadge';
 
 const STATUSES = Object.keys(STATUS_LABEL) as ReleaseStatus[];
 
@@ -41,7 +41,7 @@ export function AlbumsListPage() {
           <Plus size={16} /> New album
         </Button>
       </div>
-      <GlassTabs
+      <NavTabs
         label="Filter by status"
         tabs={[undefined, ...STATUSES].map((s) => ({
           to: s ? `?status=${s}` : '?',
@@ -77,7 +77,10 @@ export function AlbumsListPage() {
 
 function StudioAlbumCard({ album }: { album: AlbumSummary }) {
   return (
-    <Link to={`/studio/albums/${album.id}`} className="group glass-row flex flex-col gap-2 p-2">
+    <Link
+      to={`/studio/albums/${album.id}`}
+      className="group rounded-md transition-colors hover:bg-accent/60 flex flex-col gap-2 p-2"
+    >
       <Artwork
         src={album.coverUrl}
         name={album.title}
@@ -107,10 +110,10 @@ function CreateAlbumDialog({ open, onClose }: { open: boolean; onClose: () => vo
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title="New album" wide>
+    <Modal open={open} onClose={onClose} title="New album" wide>
       <FormAlert error={create.error} />
       {/* Creating sends every field, so the partial type is complete here. */}
       <AlbumForm saving={create.isPending} onSave={(f) => create.mutate(f as AlbumFields)} />
-    </Dialog>
+    </Modal>
   );
 }

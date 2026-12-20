@@ -1,13 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useUiStore } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { FilePicker } from './FilePicker';
+
+// Toasts go through one function (lib/toast.ts); the tests check what it was asked to show.
+vi.mock('@/lib/toast', () => ({ toast: vi.fn() }));
 
 describe('FilePicker', () => {
   const onFiles = vi.fn();
   beforeEach(() => {
     onFiles.mockReset();
-    useUiStore.setState({ toasts: [] });
+    vi.mocked(toast).mockClear();
   });
 
   const choose = (file: File) => {
@@ -27,6 +30,6 @@ describe('FilePicker', () => {
   it('refuses a wrong type with a toast and no upload', () => {
     choose(new File(['x'], 'a.gif', { type: 'image/gif' }));
     expect(onFiles).not.toHaveBeenCalled();
-    expect(useUiStore.getState().toasts[0]?.message).toMatch(/not supported/);
+    expect(vi.mocked(toast).mock.calls[0]?.[0]).toMatch(/not supported/);
   });
 });

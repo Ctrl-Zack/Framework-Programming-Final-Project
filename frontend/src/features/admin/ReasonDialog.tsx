@@ -4,11 +4,11 @@ import { useForm } from 'react-hook-form';
 import { adminApi } from '@/api/endpoints/admin';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail } from '@/api/types';
-import { Button } from '@/components/Button';
-import { Dialog } from '@/components/Dialog';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { reasonSchema, type ReasonValues } from '@/lib/schemas';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 export type ReasonAction = 'reject' | 'takedown';
 type Target = { id: string; title: string; action: ReasonAction };
@@ -31,13 +31,9 @@ const TEXT: Record<ReasonAction, { title: string; button: string; done: string; 
 /** Reject or take down a release with a reason of 10-500 characters (US-08). */
 export function ReasonDialog({ target, onClose }: { target: Target | null; onClose: () => void }) {
   return (
-    <Dialog
-      open={target !== null}
-      onClose={onClose}
-      title={target ? TEXT[target.action].title : ''}
-    >
+    <Modal open={target !== null} onClose={onClose} title={target ? TEXT[target.action].title : ''}>
       {target && <ReasonForm target={target} onDone={onClose} />}
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -76,11 +72,11 @@ function ReasonForm({ target, onDone }: { target: Target; onDone: () => void }) 
         <textarea
           rows={4}
           {...form.register('reason')}
-          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
+          className="rounded-xl border border-input bg-input/30 px-3 py-2 font-normal"
         />
-        {error && <span className="text-danger">{error}</span>}
+        {error && <span className="text-destructive">{error}</span>}
       </label>
-      <Button type="submit" loading={act.isPending} variant="danger">
+      <Button type="submit" loading={act.isPending} variant="destructive">
         {text.button}
       </Button>
     </form>

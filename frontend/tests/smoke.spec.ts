@@ -27,7 +27,7 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
 
   // Track menu -> Add to mixtape -> New mixtape.
   await page.getByLabel('More actions for Rewind Morning').first().click();
-  await page.getByRole('button', { name: 'Add to mixtape…' }).click();
+  await page.getByRole('menuitem', { name: 'Add to mixtape…' }).click();
   await page
     .getByRole('dialog', { name: 'Add to mixtape' })
     .getByRole('button', { name: 'New mixtape' })
@@ -47,11 +47,11 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
   await expect(page.getByRole('heading', { name: tape })).toBeVisible();
   await expect(page.getByRole('main').getByText('Rewind Morning')).toBeVisible();
 
-  // Clean up (Delete is in the hero's "more" menu), then log out.
+  // Clean up (Delete is in the page's "more" menu), then log out.
   await page.getByLabel(`More actions for ${tape}`).click();
-  await page.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   await page
-    .getByRole('dialog', { name: 'Delete mixtape' })
+    .getByRole('alertdialog', { name: 'Delete mixtape' })
     .getByRole('button', { name: 'Delete' })
     .click();
   await expect(page).toHaveURL(/\/library\?tab=mixtapes/);

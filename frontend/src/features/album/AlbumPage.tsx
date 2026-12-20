@@ -6,8 +6,10 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import { libraryApi } from '@/api/endpoints/library';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail } from '@/api/types';
-import { ActionRow } from '@/components/ActionRow';
-import { Hero } from '@/components/Hero';
+import { ActionBar } from '@/components/ActionBar';
+import { PageHeader } from '@/components/PageHeader';
+import { StatusBadge } from '@/components/StatusBadge';
+import { Button } from '@/components/ui/button';
 import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
@@ -17,11 +19,11 @@ import { toTrackSummary } from '@/features/player/toTrackSummary';
 import { TrackList } from '@/features/player/TrackList';
 import { useListPlayback } from '@/features/player/useListPlayback';
 import { ReportDialog } from '@/features/report/ReportDialog';
-import { STATUS_LABEL, TYPE_LABEL } from '@/features/studio/editRules';
+import { TYPE_LABEL } from '@/lib/labels';
 import { formatLength, formatYear, plural } from '@/lib/format';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
-/** Album page (FRONTEND_PLAN 6, R3): hero with the tape, play, save, report in "more", tracks. */
+/** Album page (FRONTEND_PLAN 6, R3): header with the cover, play, save, report in "more", tracks. */
 export function AlbumPage() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: queryKeys.album(id), queryFn: () => catalogApi.album(id) });
@@ -52,9 +54,8 @@ function Album({ album }: { album: AlbumDetail }) {
 
   return (
     <article className="flex flex-col gap-6">
-      <Hero
+      <PageHeader
         color={album.cassette.color}
-        coverUrl={album.coverUrl}
         art={
           <Artwork
             src={album.coverUrl}
@@ -67,9 +68,7 @@ function Album({ album }: { album: AlbumDetail }) {
           <>
             {TYPE_LABEL[album.type]}, {album.genre.name}
             {album.status && album.status !== 'PUBLISHED' && (
-              <span className="ml-2 rounded-full bg-warn px-2 text-xs font-bold text-ink">
-                {STATUS_LABEL[album.status]}
-              </span>
+              <StatusBadge status={album.status} className="ml-2" />
             )}
           </>
         }
@@ -78,7 +77,7 @@ function Album({ album }: { album: AlbumDetail }) {
           <Link
             key="artist"
             to={`/artist/${album.artist.slug}`}
-            className="font-semibold text-paper hover:underline"
+            className="font-semibold text-foreground hover:underline"
           >
             {album.artist.artistName}
           </Link>,
@@ -88,25 +87,23 @@ function Album({ album }: { album: AlbumDetail }) {
           plural(album.trackCount, 'track'),
           formatLength(album.totalDurationSec),
         ]}
-        actions={
-          <ActionRow
-            name={album.title}
-            playing={playback.playing}
-            onPlay={playback.onPlay}
-            playDisabled={playable.length === 0}
-            toggle={<SaveButton album={album} />}
-            more={[
-              {
-                label: 'Report',
-                icon: <Flag size={16} />,
-                onSelect: requireLogin(() => setReporting(true)),
-              },
-            ]}
-          >
-            <AdminAlbumActions album={album} />
-          </ActionRow>
-        }
       />
+      <ActionBar
+        name={album.title}
+        playing={playback.playing}
+        onPlay={playback.onPlay}
+        playDisabled={playable.length === 0}
+        toggle={<SaveButton album={album} />}
+        more={[
+          {
+            label: 'Report',
+            icon: <Flag size={16} />,
+            onSelect: requireLogin(() => setReporting(true)),
+          },
+        ]}
+      >
+        <AdminAlbumActions album={album} />
+      </ActionBar>
       {album.description && (
         <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{album.description}</p>
       )}
@@ -144,16 +141,18 @@ function SaveButton({ album }: { album: AlbumDetail }) {
   const saved = album.saved === true;
   // An icon toggle beside Play (audit F7); the name says what pressing it means.
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="icon-lg"
       aria-pressed={saved}
       aria-label={saved ? 'Saved to your library' : 'Save to your library'}
       title={saved ? 'Saved to your library' : 'Save to your library'}
       disabled={save.isPending}
       onClick={requireLogin(() => save.mutate(!saved))}
-      className="grid size-11 place-items-center rounded-full border border-paper/15 hover:bg-paper/8 disabled:opacity-50"
+      className="size-11 rounded-full text-muted-foreground hover:text-foreground active:scale-90 [&_svg]:size-6"
     >
-      {saved ? <BookmarkCheck size={20} className="text-primary" /> : <Bookmark size={20} />}
-    </button>
+      {saved ? <BookmarkCheck className="text-primary" /> : <Bookmark />}
+    </Button>
   );
 }

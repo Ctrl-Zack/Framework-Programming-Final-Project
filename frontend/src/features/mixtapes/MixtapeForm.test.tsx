@@ -23,7 +23,7 @@ const renderForm = (onDraft = vi.fn(), onCancel = vi.fn()) => {
 };
 
 describe('MixtapeForm', () => {
-  it('reports the title and colour as they change, for the live tape', () => {
+  it('reports the title and colour as they change, for the live artwork', () => {
     const { onDraft } = renderForm();
     expect(onDraft).toHaveBeenLastCalledWith({ title: 'Road trip', color: '#2E86AB' });
     fireEvent.input(screen.getByLabelText('Title'), { target: { value: 'Night drive ' } });

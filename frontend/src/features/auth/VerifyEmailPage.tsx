@@ -28,12 +28,12 @@ export function VerifyEmailPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl">Verify email</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Verify email</h1>
       {!token && <p>This link has no token. Open the link from the email again.</p>}
       {verify.isPending && token && <p role="status">Verifying…</p>}
       {verify.isError && <FormAlert error={verify.error} />}
       {verify.isSuccess && (
-        <p role="status" className="text-ok">
+        <p role="status" className="text-success">
           Your email is verified.
         </p>
       )}

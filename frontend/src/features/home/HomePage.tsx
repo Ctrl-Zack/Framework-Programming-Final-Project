@@ -1,12 +1,16 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
-import { GlassLink } from '@/components/glass/GlassLink';
 import { browseApi } from '@/api/endpoints/browse';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { MailWarning } from 'lucide-react';
+import { Link } from 'react-router';
 import { AlbumCard, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
-import { Hero } from '@/components/Hero';
+import { PageHeader } from '@/components/PageHeader';
+import { Section } from '@/components/Section';
+import { EmptyState } from '@/components/EmptyState';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
@@ -16,17 +20,20 @@ export function HomePage() {
   const user = useAuthStore((s) => s.user);
   return (
     <div className="flex flex-col gap-10">
-      <Hero
-        title={user ? `Welcome back, ${user.displayName}` : 'Welcome to Ritmo'}
-        actions={
-          user &&
-          !user.emailVerified && (
-            <p className="rounded-xl border border-warn/60 bg-warn/10 px-3 py-2 text-sm">
+      <div className="flex flex-col gap-4">
+        <PageHeader
+          title={user ? `Welcome back, ${user.displayName}` : 'Welcome to Ritmo'}
+          titleClassName="sm:text-4xl xl:text-4xl"
+        />
+        {user && !user.emailVerified && (
+          <Alert className="max-w-xl border-warning/50 text-warning">
+            <MailWarning />
+            <AlertDescription className="text-foreground">
               Your email is not verified yet. Open the link we emailed you.
-            </p>
-          )
-        }
-      />
+            </AlertDescription>
+          </Alert>
+        )}
+      </div>
       <NewReleases />
       <Trending />
       <Genres />
@@ -45,10 +52,7 @@ function NewReleases() {
   });
   const albums = releases.data?.pages.flatMap((p) => p.data) ?? [];
   return (
-    <section aria-labelledby="new-releases">
-      <h2 id="new-releases" className="mb-3 text-2xl">
-        New releases
-      </h2>
+    <Section title="New releases">
       <QueryState
         isPending={releases.isPending}
         error={releases.error}
@@ -57,7 +61,7 @@ function NewReleases() {
       />
       {releases.data &&
         (albums.length === 0 ? (
-          <p className="text-muted-foreground">No releases yet. New albums show up here.</p>
+          <EmptyState title="No releases yet">New albums show up here.</EmptyState>
         ) : (
           <CardGrid>
             {albums.map((album) => (
@@ -67,15 +71,15 @@ function NewReleases() {
         ))}
       {releases.hasNextPage && (
         <Button
-          variant="ghost"
-          className="mt-3"
+          variant="secondary"
+          className="self-start"
           loading={releases.isFetchingNextPage}
           onClick={() => releases.fetchNextPage()}
         >
           Show more
         </Button>
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -85,10 +89,7 @@ function Trending() {
     queryFn: () => browseApi.trending(20),
   });
   return (
-    <section aria-labelledby="trending">
-      <h2 id="trending" className="mb-3 text-2xl">
-        Trending this week
-      </h2>
+    <Section title="Trending this week">
       <QueryState
         isPending={trending.isPending}
         error={trending.error}
@@ -98,7 +99,7 @@ function Trending() {
       {trending.data && (
         <TrackList tracks={trending.data} showPlays empty="No plays this week yet." />
       )}
-    </section>
+    </Section>
   );
 }
 
@@ -109,17 +110,16 @@ function Genres() {
     staleTime: Infinity,
   });
   return (
-    <section aria-labelledby="genres">
-      <h2 id="genres" className="mb-3 text-2xl">
-        Genres
-      </h2>
+    <Section title="Genres">
       <ul className="flex flex-wrap gap-2">
         {genres.data?.map((g) => (
           <li key={g.id}>
-            <GlassLink to={`/search?type=tracks&genreId=${g.id}`}>{g.name}</GlassLink>
+            <Button asChild variant="secondary" className="rounded-full active:scale-[0.97]">
+              <Link to={`/search?type=tracks&genreId=${g.id}`}>{g.name}</Link>
+            </Button>
           </li>
         ))}
       </ul>
-    </section>
+    </Section>
   );
 }

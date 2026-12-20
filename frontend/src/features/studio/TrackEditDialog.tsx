@@ -6,11 +6,11 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import { studioApi } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { ArtistRef, TrackDetail } from '@/api/types';
-import { Button } from '@/components/Button';
-import { Dialog } from '@/components/Dialog';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { QueryState } from '@/components/QueryState';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { trackSchema, type TrackValues } from '@/lib/schemas';
 import { FeaturedPicker } from './FeaturedPicker';
 
@@ -24,9 +24,9 @@ type Props = {
 /** Edit a track's title, explicit flag, lyrics and featured artists (allowed unless in review or taken down). */
 export function TrackEditDialog({ trackId, ownArtistId, onClose, onSaved }: Props) {
   return (
-    <Dialog open={trackId !== null} onClose={onClose} title="Edit track" wide>
+    <Modal open={trackId !== null} onClose={onClose} title="Edit track" wide>
       {trackId && <LoadTrack trackId={trackId} ownArtistId={ownArtistId} onSaved={onSaved} />}
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -81,9 +81,9 @@ function TrackForm({
         <textarea
           rows={6}
           {...form.register('lyrics')}
-          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
+          className="rounded-xl border border-input bg-input/30 px-3 py-2 font-normal"
         />
-        {errors.lyrics && <span className="text-danger">{errors.lyrics.message}</span>}
+        {errors.lyrics && <span className="text-destructive">{errors.lyrics.message}</span>}
       </label>
       <FeaturedPicker value={featured} onChange={setFeatured} ownArtistId={ownArtistId} />
       <Button type="submit" loading={save.isPending} className="self-start">

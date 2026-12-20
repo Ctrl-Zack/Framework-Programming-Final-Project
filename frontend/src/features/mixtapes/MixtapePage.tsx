@@ -5,12 +5,11 @@ import { useNavigate, useParams } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
-import { ActionRow } from '@/components/ActionRow';
-import { Button } from '@/components/Button';
-import { Dialog } from '@/components/Dialog';
+import { ActionBar } from '@/components/ActionBar';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
-import { Hero } from '@/components/Hero';
+import { PageHeader } from '@/components/PageHeader';
 import { type MoreItem } from '@/components/MoreMenu';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
@@ -21,14 +20,14 @@ import { formatLength, plural } from '@/lib/format';
 import { pickFiles } from '@/lib/pickFiles';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useListPlayback } from '@/features/player/useListPlayback';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { CollaboratorsDialog } from './CollaboratorsDialog';
 import { MixtapeEntries } from './MixtapeEntries';
 import { MixtapeForm, type MixtapeDraft } from './MixtapeFormDialog';
 
 /**
  * Mixtape page (US-05, US-06): tracks with drag reorder, details, cover, collaborators. The owner
- * edits the details in place, next to the tape, whose label follows the form (ADR-070).
+ * edits the details in place, next to the artwork, which follows the form (ADR-070).
  */
 export function MixtapePage() {
   const { id = '' } = useParams();
@@ -105,9 +104,8 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
 
   return (
     <article className="flex flex-col gap-6">
-      <Hero
-        color={mixtape.cassetteColor}
-        coverUrl={mixtape.coverUrl}
+      <PageHeader
+        color={draft?.color ?? mixtape.cassetteColor}
         art={
           // While editing, the fallback shows the colour being tried.
           <Artwork
@@ -128,33 +126,19 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
         title={mixtape.title}
         meta={[
           <span key="owner">
-            by <span className="font-semibold text-paper">{mixtape.owner.displayName}</span>
+            by <span className="font-semibold text-foreground">{mixtape.owner.displayName}</span>
           </span>,
           plural(mixtape.trackCount, 'track'),
           formatLength(mixtape.totalDurationSec),
         ]}
-        actions={
-          <>
-            <ActionRow
-              name={mixtape.title}
-              playing={playback.playing}
-              onPlay={playback.onPlay}
-              playDisabled={playable.length === 0}
-              more={more}
-            />
-            {cover.progress !== null && (
-              <div className="mt-3 w-48">
-                <ProgressBar value={cover.progress} label="Cover upload" />
-              </div>
-            )}
-            {cover.input}
-          </>
-        }
       >
-        {/* The owner edits in place, next to the tape, whose label follows the form (ADR-070). */}
+        {/* The owner edits in place, next to the artwork, which follows the form (ADR-070). */}
         {draft && (
-          <section aria-labelledby="edit-mixtape" className="max-w-xl min-w-72 flex-1">
-            <h1 id="edit-mixtape" className="mb-3 text-2xl">
+          <section
+            aria-labelledby="edit-mixtape"
+            className="max-w-xl min-w-72 flex-1 animate-in fade-in-0 slide-in-from-bottom-2"
+          >
+            <h1 id="edit-mixtape" className="mb-3 text-2xl font-bold tracking-tight">
               Edit mixtape
             </h1>
             <MixtapeForm
@@ -169,7 +153,22 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
             />
           </section>
         )}
-      </Hero>
+      </PageHeader>
+      {!draft && (
+        <ActionBar
+          name={mixtape.title}
+          playing={playback.playing}
+          onPlay={playback.onPlay}
+          playDisabled={playable.length === 0}
+          more={more}
+        />
+      )}
+      {cover.progress !== null && (
+        <div className="w-48">
+          <ProgressBar value={cover.progress} label="Cover upload" />
+        </div>
+      )}
+      {cover.input}
       {mixtape.description && (
         <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{mixtape.description}</p>
       )}
@@ -241,20 +240,17 @@ function DeleteDialog({
     },
   });
   return (
-    <Dialog open={open} onClose={onClose} title="Delete mixtape">
-      <p className="mb-4">
-        Delete <strong>{mixtape.title}</strong> and its {mixtape.trackCount} entries? This cannot be
-        undone.
-      </p>
-      <FormAlert error={remove.error} />
-      <div className="mt-2 flex justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button onClick={() => remove.mutate()} loading={remove.isPending} variant="danger">
-          Delete
-        </Button>
-      </div>
-    </Dialog>
+    <ConfirmDialog
+      open={open}
+      onClose={onClose}
+      title="Delete mixtape"
+      confirmLabel="Delete"
+      onConfirm={() => remove.mutate()}
+      pending={remove.isPending}
+      error={<FormAlert error={remove.error} />}
+    >
+      Delete <strong>{mixtape.title}</strong> and its {mixtape.trackCount} entries? This cannot be
+      undone.
+    </ConfirmDialog>
   );
 }

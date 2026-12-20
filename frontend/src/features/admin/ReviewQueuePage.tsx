@@ -1,4 +1,4 @@
-import { GlassSegmented } from '@/components/glass/GlassSegmented';
+import { ChipGroup } from '@/components/ChipGroup';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { useState } from 'react';
@@ -7,19 +7,19 @@ import { adminApi, type ReleaseFilters } from '@/api/endpoints/admin';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Artwork } from '@/components/Artwork';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
-import { STATUS_LABEL, TYPE_LABEL } from '@/features/studio/editRules';
+import { STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
 import { formatDate, plural } from '@/lib/format';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { ReasonDialog, type ReasonAction } from './ReasonDialog';
 
 const STATUSES: ReleaseStatus[] = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
+const field = 'rounded-xl border border-input bg-input/30 px-2 py-1';
 
 /** Reads the queue filters from the URL; the API default status is PENDING_REVIEW. */
 function readFilters(url: URLSearchParams): ReleaseFilters {
@@ -71,7 +71,7 @@ export function ReviewQueuePage() {
   return (
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Review queue</h1>
-      <GlassSegmented
+      <ChipGroup
         label="Release status"
         options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
         value={filters.status}
@@ -104,7 +104,7 @@ export function ReviewQueuePage() {
         <Button type="submit">Filter</Button>
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           onClick={() =>
             setUrl(filters.status === 'PENDING_REVIEW' ? {} : { status: filters.status })
           }
@@ -164,7 +164,7 @@ function ReleaseRow({
   });
   return (
     // Phones: the buttons move under the album.
-    <li className="glass grid grid-cols-[5rem_1fr] items-center gap-4 rounded-3xl p-4 sm:grid-cols-[5rem_1fr_auto]">
+    <li className="rounded-lg bg-secondary/50 grid grid-cols-[5rem_1fr] items-center gap-4  p-4 sm:grid-cols-[5rem_1fr_auto]">
       <Artwork
         src={album.coverUrl}
         name={album.title}
@@ -177,7 +177,7 @@ function ReleaseRow({
         </Link>
         {/* Separate items, not a dot-joined string (audit F9). */}
         <ul className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
-          <li className="text-paper">{album.artist.artistName}</li>
+          <li className="text-foreground">{album.artist.artistName}</li>
           <li>
             {TYPE_LABEL[album.type]}, {album.genre.name}
           </li>
@@ -191,13 +191,13 @@ function ReleaseRow({
             <Button onClick={() => approve.mutate()} loading={approve.isPending}>
               Approve
             </Button>
-            <Button variant="ghost" onClick={() => onAct('reject')}>
+            <Button variant="secondary" onClick={() => onAct('reject')}>
               Reject
             </Button>
           </>
         )}
         {album.status === 'PUBLISHED' && (
-          <Button variant="danger" onClick={() => onAct('takedown')}>
+          <Button variant="destructive" onClick={() => onAct('takedown')}>
             Take down
           </Button>
         )}

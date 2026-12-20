@@ -4,19 +4,19 @@ import { useSearchParams } from 'react-router';
 import { adminApi, type UserFilters } from '@/api/endpoints/admin';
 import { queryKeys } from '@/api/queryKeys';
 import type { AdminUser, Role } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/Cards';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { formatDate } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 const ROLES: Role[] = ['LISTENER', 'ARTIST', 'ADMIN'];
-const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
+const field = 'rounded-xl border border-input bg-input/30 px-2 py-1';
 
 /** Users with search and filters; suspend and unsuspend (US-08). */
 export function UsersPage() {
@@ -94,7 +94,7 @@ export function UsersPage() {
           </select>
         </label>
         <Button type="submit">Filter</Button>
-        <Button type="button" variant="ghost" onClick={() => setUrl({})}>
+        <Button type="button" variant="secondary" onClick={() => setUrl({})}>
           Clear
         </Button>
       </form>
@@ -125,13 +125,13 @@ export function UsersPage() {
 function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) {
   const me = useAuthStore((s) => s.user?.id);
   return (
-    <li className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 glass-row px-2 py-2 text-sm">
+    <li className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-md transition-colors hover:bg-accent/60 px-2 py-2 text-sm">
       <Avatar name={user.displayName} url={user.avatarUrl} className="size-9 text-sm" />
       <div className="min-w-0">
         <p className="truncate font-medium">
           {user.displayName} <span className="text-muted-foreground">@{user.username}</span>
           {user.suspended && (
-            <span className="ml-2 rounded-full border border-danger px-2 text-xs text-danger">
+            <span className="ml-2 rounded-full border border-destructive px-2 text-xs text-destructive">
               suspended
             </span>
           )}
@@ -149,9 +149,9 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
         <span className="text-xs text-muted-foreground">you</span>
       ) : (
         <Button
-          variant="ghost"
+          variant="secondary"
           onClick={onChange}
-          className={user.suspended ? '' : 'border-danger text-danger'}
+          className={user.suspended ? '' : 'border-destructive text-destructive'}
         >
           {user.suspended ? 'Unsuspend' : 'Suspend'}
         </Button>
@@ -172,7 +172,7 @@ function SuspendDialog({ user, onClose }: { user: AdminUser | null; onClose: () 
   });
   const suspending = !user?.suspended;
   return (
-    <Dialog
+    <Modal
       open={user !== null}
       onClose={onClose}
       title={suspending ? 'Suspend user' : 'Unsuspend user'}
@@ -188,12 +188,12 @@ function SuspendDialog({ user, onClose }: { user: AdminUser | null; onClose: () 
           <Button
             onClick={() => change.mutate(user)}
             loading={change.isPending}
-            className={suspending ? 'bg-danger' : ''}
+            className={suspending ? 'bg-destructive' : ''}
           >
             {suspending ? 'Suspend' : 'Unsuspend'}
           </Button>
         </div>
       )}
-    </Dialog>
+    </Modal>
   );
 }

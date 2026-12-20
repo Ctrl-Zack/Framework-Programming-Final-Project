@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 import { authApi } from '@/api/endpoints/auth';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextField } from '@/components/FormField';
 import { forgotPasswordSchema, type ForgotPasswordValues } from '@/lib/schemas';
 
 export function ForgotPasswordPage() {
@@ -16,7 +16,7 @@ export function ForgotPasswordPage() {
 
   return (
     <>
-      <h1 className="mb-4 text-2xl">Forgot password</h1>
+      <h1 className="mb-4 text-2xl font-bold tracking-tight">Forgot password</h1>
       {forgot.isSuccess ? (
         // The API answers 202 whether or not the account exists, so the message cannot say which.
         <p role="status">
@@ -37,14 +37,14 @@ export function ForgotPasswordPage() {
             error={form.formState.errors.email?.message}
             {...form.register('email')}
           />
-          <Button type="submit" loading={forgot.isPending}>
+          <Button type="submit" size="lg" className="w-full" loading={forgot.isPending}>
             Send reset link
           </Button>
         </form>
       )}
       <Link
         to="/login"
-        className="mt-4 inline-block text-sm text-muted-foreground underline hover:text-paper"
+        className="mt-4 inline-block text-sm text-muted-foreground underline hover:text-foreground"
       >
         Back to log in
       </Link>

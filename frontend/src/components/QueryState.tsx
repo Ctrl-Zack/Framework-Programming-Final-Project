@@ -31,7 +31,7 @@ export function QueryState({
   if (error instanceof ApiError && error.status === 404)
     return (
       <section>
-        <h1 className="text-3xl">Not found</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Not found</h1>
         <p className="mt-2 text-muted-foreground">
           This {what} does not exist or is not available.
         </p>
@@ -39,7 +39,7 @@ export function QueryState({
     );
   if (error)
     return (
-      <p role="alert" className="text-danger">
+      <p role="alert" className="text-destructive">
         Could not load the {what}. {error instanceof ApiError ? error.message : ''}
       </p>
     );

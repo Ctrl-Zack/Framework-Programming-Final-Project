@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { libraryApi } from '@/api/endpoints/library';
 import { queryKeys } from '@/api/queryKeys';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 /** Which of these tracks the user likes (one request for the whole list, max 100 ids). */
 export function useLikedIds(trackIds: string[]): Set<string> {

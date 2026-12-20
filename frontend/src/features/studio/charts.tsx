@@ -56,7 +56,7 @@ function ChartFigure({
   children: React.ReactNode;
 }) {
   return (
-    <figure className="glass flex flex-col gap-2 rounded-3xl p-3">
+    <figure className="rounded-lg bg-secondary/50 flex flex-col gap-2  p-3">
       <figcaption className="flex items-center gap-2 px-1 text-sm font-semibold">
         {/* A small lit lamp, like a deck's display. */}
         <span aria-hidden className="size-2 rounded-full bg-[#62d0e6] shadow-[0_0_6px_#62d0e6]" />
@@ -77,7 +77,7 @@ function ChartFigure({
         <table className="mt-2 w-full">
           <tbody>
             {rows.map(([label, value]) => (
-              <tr key={label} className="border-t border-paper/8">
+              <tr key={label} className="border-t border-border">
                 <th scope="row" className="py-1 text-left font-normal">
                   {label}
                 </th>

@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 type Variables = { moved: PlaylistEntry[]; before: PlaylistDetail };
 

@@ -1,33 +1,43 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MailOpen } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { Invite } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
 import { Artwork } from '@/components/Artwork';
+import { EmptyState } from '@/components/EmptyState';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { formatDateTime } from '@/lib/format';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 /** Pending mixtape invites with accept and decline (US-06, ADR-057). */
 export function InvitesPage() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
   return (
     <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Invites</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Invites</h1>
       <QueryState
         isPending={invites.isPending}
         error={invites.error}
         what="invites"
         skeleton={<TableSkeleton rows={3} />}
       />
-      {invites.data?.length === 0 && <p className="text-muted-foreground">No pending invites.</p>}
-      <ul className="flex flex-col gap-3">
+      {invites.data?.length === 0 && (
+        <EmptyState icon={<MailOpen />} title="No pending invites">
+          When someone invites you to a mixtape, it shows up here.
+        </EmptyState>
+      )}
+      {/* An accepted or declined invite fades out; the ones below move up. */}
+      <AnimatedList className="flex flex-col gap-3">
         {invites.data?.map((invite) => (
-          <InviteRow key={invite.playlist.id} invite={invite} />
+          <AnimatedItem key={invite.playlist.id}>
+            <InviteRow invite={invite} />
+          </AnimatedItem>
         ))}
-      </ul>
+      </AnimatedList>
     </section>
   );
 }
@@ -58,7 +68,7 @@ function InviteRow({ invite }: { invite: Invite }) {
     onError: (err) => toast(err.message, 'error'),
   });
   return (
-    <li className="flex items-center gap-4 rounded-lg border border-shelf-line p-3">
+    <div className="flex flex-wrap items-center gap-4 rounded-lg bg-secondary/50 p-3">
       <Artwork
         src={invite.playlist.coverUrl}
         name={invite.playlist.title}
@@ -75,9 +85,9 @@ function InviteRow({ invite }: { invite: Invite }) {
       <Button onClick={() => accept.mutate()} loading={accept.isPending}>
         Accept
       </Button>
-      <Button variant="ghost" onClick={() => decline.mutate()} loading={decline.isPending}>
+      <Button variant="secondary" onClick={() => decline.mutate()} loading={decline.isPending}>
         Decline
       </Button>
-    </li>
+    </div>
   );
 }

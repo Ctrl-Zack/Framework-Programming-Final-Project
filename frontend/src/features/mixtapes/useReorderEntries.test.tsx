@@ -6,9 +6,12 @@ import { ApiError } from '@/api/client';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
-import { useUiStore } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { moveEntry } from './reorder';
 import { useReorderEntries } from './useReorderEntries';
+
+// Toasts go through one function (lib/toast.ts); the tests check what it was asked to show.
+vi.mock('@/lib/toast', () => ({ toast: vi.fn() }));
 
 const entries = ['a', 'b', 'c'].map((id, i) => ({ entryId: id, position: i }) as PlaylistEntry);
 const mixtape = { id: 'mix-1', entries } as PlaylistDetail;
@@ -30,7 +33,7 @@ function setup() {
 describe('useReorderEntries', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
-    useUiStore.setState({ toasts: [] });
+    vi.mocked(toast).mockClear();
   });
 
   it('shows the new order at once and keeps the saved one', async () => {
@@ -43,7 +46,7 @@ describe('useReorderEntries', () => {
     expect(order(client)).toEqual(['b', 'c', 'a']);
     await waitFor(() => expect(saved).toHaveBeenCalledWith('mix-1', ['b', 'c', 'a']));
     expect(order(client)).toEqual(['b', 'c', 'a']);
-    expect(useUiStore.getState().toasts).toEqual([]);
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it('a failed save (lost permission) puts the old order back with a toast', async () => {
@@ -56,8 +59,9 @@ describe('useReorderEntries', () => {
     await waitFor(() => expect(order(client)).toEqual(['a', 'b', 'c']));
     // ...and the real state is marked for loading again (the page then refetches it).
     expect(client.getQueryState(queryKeys.playlist('mix-1'))?.isInvalidated).toBe(true);
-    expect(useUiStore.getState().toasts).toMatchObject([
-      { tone: 'error', message: 'The new order could not be saved, so it was put back.' },
-    ]);
+    expect(toast).toHaveBeenCalledWith(
+      'The new order could not be saved, so it was put back.',
+      'error',
+    );
   });
 });

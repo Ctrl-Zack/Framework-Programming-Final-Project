@@ -5,7 +5,7 @@ import { queryKeys } from '@/api/queryKeys';
 import type { ReleaseStatus, Role } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
 import { FiguresSkeleton } from '@/components/Skeleton';
-import { STATUS_LABEL } from '@/features/studio/editRules';
+import { STATUS_LABEL } from '@/lib/labels';
 import { formatCount } from '@/lib/format';
 
 const ROLES: Role[] = ['LISTENER', 'ARTIST', 'ADMIN'];
@@ -65,9 +65,9 @@ function Figure({ label, value, to }: { label: string; value: number; to?: strin
       <p className="text-3xl font-bold tabular-nums">{formatCount(value)}</p>
     </>
   );
-  const box = 'glass flex flex-col gap-1 rounded-3xl p-4';
+  const box = 'rounded-lg bg-secondary/50 flex flex-col gap-1  p-4';
   return to ? (
-    <Link to={to} className={`${box} hover:bg-paper/6`}>
+    <Link to={to} className={`${box} hover:bg-accent/60`}>
       {body}
     </Link>
   ) : (
@@ -77,11 +77,11 @@ function Figure({ label, value, to }: { label: string; value: number; to?: strin
 
 function Table({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
-    <table className="glass rounded-3xl text-sm">
+    <table className="rounded-lg bg-secondary/50  text-sm">
       <caption className="mb-2 text-left text-lg font-semibold">{title}</caption>
       <tbody>
         {rows.map(([label, n]) => (
-          <tr key={label} className="border-t border-paper/8">
+          <tr key={label} className="border-t border-border">
             <th scope="row" className="px-4 py-2 text-left font-normal capitalize">
               {label}
             </th>

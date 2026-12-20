@@ -37,14 +37,14 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
           {value.map((a) => (
             <li
               key={a.id}
-              className="flex items-center gap-1 rounded-full border border-shelf-line py-0.5 pr-1 pl-3"
+              className="flex items-center gap-1 rounded-full border border-border py-0.5 pr-1 pl-3"
             >
               {a.artistName}
               <button
                 type="button"
                 onClick={() => onChange(value.filter((x) => x.id !== a.id))}
                 aria-label={`Remove ${a.artistName}`}
-                className="rounded-full p-0.5 hover:bg-paper/8"
+                className="rounded-full p-0.5 hover:bg-accent"
               >
                 <X size={14} />
               </button>
@@ -58,13 +58,10 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
         disabled={full}
         placeholder={full ? `At most ${MAX_FEATURED} artists` : 'Search artists by name'}
         aria-label="Search artists to feature"
-        className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2"
+        className="rounded-xl border border-input bg-input/30 px-3 py-2"
       />
       {term.length >= 2 && !full && (
-        <ul
-          aria-label="Artist results"
-          className="flex flex-col rounded-md border border-shelf-line"
-        >
+        <ul aria-label="Artist results" className="flex flex-col rounded-md border border-border">
           {options.length === 0 && (
             <li className="px-3 py-2 text-muted-foreground">
               {results.isPending ? 'Searching…' : 'No other artists found.'}
@@ -78,7 +75,7 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
                   onChange([...value, { id: a.id, artistName: a.artistName, slug: a.slug }]);
                   setQ('');
                 }}
-                className="w-full px-3 py-2 text-left hover:bg-paper/8"
+                className="w-full px-3 py-2 text-left hover:bg-accent"
               >
                 {a.artistName}
               </button>

@@ -1,16 +1,18 @@
-import { GlassButton } from '@/components/glass/GlassButton';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { playlistsApi, type CollaboratorRole } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
-import { Button } from '@/components/Button';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Avatar } from '@/components/Cards';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 type Props = { mixtape: PlaylistDetail; open: boolean; onClose: () => void };
 
@@ -20,9 +22,9 @@ type Props = { mixtape: PlaylistDetail; open: boolean; onClose: () => void };
  */
 export function CollaboratorsDialog({ mixtape, open, onClose }: Props) {
   return (
-    <Dialog open={open} onClose={onClose} title="Collaborators">
+    <Modal open={open} onClose={onClose} title="Collaborators">
       <Collaborators mixtape={mixtape} />
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -56,9 +58,10 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
       {mixtape.collaborators.length === 0 ? (
         <p className="text-sm text-muted-foreground">No collaborators yet.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        // A removed person fades out; one who joins fades in.
+        <AnimatedList className="flex flex-col gap-2">
           {mixtape.collaborators.map((c) => (
-            <li key={c.user.id} className="flex items-center gap-3">
+            <AnimatedItem key={c.user.id} className="flex items-center gap-3">
               <Avatar name={c.user.displayName} url={c.user.avatarUrl} className="size-8 text-sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{c.user.displayName}</p>
@@ -68,33 +71,33 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
               </div>
               {isOwner ? (
                 <>
-                  <select
+                  <RoleSelect
                     value={c.role}
-                    onChange={(e) =>
-                      changeRole.mutate({
-                        userId: c.user.id,
-                        role: e.target.value as CollaboratorRole,
-                      })
-                    }
-                    aria-label={`Role of ${c.user.displayName}`}
-                    className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1 text-sm"
+                    onChange={(role) => changeRole.mutate({ userId: c.user.id, role })}
+                    label={`Role of ${c.user.displayName}`}
+                  />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => remove.mutate(c.user.id)}
                   >
-                    <option value="EDITOR">Editor</option>
-                    <option value="VIEWER">Viewer</option>
-                  </select>
-                  <GlassButton tone="danger" onClick={() => remove.mutate(c.user.id)}>
                     Remove
-                  </GlassButton>
+                  </Button>
                 </>
               ) : (
                 <span className="text-xs text-muted-foreground">{c.role.toLowerCase()}</span>
               )}
-            </li>
+            </AnimatedItem>
           ))}
-        </ul>
+        </AnimatedList>
       )}
       {!isOwner && mixtape.myRole && (
-        <Button variant="ghost" onClick={() => me && remove.mutate(me)} loading={remove.isPending}>
+        <Button
+          variant="secondary"
+          onClick={() => me && remove.mutate(me)}
+          loading={remove.isPending}
+        >
           Leave this mixtape
         </Button>
       )}
@@ -125,22 +128,14 @@ function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited
         <label className="sr-only" htmlFor="invite-username">
           Username
         </label>
-        <input
+        <Input
           id="invite-username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="Username"
-          className="min-w-0 flex-1 rounded-xl border border-paper/12 bg-ink/70 px-3 py-2"
+          className="min-w-0 flex-1"
         />
-        <select
-          value={role}
-          onChange={(e) => setRole(e.target.value as CollaboratorRole)}
-          aria-label="Role"
-          className="rounded-xl border border-paper/12 bg-ink/70 px-2"
-        >
-          <option value="EDITOR">Editor</option>
-          <option value="VIEWER">Viewer</option>
-        </select>
+        <RoleSelect value={role} onChange={setRole} label="Role" />
         <Button type="submit" loading={invite.isPending}>
           Invite
         </Button>
@@ -149,5 +144,28 @@ function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited
         Editors add, remove and reorder tracks; viewers can only listen. Max 20 people.
       </p>
     </form>
+  );
+}
+
+/** Editor or viewer: in the invite form and on each collaborator's row. */
+function RoleSelect({
+  value,
+  onChange,
+  label,
+}: {
+  value: CollaboratorRole;
+  onChange: (role: CollaboratorRole) => void;
+  label: string;
+}) {
+  return (
+    <NativeSelect
+      size="sm"
+      value={value}
+      onChange={(e) => onChange(e.target.value as CollaboratorRole)}
+      aria-label={label}
+    >
+      <NativeSelectOption value="EDITOR">Editor</NativeSelectOption>
+      <NativeSelectOption value="VIEWER">Viewer</NativeSelectOption>
+    </NativeSelect>
   );
 }

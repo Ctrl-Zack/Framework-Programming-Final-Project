@@ -24,12 +24,13 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
 import { Avatar } from '@/components/Cards';
+import { LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
 import { isCollaborative, moveEntry } from './reorder';
 import { useReorderEntries } from './useReorderEntries';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 type Props = { mixtape: PlaylistDetail; editable: boolean };
 
@@ -163,9 +164,11 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        'grid grid-cols-[auto_2rem_1fr_auto] items-center gap-3 glass-row px-2 py-2',
-        isDragging && 'glass-float relative z-10',
-        isCurrent && 'bg-paper/6',
+        'group grid grid-cols-[auto_2rem_1fr_auto] items-center gap-3 transition-[background-color,box-shadow,scale]',
+        LIST_ROW,
+        // SHADCN_PLAN 5: the lifted row grows a little and casts a shadow while dragged.
+        isDragging && 'relative z-10 scale-[1.02] bg-popover shadow-xl shadow-black/40',
+        isCurrent && !isDragging && 'bg-accent/40',
         !entry.available && 'opacity-50',
       )}
     >
@@ -175,7 +178,7 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
           {...attributes}
           {...listeners}
           aria-label={`Move ${entry.track.title} (position ${number})`}
-          className="cursor-grab rounded p-1 text-muted-foreground hover:text-paper active:cursor-grabbing"
+          className="cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical size={16} />
         </button>
@@ -217,7 +220,7 @@ const EntryCells = memo(function EntryCells({
           type="button"
           onClick={isCurrent ? playerStore.getState().toggle : () => onPlay(entry)}
           aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
-          className="grid size-8 place-items-center rounded-full text-sm text-muted-foreground hover:bg-paper/8 hover:text-paper"
+          className="grid size-8 place-items-center rounded-full text-sm text-muted-foreground tabular-nums hover:bg-accent hover:text-foreground active:scale-90"
         >
           {isPlaying ? <Pause size={16} /> : isCurrent ? <Play size={16} /> : number}
         </button>
@@ -255,7 +258,7 @@ const EntryCells = memo(function EntryCells({
             type="button"
             onClick={() => onRemove(entry.entryId)}
             aria-label={`Remove ${track.title}`}
-            className="rounded-full p-1 hover:bg-paper/8 hover:text-paper"
+            className="rounded-full p-1 hover:bg-accent hover:text-foreground"
           >
             <X size={16} />
           </button>

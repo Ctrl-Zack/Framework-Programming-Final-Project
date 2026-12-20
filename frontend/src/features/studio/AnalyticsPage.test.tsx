@@ -84,10 +84,10 @@ describe('AnalyticsPage', () => {
     expect(await screen.findByRole('region', { name: 'Totals' })).toHaveTextContent(
       'All-time plays100',
     );
-    // The glass segmented control is a stand-in element in tests (test/setup.ts): count those.
-    const controls = document.querySelectorAll('lg-segmented');
+    // One radio group (ChipGroup) on the page, the period.
+    const controls = screen.getAllByRole('radiogroup');
     expect(controls).toHaveLength(1);
-    expect(controls[0]).toHaveAttribute('aria-label', 'Period');
+    expect(controls[0]).toHaveAccessibleName('Period');
     // The default period (7 days) also sets the charts' range.
     expect(screen.getByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
     expect(analyticsApi.summary).toHaveBeenCalledWith('week');

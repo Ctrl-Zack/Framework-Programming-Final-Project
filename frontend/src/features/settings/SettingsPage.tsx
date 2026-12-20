@@ -1,23 +1,26 @@
-import { GlassSwitch } from '@/components/glass/GlassSwitch';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ImageUp } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { ImageUp, MailWarning } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { authApi } from '@/api/endpoints/auth';
 import { meApi } from '@/api/endpoints/me';
 import type { Me } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/Cards';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
-import { TextField } from '@/components/TextField';
+import { TextareaField, TextField } from '@/components/FormField';
+import { Section } from '@/components/Section';
+import { Alert, AlertAction, AlertDescription } from '@/components/ui/alert';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { artistNameSchema, profileSchema, type ProfileValues } from '@/lib/schemas';
 import { AVATAR_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 /** Account settings (US-12). Each section saves on its own. */
 export function SettingsPage() {
@@ -25,7 +28,7 @@ export function SettingsPage() {
   if (!user) return null; // RequireAuth renders this page only with a user
   return (
     <div className="flex max-w-2xl flex-col gap-10">
-      <h1 className="text-3xl">Settings</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
       {!user.emailVerified && <VerifyNotice />}
       <ProfileSection user={user} />
       <EmailPrefsSection user={user} />
@@ -38,29 +41,30 @@ export function SettingsPage() {
 /** Every successful save returns the new `Me`; keep the session's copy in step. */
 const saveUser = (me: Me) => useAuthStore.getState().setUser(me);
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section aria-label={title} className="flex flex-col gap-4">
-      <h2 className="border-b border-shelf-line pb-2 text-xl">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 function VerifyNotice() {
   const resend = useMutation({ mutationFn: authApi.resendVerification });
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
-      <p className="flex-1">
-        Your email is not verified yet. Verify it to make mixtapes public or submit releases.
-      </p>
-      {resend.isSuccess ? (
-        <span className="text-muted-foreground">Sent. Check your inbox.</span>
-      ) : (
-        <Button variant="ghost" onClick={() => resend.mutate()} loading={resend.isPending}>
-          Resend email
-        </Button>
-      )}
+    <div className="flex flex-col gap-2">
+      <Alert className="border-warning/50">
+        <MailWarning className="text-warning" />
+        <AlertDescription className="text-foreground">
+          Your email is not verified yet. Verify it to make mixtapes public or submit releases.
+        </AlertDescription>
+        <AlertAction>
+          {resend.isSuccess ? (
+            <span className="text-sm text-muted-foreground">Sent. Check your inbox.</span>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => resend.mutate()}
+              loading={resend.isPending}
+            >
+              Resend email
+            </Button>
+          )}
+        </AlertAction>
+      </Alert>
       {/* 429 when asked again too soon: the API's message explains the wait. */}
       <FormAlert error={resend.error} />
     </div>
@@ -93,11 +97,11 @@ function ProfileSection({ user }: { user: Me }) {
         <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm text-muted-foreground">
           <div>
             <dt className="inline">Username </dt>
-            <dd className="inline font-semibold text-paper">@{user.username}</dd>
+            <dd className="inline font-semibold text-foreground">@{user.username}</dd>
           </div>
           <div>
             <dt className="inline">Email </dt>
-            <dd className="inline font-semibold text-paper">{user.email}</dd>
+            <dd className="inline font-semibold text-foreground">{user.email}</dd>
           </div>
         </dl>
         <TextField
@@ -105,15 +109,7 @@ function ProfileSection({ user }: { user: Me }) {
           error={errors.displayName?.message}
           {...form.register('displayName')}
         />
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Bio
-          <textarea
-            rows={3}
-            {...form.register('bio')}
-            className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
-          />
-          {errors.bio && <span className="text-danger">{errors.bio.message}</span>}
-        </label>
+        <TextareaField label="Bio" rows={3} error={errors.bio?.message} {...form.register('bio')} />
         <Button type="submit" loading={save.isPending} disabled={!isDirty} className="self-start">
           Save profile
         </Button>
@@ -145,7 +141,7 @@ function AvatarUpload({ user }: { user: Me }) {
           <FilePicker
             label={
               <>
-                <ImageUp size={16} /> Change avatar
+                <ImageUp /> Change avatar
               </>
             }
             accept={IMAGE_TYPES}
@@ -170,7 +166,7 @@ function EmailPrefsSection({ user }: { user: Me }) {
   });
   // Switches: each one saves at once (ADR-081).
   const box = (key: keyof Me['emailPrefs'], label: string) => (
-    <GlassSwitch
+    <SwitchRow
       label={label}
       checked={user.emailPrefs[key]}
       disabled={save.isPending}
@@ -184,6 +180,29 @@ function EmailPrefsSection({ user }: { user: Me }) {
       {/* The weekly report is about one's own releases, so only artists see it (audit F12). */}
       {user.artist && box('weeklyReport', 'Weekly report on my releases')}
     </Section>
+  );
+}
+
+/** A labelled switch that acts at once (shadcn Switch; its thumb slides). */
+function SwitchRow({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <Label htmlFor={id} className="font-normal">
+        {label}
+      </Label>
+      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />
+    </div>
   );
 }
 
@@ -235,12 +254,13 @@ function DangerSection() {
         Deletes your account, mixtapes, likes and history. Artists also lose their tracks and
         albums. This cannot be undone.
       </p>
-      <Button variant="danger" onClick={() => setOpen(true)} className="self-start">
+      <Button variant="destructive" onClick={() => setOpen(true)} className="self-start">
         Delete my account
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Delete account">
+      {/* A form dialog, not ConfirmDialog: the password must be typed to confirm. */}
+      <Modal open={open} onClose={() => setOpen(false)} title="Delete account">
         <DeleteAccountForm />
-      </Dialog>
+      </Modal>
     </Section>
   );
 }
@@ -275,7 +295,7 @@ function DeleteAccountForm() {
         value={password}
         onChange={(e) => setPassword(e.target.value)}
       />
-      <Button type="submit" loading={remove.isPending} variant="danger">
+      <Button type="submit" loading={remove.isPending} variant="destructive">
         Delete forever
       </Button>
     </form>

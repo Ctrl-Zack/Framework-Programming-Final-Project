@@ -4,10 +4,11 @@ import { useState } from 'react';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { TrackSummary } from '@/api/types';
-import { Dialog } from '@/components/Dialog';
+import { Modal } from '@/components/Modal';
+import { Artwork } from '@/components/Artwork';
 import { FormAlert } from '@/components/FormAlert';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { MixtapeFormDialog } from './MixtapeFormDialog';
 
 type Props = { track: TrackSummary | null; onClose: () => void };
@@ -20,9 +21,9 @@ export function AddToMixtapeDialog({ track, onClose }: Props) {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <Dialog open={track !== null && !creating} onClose={onClose} title="Add to mixtape">
+      <Modal open={track !== null && !creating} onClose={onClose} title="Add to mixtape">
         {track && <Choices track={track} onDone={onClose} onNew={() => setCreating(true)} />}
-      </Dialog>
+      </Modal>
       <MixtapeFormDialog
         open={track !== null && creating}
         onClose={() => setCreating(false)}
@@ -73,7 +74,7 @@ function Choices({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
-        Add <strong className="text-paper">{track.title}</strong> to:
+        Add <strong className="text-foreground">{track.title}</strong> to:
       </p>
       <FormAlert error={add.error} />
       <ul className="flex max-h-72 flex-col gap-1 overflow-y-auto">
@@ -81,9 +82,12 @@ function Choices({
           <button
             type="button"
             onClick={onNew}
-            className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-paper/8"
+            className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left font-medium transition-colors hover:bg-accent active:scale-[0.99]"
           >
-            <Plus size={18} /> New mixtape
+            <span className="grid size-10 place-items-center rounded bg-secondary">
+              <Plus className="size-5" />
+            </span>
+            New mixtape
           </button>
         </li>
         {mixtapes.data?.data.map((m) => (
@@ -92,12 +96,13 @@ function Choices({
               type="button"
               disabled={add.isPending}
               onClick={() => add.mutate(m.id)}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-paper/8"
+              className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left transition-colors hover:bg-accent active:scale-[0.99] disabled:opacity-60"
             >
-              <span
-                className="size-4 shrink-0 rounded-sm"
-                style={{ background: m.cassetteColor }}
-                aria-hidden
+              <Artwork
+                src={m.coverUrl}
+                name={m.title}
+                color={m.cassetteColor}
+                className="size-10 rounded"
               />
               <span className="flex-1 truncate">{m.title}</span>
               <span className="text-xs text-muted-foreground">

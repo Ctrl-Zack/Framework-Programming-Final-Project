@@ -4,9 +4,9 @@ import { useState } from 'react';
 import { adminApi } from '@/api/endpoints/admin';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail } from '@/api/types';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/ui/button';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 import { ReasonDialog, type ReasonAction } from './ReasonDialog';
 
 /**
@@ -35,13 +35,13 @@ export function AdminAlbumActions({ album }: { album: AlbumDetail }) {
           <Button onClick={() => approve.mutate()} loading={approve.isPending}>
             <ShieldCheck size={16} /> Approve
           </Button>
-          <Button variant="ghost" onClick={() => setAction('reject')}>
+          <Button variant="secondary" onClick={() => setAction('reject')}>
             Reject
           </Button>
         </>
       )}
       {album.status === 'PUBLISHED' && (
-        <Button variant="danger" onClick={() => setAction('takedown')}>
+        <Button variant="destructive" onClick={() => setAction('takedown')}>
           Take down
         </Button>
       )}

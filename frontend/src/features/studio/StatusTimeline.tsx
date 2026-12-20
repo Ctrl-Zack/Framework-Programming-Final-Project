@@ -1,6 +1,6 @@
 import type { StatusLogEntry } from '@/api/types';
 import { formatDateTime } from '@/lib/format';
-import { STATUS_LABEL } from './editRules';
+import { STATUS_LABEL } from '@/lib/labels';
 
 /** Every status change with who made it and why, newest first (US-07). */
 export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
@@ -10,7 +10,7 @@ export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
       <h2 id="timeline-title" className="text-2xl">
         Status history
       </h2>
-      <ol className="flex flex-col gap-3 border-l border-shelf-line pl-4">
+      <ol className="flex flex-col gap-3 border-l border-border pl-4">
         {newestFirst.map((e) => (
           <li key={e.id} className="relative text-sm">
             <span

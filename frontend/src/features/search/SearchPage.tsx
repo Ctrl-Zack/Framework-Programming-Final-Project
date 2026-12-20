@@ -1,5 +1,5 @@
-import { GlassTabs } from '@/components/glass/GlassTabs';
 import { useQuery } from '@tanstack/react-query';
+import { SearchIcon } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
@@ -10,7 +10,12 @@ import {
 } from '@/api/endpoints/browse';
 import { queryKeys } from '@/api/queryKeys';
 import { AlbumCard, ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
+import { EmptyState } from '@/components/EmptyState';
+import { NavTabs } from '@/components/NavTabs';
 import { Pagination } from '@/components/Pagination';
+import { Section } from '@/components/Section';
+import { Input } from '@/components/ui/input';
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { QueryState } from '@/components/QueryState';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
@@ -53,23 +58,27 @@ export function SearchPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-3xl">Search</h1>
-      <form role="search" onSubmit={onQuery} className="flex gap-2">
+      <h1 className="text-3xl font-bold tracking-tight">Search</h1>
+      <form role="search" onSubmit={onQuery} className="relative w-full max-w-lg">
         <label htmlFor="search-q" className="sr-only">
           Search
         </label>
-        <input
+        <SearchIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
           id="search-q"
           name="q"
           type="search"
           key={params.q ?? ''}
           defaultValue={params.q}
           placeholder="Title, artist name or mixtape"
-          className="w-full max-w-lg min-h-11 rounded-full border border-paper/12 bg-ink/70 px-4 py-2"
+          className="h-11 rounded-full bg-secondary pl-9"
         />
       </form>
 
-      <GlassTabs
+      <NavTabs
         label="Result type"
         tabs={SEARCH_TYPES.map((t) => ({
           to: `?${writeSearch(t, { q: params.q }).toString()}`,
@@ -82,27 +91,27 @@ export function SearchPage() {
       {type !== 'all' && (
         <label className="flex items-center gap-2 self-end text-sm">
           Sort by
-          <select
+          <NativeSelect
+            size="sm"
             value={sort.value}
             // A new sort starts in its own default direction.
             onChange={(e) => update({ sort: e.target.value, order: undefined })}
-            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
           >
             {SORTS[type].map((s) => (
-              <option key={s.value} value={s.value}>
+              <NativeSelectOption key={s.value} value={s.value}>
                 {s.label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
-          <select
+          </NativeSelect>
+          <NativeSelect
+            size="sm"
             value={params.order ?? sort.order}
             onChange={(e) => update({ order: e.target.value as 'asc' | 'desc' })}
             aria-label="Order"
-            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
           >
-            <option value="desc">Descending</option>
-            <option value="asc">Ascending</option>
-          </select>
+            <NativeSelectOption value="desc">Descending</NativeSelectOption>
+            <NativeSelectOption value="asc">Ascending</NativeSelectOption>
+          </NativeSelect>
         </label>
       )}
 
@@ -120,7 +129,7 @@ export function SearchPage() {
         }
       />
       {results.data && (
-        <div className={cn(results.isPlaceholderData && 'opacity-60')}>
+        <div className={cn('transition-opacity', results.isPlaceholderData && 'opacity-60')}>
           {type === 'all' ? (
             <AllResults data={results.data as SearchResult['all']} q={params.q} />
           ) : (
@@ -140,17 +149,22 @@ export function SearchPage() {
 function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
   const empty =
     !data.tracks.length && !data.albums.length && !data.artists.length && !data.playlists.length;
-  if (empty) return <p className="text-muted-foreground">Nothing found{q ? ` for "${q}"` : ''}.</p>;
+  if (empty)
+    return (
+      <EmptyState icon={<SearchIcon />} title={`Nothing found${q ? ` for "${q}"` : ''}`}>
+        Try other words, or fewer of them.
+      </EmptyState>
+    );
   const more = (t: SearchType) => `?${writeSearch(t, { q }).toString()}`;
   return (
     <div className="flex flex-col gap-8">
       {data.tracks.length > 0 && (
-        <Section title="Tracks" more={more('tracks')}>
+        <Section title="Tracks" action={<SeeAll to={more('tracks')} what="tracks" />}>
           <TrackList tracks={data.tracks} />
         </Section>
       )}
       {data.albums.length > 0 && (
-        <Section title="Albums" more={more('albums')}>
+        <Section title="Albums" action={<SeeAll to={more('albums')} what="albums" />}>
           <CardGrid>
             {data.albums.map((a) => (
               <AlbumCard key={a.id} album={a} />
@@ -159,7 +173,7 @@ function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
         </Section>
       )}
       {data.artists.length > 0 && (
-        <Section title="Artists" more={more('artists')}>
+        <Section title="Artists" action={<SeeAll to={more('artists')} what="artists" />}>
           <CardGrid>
             {data.artists.map((a) => (
               <ArtistCard key={a.id} artist={a} />
@@ -168,7 +182,7 @@ function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
         </Section>
       )}
       {data.playlists.length > 0 && (
-        <Section title="Mixtapes" more={more('playlists')}>
+        <Section title="Mixtapes" action={<SeeAll to={more('playlists')} what="mixtapes" />}>
           <CardGrid>
             {data.playlists.map((p) => (
               <PlaylistCard key={p.id} playlist={p} />
@@ -180,25 +194,15 @@ function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
   );
 }
 
-function Section({
-  title,
-  more,
-  children,
-}: {
-  title: string;
-  more: string;
-  children: React.ReactNode;
-}) {
+/** The link from a section of "All" to its own tab. */
+function SeeAll({ to, what }: { to: string; what: string }) {
   return (
-    <section>
-      <div className="mb-2 flex items-baseline justify-between">
-        <h2 className="text-xl">{title}</h2>
-        <Link to={more} className="text-sm text-muted-foreground underline hover:text-paper">
-          See all {title.toLowerCase()}
-        </Link>
-      </div>
-      {children}
-    </section>
+    <Link
+      to={to}
+      className="text-sm font-semibold text-muted-foreground hover:text-foreground hover:underline"
+    >
+      See all {what}
+    </Link>
   );
 }
 
@@ -213,7 +217,12 @@ function PagedResults({
   data: Paged;
   onPage: (page: number) => void;
 }) {
-  if (data.meta.total === 0) return <p className="text-muted-foreground">Nothing found.</p>;
+  if (data.meta.total === 0)
+    return (
+      <EmptyState icon={<SearchIcon />} title="Nothing found">
+        Try other words or filters.
+      </EmptyState>
+    );
   return (
     <>
       <p className="mb-2 text-sm text-muted-foreground">{data.meta.total} results</p>

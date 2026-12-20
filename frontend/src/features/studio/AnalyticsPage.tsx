@@ -15,12 +15,12 @@ import { queryKeys } from '@/api/queryKeys';
 import type { Alert, AnalyticsSummary, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
 import { Bone, FiguresSkeleton } from '@/components/Skeleton';
-import { GlassSegmented } from '@/components/glass/GlassSegmented';
+import { ChipGroup } from '@/components/ChipGroup';
 import { cn } from '@/lib/utils';
 import { lastDays } from '@/lib/dates';
 import { formatCount, formatMegabytes } from '@/lib/format';
 import { DayLineChart, TopTracksChart } from './charts';
-import { STATUS_LABEL } from './editRules';
+import { STATUS_LABEL } from '@/lib/labels';
 import { TapeCounter } from './TapeCounter';
 
 /**
@@ -133,8 +133,7 @@ export function AnalyticsPage() {
 }
 
 /**
- * One choice out of a few, as a liquid glass segmented control (ADR-075): a radio group, arrow
- * keys move the choice. The values here are numbers or strings; the control works with strings.
+ * One choice out of a few, as chips (ChipGroup): a radio group, arrow keys move the choice. The values here are numbers or strings; the control works with strings.
  */
 function Toggle<T extends string | number>({
   label,
@@ -148,7 +147,7 @@ function Toggle<T extends string | number>({
   onChange: (v: T) => void;
 }) {
   return (
-    <GlassSegmented
+    <ChipGroup
       label={label}
       options={options.map(([id, text]) => ({ value: String(id), label: text }))}
       value={String(value)}
@@ -165,15 +164,15 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   const Icon = pct === null || pct === 0 ? Minus : pct > 0 ? ArrowUpRight : ArrowDownRight;
   const change = pct === null ? 'new' : `${pct > 0 ? '+' : ''}${Math.round(pct)}%`;
   return (
-    <div className="glass flex flex-col gap-1 rounded-3xl p-4">
+    <div className="rounded-lg bg-secondary/50 flex flex-col gap-1  p-4">
       <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-3xl font-bold tabular-nums">{formatCount(kpi.value)}</p>
       <p
         className={cn(
           // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
           'text-sm',
-          pct !== null && pct > 0 && 'text-ok',
-          pct !== null && pct < 0 && 'text-danger',
+          pct !== null && pct > 0 && 'text-success',
+          pct !== null && pct < 0 && 'text-destructive',
           (pct === null || pct === 0) && 'text-muted-foreground',
         )}
       >
@@ -197,7 +196,7 @@ function Totals({ summary: s }: { summary: AnalyticsSummary }) {
   return (
     <section
       aria-label="Totals"
-      className="glass flex flex-wrap items-center justify-between gap-x-10 gap-y-4 rounded-3xl p-4"
+      className="rounded-lg bg-secondary/50 flex flex-wrap items-center justify-between gap-x-10 gap-y-4  p-4"
     >
       <dl className="flex flex-wrap gap-x-8 gap-y-2">
         {items.map(([label, value]) => (
@@ -232,8 +231,10 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
       </div>
       <p className="text-sm text-muted-foreground">
         {amount}
-        {tone === 'danger' && <span className="ml-2 font-semibold text-danger">Almost full</span>}
-        {tone === 'warn' && <span className="ml-2 font-semibold text-warn">Filling up</span>}
+        {tone === 'danger' && (
+          <span className="ml-2 font-semibold text-destructive">Almost full</span>
+        )}
+        {tone === 'warn' && <span className="ml-2 font-semibold text-warning">Filling up</span>}
       </p>
     </div>
   );
@@ -241,7 +242,10 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
 
 function StatusBreakdown({ counts }: { counts: Record<ReleaseStatus, number> }) {
   return (
-    <section aria-labelledby="statuses" className="glass flex flex-col gap-2 rounded-3xl p-4">
+    <section
+      aria-labelledby="statuses"
+      className="rounded-lg bg-secondary/50 flex flex-col gap-2  p-4"
+    >
       <h2 id="statuses" className="text-lg">
         Releases by status
       </h2>
@@ -280,14 +284,14 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
             <li
               key={`${a.type}-${a.trackId ?? a.albumId ?? i}`}
               className={cn(
-                'glass flex gap-3 rounded-3xl border-l-4 p-4',
-                critical ? 'border-l-danger' : 'border-l-warn',
+                'rounded-lg bg-secondary/50 flex gap-3  border-l-4 p-4',
+                critical ? 'border-l-destructive' : 'border-l-warning',
               )}
             >
               <Icon
                 size={20}
                 aria-hidden
-                className={cn('mt-0.5 shrink-0', critical ? 'text-danger' : 'text-warn')}
+                className={cn('mt-0.5 shrink-0', critical ? 'text-destructive' : 'text-warning')}
               />
               <div className="flex min-w-0 flex-col gap-1">
                 <h3 className="flex flex-wrap items-center gap-2 text-lg">
@@ -295,7 +299,9 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
                   <span
                     className={cn(
                       'rounded-full px-2 text-xs font-semibold',
-                      critical ? 'bg-danger/20 text-danger' : 'bg-warn/20 text-warn',
+                      critical
+                        ? 'bg-destructive/20 text-destructive'
+                        : 'bg-warning/20 text-warning',
                     )}
                   >
                     {critical ? 'Critical' : 'Warning'}

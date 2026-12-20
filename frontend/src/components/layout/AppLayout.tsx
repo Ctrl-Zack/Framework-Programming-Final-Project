@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { Outlet, useLocation } from 'react-router';
-import { Toaster } from '@/components/Toaster';
+import { Toaster } from '@/components/ui/sonner';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { Collection } from '@/features/collection/Collection';
 import { NowPlayingPanel } from '@/features/player/NowPlayingPanel';
@@ -32,27 +32,34 @@ export function AppLayout() {
   }, [pathname]);
 
   return (
-    <div data-now-playing={docked && column ? 'docked' : undefined} className="app-frame">
-      <SkipLink />
-      <TopBar />
-      <LibraryPanel />
-      <main
-        id="main"
-        // Focusable by script only, for the skip link; it is not a control, so no outline.
-        tabIndex={-1}
-        className={`${PANEL} overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
-      >
-        {/* Each page fades and rises in when the path changes (SHADCN_PLAN 5). */}
-        <motion.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>
-          <Outlet />
-        </motion.div>
-      </main>
-      <NowPlaying docked={docked} onExitComplete={() => setColumn(false)} />
-      <footer aria-label="Player" className="relative [grid-area:bar]">
-        <PlayerBar />
-      </footer>
-      <Toaster />
-    </div>
+    <>
+      <div data-now-playing={docked && column ? 'docked' : undefined} className="app-frame">
+        <SkipLink />
+        <TopBar />
+        <LibraryPanel />
+        <main
+          id="main"
+          // Focusable by script only, for the skip link; it is not a control, so no outline.
+          tabIndex={-1}
+          className={`${PANEL} overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
+        >
+          {/* Each page fades and rises in when the path changes (SHADCN_PLAN 5). */}
+          <motion.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>
+            <Outlet />
+          </motion.div>
+        </main>
+        <NowPlaying docked={docked} onExitComplete={() => setColumn(false)} />
+        <footer aria-label="Player" className="relative [grid-area:bar]">
+          <PlayerBar />
+        </footer>
+      </div>
+      {/* Outside the grid (its <section> would take a grid row); bottom right, above the player bar. */}
+      <Toaster
+        position="bottom-right"
+        offset={{ bottom: 96, right: 16 }}
+        mobileOffset={{ bottom: 88 }}
+      />
+    </>
   );
 }
 

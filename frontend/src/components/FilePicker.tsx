@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { GlassButton } from '@/components/glass/GlassButton';
+import { Button } from '@/components/ui/button';
 import { pickFiles } from '@/lib/pickFiles';
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
   /** More than 1 allows choosing several files (bulk upload). */
   maxFiles?: number;
   disabled?: boolean;
-  /** An icon-only picker's own look, instead of the glass button (ADR-081: icons stay plain). */
+  /** An icon-only picker's own look, instead of the secondary button. */
   className?: string;
   /** Accessible name when the label is only an icon. */
   ariaLabel?: string;
@@ -59,13 +59,15 @@ export function FilePicker({
           {label}
         </button>
       ) : (
-        <GlassButton
+        <Button
+          type="button"
+          variant="secondary"
           disabled={disabled}
           aria-label={ariaLabel}
           onClick={() => input.current?.click()}
         >
           {label}
-        </GlassButton>
+        </Button>
       )}
     </>
   );

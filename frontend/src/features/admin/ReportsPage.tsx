@@ -1,4 +1,4 @@
-import { GlassSegmented } from '@/components/glass/GlassSegmented';
+import { ChipGroup } from '@/components/ChipGroup';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -8,15 +8,15 @@ import { adminApi, type ReportFilters } from '@/api/endpoints/admin';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
 import type { Report } from '@/api/types';
-import { Button } from '@/components/Button';
-import { Dialog } from '@/components/Dialog';
+import { Button } from '@/components/ui/button';
+import { Modal } from '@/components/Modal';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { formatDateTime } from '@/lib/format';
 import { resolveSchema, type ResolveValues } from '@/lib/schemas';
-import { toast } from '@/stores/ui';
+import { toast } from '@/lib/toast';
 
 const STATUSES: Report['status'][] = ['OPEN', 'DISMISSED', 'ACTION_TAKEN'];
 const REASONS: Report['reason'][] = ['COPYRIGHT', 'OFFENSIVE', 'SPAM', 'OTHER'];
@@ -46,7 +46,7 @@ export function ReportsPage() {
     <section className="flex flex-col gap-4">
       <h1 className="text-3xl">Reports</h1>
       <div className="flex flex-wrap items-center gap-3">
-        <GlassSegmented
+        <ChipGroup
           label="Report status"
           options={STATUSES.map((s) => ({ value: s, label: words(s) }))}
           value={filters.status ?? 'OPEN'}
@@ -62,7 +62,7 @@ export function ReportsPage() {
                 page: undefined,
               })
             }
-            className="rounded-xl border border-paper/12 bg-ink/70 px-2 py-1"
+            className="rounded-xl border border-input bg-input/30 px-2 py-1"
           >
             <option value="">Any</option>
             {REASONS.map((r) => (
@@ -82,9 +82,9 @@ export function ReportsPage() {
       {reports.data?.meta.total === 0 && <p className="text-muted-foreground">No reports here.</p>}
       <ul className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (
-          <li key={r.id} className="glass flex flex-col gap-2 rounded-3xl p-4 text-sm">
+          <li key={r.id} className="rounded-lg bg-secondary/50 flex flex-col gap-2  p-4 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-warn px-2 text-xs font-semibold text-warn first-letter:uppercase">
+              <span className="rounded-full border border-warning px-2 text-xs font-semibold text-warning first-letter:uppercase">
                 {words(r.reason)}
               </span>
               <span className="text-muted-foreground">{words(r.targetType)}</span>
@@ -96,7 +96,7 @@ export function ReportsPage() {
             </div>
             {r.details && <p className="whitespace-pre-line">{r.details}</p>}
             {r.status === 'OPEN' ? (
-              <Button variant="ghost" className="self-start" onClick={() => setResolving(r)}>
+              <Button variant="secondary" className="self-start" onClick={() => setResolving(r)}>
                 Resolve
               </Button>
             ) : (
@@ -157,9 +157,9 @@ function TargetLink({ report }: { report: Report }) {
 
 function ResolveDialog({ report, onClose }: { report: Report | null; onClose: () => void }) {
   return (
-    <Dialog open={report !== null} onClose={onClose} title="Resolve report">
+    <Modal open={report !== null} onClose={onClose} title="Resolve report">
       {report && <ResolveForm report={report} onDone={onClose} />}
-    </Dialog>
+    </Modal>
   );
 }
 
@@ -201,10 +201,10 @@ function ResolveForm({ report, onDone }: { report: Report; onDone: () => void })
         <textarea
           rows={3}
           {...form.register('note')}
-          className="rounded-xl border border-paper/12 bg-ink/70 px-3 py-2 font-normal"
+          className="rounded-xl border border-input bg-input/30 px-3 py-2 font-normal"
         />
         {form.formState.errors.note && (
-          <span className="text-danger">{form.formState.errors.note.message}</span>
+          <span className="text-destructive">{form.formState.errors.note.message}</span>
         )}
       </label>
       <Button type="submit" loading={resolve.isPending}>

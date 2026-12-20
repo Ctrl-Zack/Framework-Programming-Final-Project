@@ -1,16 +1,16 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { ActionRow } from './ActionRow';
-import { Hero } from './Hero';
+import { ActionBar } from './ActionBar';
+import { PageHeader } from './PageHeader';
 
-describe('ActionRow', () => {
+describe('ActionBar', () => {
   it('has one big Play named after the list, and the rest in "more" with Delete last', async () => {
     const onPlay = vi.fn();
     const onEdit = vi.fn();
     const onDelete = vi.fn();
     render(
-      <ActionRow
+      <ActionBar
         name="Night Drive"
         onPlay={onPlay}
         more={[
@@ -22,28 +22,30 @@ describe('ActionRow', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Play Night Drive' }));
     expect(onPlay).toHaveBeenCalledOnce();
 
-    const menu = screen.getByLabelText('More actions for Night Drive');
-    await userEvent.click(menu);
-    const items = within(menu.closest('details')!).getAllByRole('button');
+    const button = screen.getByRole('button', { name: 'More actions for Night Drive' });
+    await userEvent.click(button);
+    const items = screen.getAllByRole('menuitem');
     expect(items.map((b) => b.textContent?.trim())).toEqual(['Edit details', 'Delete']);
     await userEvent.click(items[1]!);
     expect(onDelete).toHaveBeenCalledOnce();
-    expect(menu.closest('details')).not.toHaveAttribute('open');
-    expect(menu).toHaveFocus();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
   });
 
   it('shows Pause while the list plays, is disabled with nothing to play, and has no empty menu', () => {
-    const { rerender } = render(<ActionRow name="Side A" onPlay={() => {}} playing />);
+    const { rerender } = render(<ActionBar name="Side A" onPlay={() => {}} playing />);
     expect(screen.getByRole('button', { name: 'Pause Side A' })).toBeInTheDocument();
-    rerender(<ActionRow name="Side A" onPlay={() => {}} playDisabled />);
+    rerender(<ActionBar name="Side A" onPlay={() => {}} playDisabled />);
     expect(screen.getByRole('button', { name: 'Play Side A' })).toBeDisabled();
     expect(screen.queryByLabelText('More actions for Side A')).not.toBeInTheDocument();
   });
 });
 
-describe('Hero', () => {
+describe('PageHeader', () => {
   it('shows the title as the page heading and each fact as its own list item', () => {
-    render(<Hero title="Chrome Weather" kicker="Album, Electronic" meta={['2026', '5 tracks']} />);
+    render(
+      <PageHeader title="Chrome Weather" kicker="Album, Electronic" meta={['2026', '5 tracks']} />,
+    );
     expect(screen.getByRole('heading', { level: 1, name: 'Chrome Weather' })).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       '2026',
@@ -53,9 +55,9 @@ describe('Hero', () => {
 
   it('shows its children instead of the title block (the in-place edit form)', () => {
     render(
-      <Hero title="Hidden">
+      <PageHeader title="Hidden">
         <p>Edit form</p>
-      </Hero>,
+      </PageHeader>,
     );
     expect(screen.getByText('Edit form')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Hidden' })).not.toBeInTheDocument();
