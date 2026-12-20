@@ -12,6 +12,7 @@ import { mkdir, readdir, rm, writeFile } from 'fs/promises';
 import { join } from 'path';
 import sharp from 'sharp';
 import { hashPassword } from '../src/auth/crypto';
+import { BlendEngineService } from '../src/blends/blend-engine.service';
 import { GENRES } from '../src/common/constants/genres';
 import {
   addDays,
@@ -632,8 +633,75 @@ async function main(): Promise<void> {
   for (const [trackId, playCount] of totals)
     await prisma.track.update({ where: { id: trackId }, data: { playCount } });
 
+  // Give Pita Kaset overlapping & distinct signals so the seeded Blend has a meaningful match score.
+  await prisma.trackLike.createMany({
+    data: [0, 5, 10, 14].map((i, n) => ({
+      userId: artistUser.id,
+      trackId: publicTracks[i].id,
+      createdAt: daysAgo(1 + n * 3),
+    })),
+    skipDuplicates: true,
+  });
+  await prisma.follow.createMany({
+    data: [{ userId: artistUser.id, artistId: reel.id, createdAt: daysAgo(9) }],
+    skipDuplicates: true,
+  });
+  const artistPlays = [0, 0, 5, 5, 6, 10, 11, 14, 15, 16, 1, 7].map((i, n) => {
+    const track = publicTracks[i];
+    return {
+      trackId: track.id,
+      userId: artistUser.id,
+      listenerKey: `u:${artistUser.id}`,
+      listenedSec: Math.min(35, track.durationSec),
+      playedAt: daysAgo(1 + (n % 10)),
+    };
+  });
+  await prisma.play.createMany({ data: artistPlays });
+
+  // Active seeded Blend computed directly through the real BlendEngineService.
+  const blendEngine = new BlendEngineService(
+    prisma as unknown as ConstructorParameters<typeof BlendEngineService>[0],
+  );
+  const now = new Date();
+  const computed = await blendEngine.computeBlend(
+    [listener.id, artistUser.id],
+    now,
+  );
+  const blend = await prisma.blend.create({
+    data: {
+      title: 'Demo Listener + Pita Kaset',
+      colorA: '#E4572E',
+      colorB: '#2E86AB',
+      status: 'ACTIVE',
+      matchScore: computed.matchScore,
+      insights: computed.insights,
+      createdById: listener.id,
+      lastRefreshedAt: now,
+      members: {
+        create: [
+          { userId: listener.id, status: 'JOINED', joinedAt: daysAgo(5) },
+          {
+            userId: artistUser.id,
+            status: 'JOINED',
+            invitedById: listener.id,
+            joinedAt: daysAgo(4),
+          },
+        ],
+      },
+      entries: {
+        create: computed.tracks.map((t, position) => ({
+          trackId: t.trackId,
+          position,
+          reason: t.reason,
+          matchedUserIds: t.matchedUserIds,
+          score: t.score,
+        })),
+      },
+    },
+  });
+
   console.log(
-    `Seeded: 4 users, ${published.length + 3} albums, ${codeCounter} tracks, 1 mixtape, ${plays.length} plays.\n` +
+    `Seeded: 4 users, ${published.length + 3} albums, ${codeCounter} tracks, 1 mixtape, 1 blend (${blend.matchScore}% match), ${plays.length + artistPlays.length} plays.\n` +
       'Accounts: admin@ritmo.local (SEED_ADMIN_PASSWORD), artist@ritmo.local / artist2@ritmo.local (Artist#12345), listener@ritmo.local (Listener#12345)',
   );
 }

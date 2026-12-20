@@ -17,6 +17,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ReleasesModule } from './releases/releases.module';
 import { AdminModule } from './admin/admin.module';
 import { AnalyticsModule } from './analytics/analytics.module';
+import { BlendsModule } from './blends/blends.module';
 import { MailModule } from './mail/mail.module';
 import { LibraryModule } from './library/library.module';
 import { PlaylistsModule } from './playlists/playlists.module';
@@ -50,6 +51,7 @@ import { UsersModule } from './users/users.module';
     StreamModule,
     SearchModule,
     PlaylistsModule,
+    BlendsModule,
     LibraryModule,
     AdminModule,
     AnalyticsModule,

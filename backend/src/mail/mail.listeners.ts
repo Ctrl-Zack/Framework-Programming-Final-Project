@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { OnEvent } from '@nestjs/event-emitter';
 import {
   AuthEmailEvent,
+  BlendActivatedEvent,
+  BlendInvitedEvent,
   EVENTS,
   PlaylistInvitedEvent,
   ReleasePublishedEvent,
@@ -161,6 +163,62 @@ export class MailListeners {
       await this.deliver(
         artist.user.email,
         T.storageAlmostFull(artist.user.displayName, usedPct),
+      );
+    });
+  }
+
+  @OnEvent(EVENTS.blendInvited)
+  async onBlendInvited(e: BlendInvitedEvent): Promise<void> {
+    await this.safely('E10', async () => {
+      const [blend, invitee, inviter] = await Promise.all([
+        this.prisma.blend.findUniqueOrThrow({ where: { id: e.blendId } }),
+        this.prisma.user.findUniqueOrThrow({ where: { id: e.inviteeId } }),
+        this.prisma.user.findUniqueOrThrow({ where: { id: e.inviterId } }),
+      ]);
+      await this.deliver(
+        invitee.email,
+        T.blendInvite(
+          invitee.displayName,
+          inviter.displayName,
+          blend.title,
+          this.link('/invites'),
+        ),
+      );
+    });
+  }
+
+  @OnEvent(EVENTS.blendActivated)
+  async onBlendActivated(e: BlendActivatedEvent): Promise<void> {
+    await this.safely('E11', async () => {
+      const [blend, joiner] = await Promise.all([
+        this.prisma.blend.findUniqueOrThrow({
+          where: { id: e.blendId },
+          include: {
+            members: {
+              where: { status: 'JOINED', user: { suspendedAt: null } },
+              include: { user: true },
+            },
+          },
+        }),
+        this.prisma.user.findUniqueOrThrow({ where: { id: e.joinedUserId } }),
+      ]);
+      const url = this.link(`/blend/${blend.id}`);
+      const recipients = blend.members.filter(
+        (m) => m.userId !== e.joinedUserId,
+      );
+      await Promise.all(
+        recipients.map((m) =>
+          this.deliver(
+            m.user.email,
+            T.blendActivated(
+              m.user.displayName,
+              joiner.displayName,
+              blend.title,
+              blend.matchScore,
+              url,
+            ),
+          ),
+        ),
       );
     });
   }

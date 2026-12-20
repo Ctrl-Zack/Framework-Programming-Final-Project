@@ -51,6 +51,22 @@ enum InviteStatus {
   DECLINED
 }
 
+enum BlendStatus {
+  PENDING
+  ACTIVE
+}
+
+enum BlendMemberStatus {
+  INVITED
+  JOINED
+}
+
+enum BlendTrackReason {
+  SHARED_FAVORITE
+  FROM_MEMBER
+  DISCOVERY
+}
+
 enum FileKind {
   AUDIO
   COVER
@@ -115,6 +131,10 @@ model User {
   reports         Report[]               @relation("Reporter")
   resolvedReports Report[]               @relation("Resolver")
   statusLogs      ReleaseStatusLog[]
+  createdBlends   Blend[]                @relation("BlendCreator")
+  blendMembers    BlendMember[]          @relation("BlendMemberUser")
+  sentBlendInvites BlendMember[]         @relation("BlendMemberInviter")
+  blendInvites    BlendInvite[]          @relation("BlendInviteCreator")
 }
 
 model RefreshToken {
@@ -223,6 +243,7 @@ model Track {
   dailyStats      TrackDailyStat[]
   likes           TrackLike[]
   playlistEntries PlaylistTrack[]
+  blendEntries    BlendTrack[]
 
   @@unique([albumId, trackNumber])
   @@index([title])
@@ -401,4 +422,73 @@ model FileAsset {
 model CodeCounter {
   year  Int @id
   value Int @default(0)
+}
+
+model Blend {
+  id              String      @id @default(uuid())
+  title           String
+  customTitle     Boolean     @default(false)
+  colorA          String      @default("#E4572E")
+  colorB          String      @default("#2E86AB")
+  status          BlendStatus @default(PENDING)
+  matchScore      Int?
+  insights        Json?
+  createdById     String?
+  lastRefreshedAt DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  createdBy User?         @relation("BlendCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  members   BlendMember[]
+  entries   BlendTrack[]
+  invites   BlendInvite[]
+
+  @@index([status])
+}
+
+model BlendMember {
+  blendId     String
+  userId      String
+  status      BlendMemberStatus @default(JOINED)
+  invitedById String?
+  invitedAt   DateTime          @default(now())
+  joinedAt    DateTime?
+
+  blend     Blend @relation(fields: [blendId], references: [id], onDelete: Cascade)
+  user      User  @relation("BlendMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedBy User? @relation("BlendMemberInviter", fields: [invitedById], references: [id], onDelete: SetNull)
+
+  @@id([blendId, userId])
+  @@index([userId, status])
+}
+
+model BlendTrack {
+  id             String           @id @default(uuid())
+  blendId        String
+  trackId        String
+  position       Int
+  reason         BlendTrackReason
+  matchedUserIds String[]
+  score          Float
+  addedAt        DateTime         @default(now())
+
+  blend Blend @relation(fields: [blendId], references: [id], onDelete: Cascade)
+  track Track @relation(fields: [trackId], references: [id], onDelete: Cascade)
+
+  @@index([blendId, position])
+}
+
+model BlendInvite {
+  id          String    @id @default(uuid())
+  blendId     String
+  createdById String?
+  codeHash    String    @unique
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  blend     Blend @relation(fields: [blendId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("BlendInviteCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([blendId])
 }

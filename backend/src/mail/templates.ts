@@ -219,3 +219,48 @@ export function adminDigest(
     text: plain(lines, url),
   };
 }
+
+export function blendInvite(
+  name: string,
+  inviterName: string,
+  title: string,
+  url: string,
+): Email {
+  const lines = [
+    `Hi ${name},`,
+    `${inviterName} invited you to join the Blend "${title}" on Ritmo.`,
+    'Accept the invite to match your music tastes and get a shared playlist.',
+  ];
+  return {
+    subject: `${inviterName} invited you to a Blend`,
+    html: layout('Blend invite', lines.map(esc), {
+      label: 'View invite',
+      url,
+    }),
+    text: plain(lines, url),
+  };
+}
+
+export function blendActivated(
+  name: string,
+  joinerName: string,
+  title: string,
+  matchScore: number | null,
+  url: string,
+): Email {
+  const scoreNote =
+    matchScore !== null ? ` Your taste match is ${matchScore}%.` : '';
+  const lines = [
+    `Hi ${name},`,
+    `${joinerName} joined "${title}".${scoreNote}`,
+    'Open the Blend to see your shared tracks and taste story.',
+  ];
+  return {
+    subject: `Your Blend "${title}" is ready`,
+    html: layout('Your Blend is ready', lines.map(esc), {
+      label: 'Open Blend',
+      url,
+    }),
+    text: plain(lines, url),
+  };
+}

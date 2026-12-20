@@ -10,6 +10,8 @@ export const EVENTS = {
   releaseStatusChanged: 'release.status_changed',
   releasePublished: 'release.published',
   playlistInvited: 'playlist.invited',
+  blendInvited: 'blend.invited',
+  blendActivated: 'blend.activated',
 } as const;
 
 /** `token` is the raw token for the email link; only its hash is stored. */
@@ -40,4 +42,15 @@ export type PlaylistInvitedEvent = {
   inviteeId: string;
   inviterId: string;
   role: CollabRole;
+};
+
+export type BlendInvitedEvent = {
+  blendId: string;
+  inviteeId: string;
+  inviterId: string;
+};
+
+export type BlendActivatedEvent = {
+  blendId: string;
+  joinedUserId: string;
 };
