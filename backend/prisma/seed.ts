@@ -118,29 +118,81 @@ const SEED_LYRICS: Record<
   string,
   { lyrics?: string; syncedLyrics?: { timeMs: number; text: string }[] }
 > = {
+  // Side A Stories (Pita Kaset)
   'Rewind Morning': {
     lyrics:
-      'Press rewind before the kettle sings\nSunlight stripes across the wooden floor\nTape reels hum a quiet morning tune\nHold the note until the day begins\nTurn to Side B when the coffee cools',
+      'Press rewind before the kettle sings\nSunlight stripes across the wooden floor\nTape reels hum a quiet morning tune\nHold the note until the day begins\nTurn to Side B when the coffee cools\nKeep the window open to the breeze',
     syncedLyrics: [
       { timeMs: 2000, text: 'Press rewind before the kettle sings' },
-      { timeMs: 8000, text: 'Sunlight stripes across the wooden floor' },
-      { timeMs: 14500, text: 'Tape reels hum a quiet morning tune' },
-      { timeMs: 21000, text: '' },
-      { timeMs: 26000, text: 'Hold the note until the day begins' },
-      { timeMs: 33000, text: 'Turn to Side B when the coffee cools' },
+      { timeMs: 7500, text: 'Sunlight stripes across the wooden floor' },
+      { timeMs: 13500, text: 'Tape reels hum a quiet morning tune' },
+      { timeMs: 19500, text: '' },
+      { timeMs: 24500, text: 'Hold the note until the day begins' },
+      { timeMs: 31500, text: 'Turn to Side B when the coffee cools' },
+      { timeMs: 38000, text: 'Keep the window open to the breeze' },
     ],
   },
   'Paper Sleeve': {
     lyrics:
-      'Faded ink along the cardboard spine\nThree songs written for the bus ride home\nKeep the plastic tab unbroken still',
+      'Faded ink along the cardboard spine\nThree songs written for the bus ride home\nKeep the plastic tab unbroken still\nDusty corners on a rented shelf\nHand-drawn letters tell you where to start',
   },
+  'Pencil Fix': {
+    syncedLyrics: [
+      { timeMs: 2500, text: 'Slack brown ribbon tangled in the door' },
+      { timeMs: 8500, text: 'Grab a yellow pencil from the drawer' },
+      { timeMs: 15000, text: 'Spin it gently till the slack is gone' },
+      { timeMs: 22000, text: '' },
+      { timeMs: 27000, text: 'Click the lid and wait to hear the drum' },
+      { timeMs: 34500, text: 'Nothing broken that we cannot wind' },
+    ],
+  },
+  // Chrome Weather (Pita Kaset)
   'Static Rain': {
     syncedLyrics: [
-      { timeMs: 3000, text: 'Drops keep tapping on the studio glass' },
-      { timeMs: 10000, text: 'Chrome tape glowing in the dashboard light' },
-      { timeMs: 18500, text: 'Every hiss becomes a steady beat' },
-      { timeMs: 27000, text: 'Fade out slowly as the signal clears' },
+      { timeMs: 2000, text: 'Drops keep tapping on the studio glass' },
+      { timeMs: 8500, text: 'Chrome tape glowing in the dashboard light' },
+      { timeMs: 15500, text: 'Every hiss becomes a steady beat' },
+      { timeMs: 22500, text: '' },
+      { timeMs: 27500, text: 'Fade out slowly as the signal clears' },
+      { timeMs: 35000, text: 'Midnight wipers keeping time with us' },
     ],
+  },
+  'Low Battery': {
+    lyrics:
+      'Orange lamp is blinking by the dial\nTempo drags a little on the hook\nFind two spares inside the jacket pocket\nHold the pitch until the chorus lands',
+  },
+  // Porch Recordings (Reel Neighbours)
+  'Screen Door Swing': {
+    lyrics:
+      'Wooden latch clicks softly down the hall\nEvening crickets tune their steady fifths\nPass the teacup underneath the porch\nTwo old guitars trade a crooked line\nLast tram whistles past the corner store\nLeave the porch light burning through the song',
+    syncedLyrics: [
+      { timeMs: 2000, text: 'Wooden latch clicks softly down the hall' },
+      { timeMs: 8000, text: 'Evening crickets tune their steady fifths' },
+      { timeMs: 14500, text: 'Pass the teacup underneath the porch' },
+      { timeMs: 21000, text: '' },
+      { timeMs: 26500, text: 'Two old guitars trade a crooked line' },
+      { timeMs: 33000, text: 'Last tram whistles past the corner store' },
+      { timeMs: 40000, text: 'Leave the porch light burning through the song' },
+    ],
+  },
+  'Lemon Tea Waltz': {
+    lyrics:
+      'Steam curls upward from a chipped blue mug\nThree-four swaying on the creaking steps\nCloud shadows drift across the garden wall\nHumming softly till the kettle cools',
+  },
+  // Clear Shell Sessions (Reel Neighbours)
+  'Loud Window': {
+    syncedLyrics: [
+      { timeMs: 2000, text: 'Amplifier buzzing through the blinds' },
+      { timeMs: 8500, text: 'Count it off and rattle every frame' },
+      { timeMs: 15000, text: 'Neighbours wave instead of shutting doors' },
+      { timeMs: 21500, text: '' },
+      { timeMs: 27000, text: 'Turn the level right before the red' },
+      { timeMs: 34000, text: 'One more chorus down the quiet street' },
+    ],
+  },
+  'Fuzz Mailbox': {
+    lyrics:
+      'Blue bike leaning on the painted gate\nPostcards stacked beside the pedal board\nWarm distortion echoing the lane\nTape stops cleanly on the final chord',
   },
 };
 
