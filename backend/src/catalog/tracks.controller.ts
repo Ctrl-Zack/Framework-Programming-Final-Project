@@ -42,6 +42,7 @@ export class TracksController {
     title: { type: 'string' },
     explicit: { type: 'boolean' },
     lyrics: { type: 'string' },
+    syncedLyricsLrc: { type: 'string' },
   })
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: LIMITS.audio } }),

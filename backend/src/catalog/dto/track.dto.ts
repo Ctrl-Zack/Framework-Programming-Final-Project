@@ -13,6 +13,7 @@ import {
   Min,
 } from 'class-validator';
 import { CleanText } from '../../common/utils/transforms';
+import { MAX_LRC_CHARS } from '../lyrics-lrc';
 
 /** Multipart fields are strings, so "true"/"false" are converted explicitly (never implicit conversion). */
 const MultipartBoolean = () =>
@@ -37,6 +38,13 @@ export class CreateTrackDto {
   @IsString()
   @MaxLength(10_000)
   lyrics?: string;
+
+  /** LRC text parsed and validated against the uploaded audio duration. */
+  @IsOptional()
+  @CleanText()
+  @IsString()
+  @MaxLength(MAX_LRC_CHARS)
+  syncedLyricsLrc?: string;
 }
 
 export class UpdateTrackDto {
@@ -55,6 +63,13 @@ export class UpdateTrackDto {
   @IsString()
   @MaxLength(10_000)
   lyrics?: string;
+
+  /** LRC text parsed and validated against the track duration; "" clears syncedLyrics. */
+  @IsOptional()
+  @CleanText()
+  @IsString()
+  @MaxLength(MAX_LRC_CHARS)
+  syncedLyricsLrc?: string;
 
   /** Only while the album is DRAFT. A number already used on the album -> 409. */
   @IsOptional()

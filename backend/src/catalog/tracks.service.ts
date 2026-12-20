@@ -21,6 +21,7 @@ import {
 } from './catalog.mapper';
 import { CreateTrackDto, UpdateTrackDto } from './dto/track.dto';
 import { assertChangeAllowed } from './edit-rules';
+import { clampSyncedLyrics, parseLrc } from './lyrics-lrc';
 import {
   safeOriginalName,
   titleFromFileName,
@@ -126,7 +127,17 @@ export class TracksService {
           });
           await tx.track.update({
             where: { id: trackId },
-            data: { audioId: asset.id, durationSec: probe.durationSec },
+            data: {
+              audioId: asset.id,
+              durationSec: probe.durationSec,
+              ...(track.syncedLyrics !== null && {
+                syncedLyrics:
+                  (clampSyncedLyrics(
+                    track.syncedLyrics,
+                    probe.durationSec,
+                  ) as unknown as Prisma.InputJsonValue) ?? Prisma.JsonNull,
+              }),
+            },
           });
           if (old) await tx.fileAsset.delete({ where: { id: old.id } });
         }),
@@ -144,19 +155,30 @@ export class TracksService {
     trackId: string,
     dto: UpdateTrackDto,
   ): Promise<TrackDetail> {
-    const { album } = await this.getOwnedTrack(user, trackId);
+    const { track, album } = await this.getOwnedTrack(user, trackId);
     if (dto.trackNumber !== undefined)
       assertChangeAllowed(album.status, 'structure');
     if (
       dto.title !== undefined ||
       dto.explicit !== undefined ||
       dto.lyrics !== undefined ||
+      dto.syncedLyricsLrc !== undefined ||
       dto.featuredArtistIds !== undefined
     ) {
       assertChangeAllowed(album.status, 'trackEdit');
     }
     if (dto.featuredArtistIds)
       await this.assertValidFeatured(dto.featuredArtistIds, album.artistId);
+
+    const syncedLyrics =
+      dto.syncedLyricsLrc === undefined
+        ? undefined
+        : dto.syncedLyricsLrc === ''
+          ? Prisma.JsonNull
+          : (parseLrc(
+              dto.syncedLyricsLrc,
+              track.durationSec,
+            ) as unknown as Prisma.InputJsonValue);
 
     // A track number already used on the album fails the unique index -> 409 via the exception filter.
     await this.prisma.$transaction(async (tx) => {
@@ -166,6 +188,7 @@ export class TracksService {
           title: dto.title,
           explicit: dto.explicit,
           lyrics: dto.lyrics === undefined ? undefined : dto.lyrics || null,
+          syncedLyrics,
           trackNumber: dto.trackNumber,
         },
       });
@@ -227,6 +250,13 @@ export class TracksService {
     dto: CreateTrackDto,
   ): Promise<TrackSummary> {
     const probe = await this.media.probeAudio(file.buffer);
+    // Validate LRC before writing audio or reserving quota so bad input leaves no side effects.
+    const syncedLyrics = dto.syncedLyricsLrc
+      ? (parseLrc(
+          dto.syncedLyricsLrc,
+          probe.durationSec,
+        ) as unknown as Prisma.InputJsonValue)
+      : undefined;
     const size = file.buffer.length;
     await this.quota.assertFits(album.artistId, size);
 
@@ -260,6 +290,7 @@ export class TracksService {
               durationSec: probe.durationSec,
               explicit: dto.explicit ?? false,
               lyrics: dto.lyrics || null,
+              syncedLyrics,
               audioId: asset.id,
             },
             include: trackInclude,

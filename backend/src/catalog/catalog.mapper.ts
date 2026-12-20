@@ -6,6 +6,14 @@ import {
 } from '@prisma/client';
 import { imageUrl } from '../common/mappers/urls';
 import { toDateKey } from '../common/utils/dates';
+import {
+  getLyricsMode,
+  LyricLine,
+  LyricsMode,
+  readSyncedLyrics,
+} from './lyrics-lrc';
+
+export type { LyricLine, LyricsMode };
 
 // ---------- response types (ARCHITECTURE.md section 8) ----------
 
@@ -21,6 +29,7 @@ export type TrackInAlbum = {
   durationSec: number;
   explicit: boolean;
   playCount: number;
+  lyricsMode: LyricsMode;
   featuredArtists: ArtistRef[];
   hidden?: boolean;
   hasAudio?: boolean;
@@ -37,6 +46,7 @@ export type TrackSummary = Omit<TrackInAlbum, 'hidden' | 'hasAudio'> & {
 };
 export type TrackDetail = TrackSummary & {
   lyrics: string | null;
+  syncedLyrics: LyricLine[] | null;
   hidden?: boolean;
 };
 
@@ -160,6 +170,7 @@ function trackBase(
     durationSec: t.durationSec,
     explicit: t.explicit,
     playCount: t.playCount,
+    lyricsMode: getLyricsMode(t.lyrics, t.syncedLyrics),
     featuredArtists: toFeatured(t),
   };
 }
@@ -182,6 +193,7 @@ export function toTrackDetail(t: TrackRow, view: View): TrackDetail {
   return {
     ...toTrackSummary(t),
     lyrics: t.lyrics,
+    syncedLyrics: readSyncedLyrics(t.syncedLyrics),
     ...(view.privileged && { hidden: t.hidden }),
   };
 }
