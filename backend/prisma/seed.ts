@@ -114,6 +114,36 @@ type AlbumSpec = {
   reason?: string; // for REJECTED
 };
 
+const SEED_LYRICS: Record<
+  string,
+  { lyrics?: string; syncedLyrics?: { timeMs: number; text: string }[] }
+> = {
+  'Rewind Morning': {
+    lyrics:
+      'Press rewind before the kettle sings\nSunlight stripes across the wooden floor\nTape reels hum a quiet morning tune\nHold the note until the day begins\nTurn to Side B when the coffee cools',
+    syncedLyrics: [
+      { timeMs: 2000, text: 'Press rewind before the kettle sings' },
+      { timeMs: 8000, text: 'Sunlight stripes across the wooden floor' },
+      { timeMs: 14500, text: 'Tape reels hum a quiet morning tune' },
+      { timeMs: 21000, text: '' },
+      { timeMs: 26000, text: 'Hold the note until the day begins' },
+      { timeMs: 33000, text: 'Turn to Side B when the coffee cools' },
+    ],
+  },
+  'Paper Sleeve': {
+    lyrics:
+      'Faded ink along the cardboard spine\nThree songs written for the bus ride home\nKeep the plastic tab unbroken still',
+  },
+  'Static Rain': {
+    syncedLyrics: [
+      { timeMs: 3000, text: 'Drops keep tapping on the studio glass' },
+      { timeMs: 10000, text: 'Chrome tape glowing in the dashboard light' },
+      { timeMs: 18500, text: 'Every hiss becomes a steady beat' },
+      { timeMs: 27000, text: 'Fade out slowly as the signal clears' },
+    ],
+  },
+};
+
 async function createAlbum(
   artist: { id: string; userId: string },
   adminId: string,
@@ -171,6 +201,8 @@ async function createAlbum(
           trackNumber: i + 1,
           durationSec: seconds,
           explicit: rand() < 0.15,
+          lyrics: SEED_LYRICS[title]?.lyrics ?? null,
+          syncedLyrics: SEED_LYRICS[title]?.syncedLyrics ?? undefined,
           audioId: audio.id,
         },
       }),

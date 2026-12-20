@@ -208,9 +208,10 @@ model Track {
   trackNumber Int
   durationSec Int
   explicit    Boolean  @default(false)
-  hidden      Boolean  @default(false)
-  lyrics      String?
-  audioId     String?  @unique
+  hidden       Boolean  @default(false)
+  lyrics       String?
+  syncedLyrics Json?
+  audioId      String?  @unique
   playCount   Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
