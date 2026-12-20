@@ -1,22 +1,32 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Users } from 'lucide-react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { adminApi, type UserFilters } from '@/api/endpoints/admin';
 import { queryKeys } from '@/api/queryKeys';
 import type { AdminUser, Role } from '@/api/types';
-import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/Cards';
-import { Modal } from '@/components/Modal';
+import { ConfirmDialog } from '@/components/ConfirmDialog';
+import { EmptyState } from '@/components/EmptyState';
 import { FormAlert } from '@/components/FormAlert';
+import { SelectField, TextField } from '@/components/FormField';
+import { PageTitle } from '@/components/PageTitle';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { NativeSelectOption } from '@/components/ui/native-select';
 import { formatDate } from '@/lib/format';
+import { LIST_ROW } from '@/lib/styles';
+import { useLastValue } from '@/lib/useLastValue';
+import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth';
-import { toast } from '@/lib/toast';
+import { FilterBar } from './FilterBar';
+import { useSetSuspended } from './useModeration';
 
-const ROLES: Role[] = ['LISTENER', 'ARTIST', 'ADMIN'];
-const field = 'rounded-xl border border-input bg-input/30 px-2 py-1';
+const ROLE_LABEL: Record<Role, string> = { LISTENER: 'Listener', ARTIST: 'Artist', ADMIN: 'Admin' };
+const ROLES = Object.keys(ROLE_LABEL) as Role[];
 
 /** Users with search and filters; suspend and unsuspend (US-08). */
 export function UsersPage() {
@@ -41,9 +51,7 @@ export function UsersPage() {
       if (v !== undefined && v !== '') params.set(k, String(v));
     setUrl(params);
   };
-  const apply = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget);
+  const apply = (d: FormData) => {
     const suspended = String(d.get('suspended') ?? '');
     write({
       q: String(d.get('q') ?? '').trim() || undefined,
@@ -53,58 +61,52 @@ export function UsersPage() {
   };
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Users</h1>
-      <form
+    <div className="flex flex-col gap-4">
+      <PageTitle>Users</PageTitle>
+      <FilterBar
         key={url.toString()}
+        label="User filters"
         onSubmit={apply}
-        aria-label="User filters"
-        className="flex flex-wrap items-end gap-3 text-sm"
+        onClear={() => setUrl({})}
       >
-        <label className="flex flex-col gap-1">
-          Search
-          <input
-            name="q"
-            defaultValue={filters.q}
-            placeholder="Name, username or email"
-            className={field}
-          />
-        </label>
-        <label className="flex flex-col gap-1">
-          Role
-          <select name="role" defaultValue={filters.role ?? ''} className={field}>
-            <option value="">Any</option>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r.toLowerCase()}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          State
-          <select
-            name="suspended"
-            defaultValue={filters.suspended === undefined ? '' : String(filters.suspended)}
-            className={field}
-          >
-            <option value="">Any</option>
-            <option value="false">Active</option>
-            <option value="true">Suspended</option>
-          </select>
-        </label>
-        <Button type="submit">Filter</Button>
-        <Button type="button" variant="secondary" onClick={() => setUrl({})}>
-          Clear
-        </Button>
-      </form>
+        <TextField
+          label="Search"
+          name="q"
+          type="search"
+          defaultValue={filters.q}
+          placeholder="Name, username or email"
+          className="w-64"
+        />
+        <SelectField label="Role" name="role" defaultValue={filters.role ?? ''} className="w-36">
+          <NativeSelectOption value="">Any</NativeSelectOption>
+          {ROLES.map((r) => (
+            <NativeSelectOption key={r} value={r}>
+              {ROLE_LABEL[r]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          label="State"
+          name="suspended"
+          defaultValue={filters.suspended === undefined ? '' : String(filters.suspended)}
+          className="w-36"
+        >
+          <NativeSelectOption value="">Any</NativeSelectOption>
+          <NativeSelectOption value="false">Active</NativeSelectOption>
+          <NativeSelectOption value="true">Suspended</NativeSelectOption>
+        </SelectField>
+      </FilterBar>
       <QueryState
         isPending={users.isPending}
         error={users.error}
         what="users"
         skeleton={<TableSkeleton />}
       />
-      {users.data?.meta.total === 0 && <p className="text-muted-foreground">No users match.</p>}
+      {users.data?.meta.total === 0 && (
+        <EmptyState icon={<Users />} title="No users match">
+          Try another name or clear the filters.
+        </EmptyState>
+      )}
       <ul className="flex flex-col">
         {users.data?.data.map((u) => (
           <UserRow key={u.id} user={u} onChange={() => setChanging(u)} />
@@ -118,41 +120,35 @@ export function UsersPage() {
         />
       )}
       <SuspendDialog user={changing} onClose={() => setChanging(null)} />
-    </section>
+    </div>
   );
 }
 
 function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) {
   const me = useAuthStore((s) => s.user?.id);
   return (
-    <li className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 rounded-md transition-colors hover:bg-accent/60 px-2 py-2 text-sm">
-      <Avatar name={user.displayName} url={user.avatarUrl} className="size-9 text-sm" />
+    <li className={cn(LIST_ROW, 'grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 py-2')}>
+      <Avatar name={user.displayName} url={user.avatarUrl} className="size-10" />
       <div className="min-w-0">
-        <p className="truncate font-medium">
-          {user.displayName} <span className="text-muted-foreground">@{user.username}</span>
-          {user.suspended && (
-            <span className="ml-2 rounded-full border border-destructive px-2 text-xs text-destructive">
-              suspended
-            </span>
-          )}
+        <p className="flex items-center gap-2 font-medium">
+          <span className="truncate">
+            {user.displayName} <span className="text-muted-foreground">@{user.username}</span>
+          </span>
+          {user.suspended && <Badge variant="destructive">Suspended</Badge>}
         </p>
         {/* Separate items, not a dot-joined string (audit F9). */}
         <ul className="flex flex-wrap gap-x-3 text-muted-foreground">
           <li className="truncate">{user.email}</li>
-          <li className="first-letter:uppercase">{user.role.toLowerCase()}</li>
+          <li>{ROLE_LABEL[user.role]}</li>
           <li>{user.emailVerified ? 'Verified' : 'Not verified'}</li>
           <li>Joined {formatDate(user.createdAt.slice(0, 10))}</li>
         </ul>
       </div>
       {/* Admins cannot suspend themselves (the API answers 409). */}
       {user.id === me ? (
-        <span className="text-xs text-muted-foreground">you</span>
+        <span className="text-muted-foreground">You</span>
       ) : (
-        <Button
-          variant="secondary"
-          onClick={onChange}
-          className={user.suspended ? '' : 'border-destructive text-destructive'}
-        >
+        <Button variant={user.suspended ? 'secondary' : 'destructive'} onClick={onChange}>
           {user.suspended ? 'Unsuspend' : 'Suspend'}
         </Button>
       )}
@@ -160,40 +156,29 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
   );
 }
 
+/** Asks before a suspend or unsuspend; the row's user is the target. */
 function SuspendDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const change = useMutation({
-    mutationFn: (u: AdminUser) => adminApi.setSuspended(u.id, !u.suspended),
-    onSuccess: (u) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin });
-      toast(u.suspended ? `Suspended @${u.username}` : `Unsuspended @${u.username}`);
-      onClose();
-    },
-  });
-  const suspending = !user?.suspended;
+  const change = useSetSuspended(onClose);
+  const shown = useLastValue(user); // keeps its wording while it fades out
+  const suspending = !shown?.suspended;
   return (
-    <Modal
+    <ConfirmDialog
       open={user !== null}
-      onClose={onClose}
+      onClose={() => {
+        change.reset(); // a later dialog does not show this one's error
+        onClose();
+      }}
       title={suspending ? 'Suspend user' : 'Unsuspend user'}
+      confirmLabel={suspending ? 'Suspend' : 'Unsuspend'}
+      tone={suspending ? 'destructive' : 'default'}
+      onConfirm={() => shown && change.mutate(shown)}
+      pending={change.isPending}
+      error={<FormAlert error={change.error} />}
     >
-      {user && (
-        <div className="flex flex-col gap-3 text-sm">
-          <p>
-            {suspending
-              ? `@${user.username} is signed out everywhere at once and cannot use Ritmo until unsuspended.`
-              : `@${user.username} can log in again.`}
-          </p>
-          <FormAlert error={change.error} />
-          <Button
-            onClick={() => change.mutate(user)}
-            loading={change.isPending}
-            className={suspending ? 'bg-destructive' : ''}
-          >
-            {suspending ? 'Suspend' : 'Unsuspend'}
-          </Button>
-        </div>
-      )}
-    </Modal>
+      {shown &&
+        (suspending
+          ? `@${shown.username} is signed out everywhere at once and cannot use Ritmo until unsuspended.`
+          : `@${shown.username} can log in again.`)}
+    </ConfirmDialog>
   );
 }

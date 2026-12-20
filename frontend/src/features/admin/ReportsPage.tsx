@@ -1,26 +1,51 @@
-import { ChipGroup } from '@/components/ChipGroup';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Flag } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
 import { adminApi, type ReportFilters } from '@/api/endpoints/admin';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
 import type { Report } from '@/api/types';
-import { Button } from '@/components/ui/button';
-import { Modal } from '@/components/Modal';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
+import { ChipGroup } from '@/components/ChipGroup';
+import { RadioChoices } from '@/components/ChoiceFields';
+import { EmptyState } from '@/components/EmptyState';
 import { FormAlert } from '@/components/FormAlert';
+import { SelectField, TextareaField } from '@/components/FormField';
+import { Modal } from '@/components/Modal';
+import { PageTitle } from '@/components/PageTitle';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { NativeSelectOption } from '@/components/ui/native-select';
 import { formatDateTime } from '@/lib/format';
 import { resolveSchema, type ResolveValues } from '@/lib/schemas';
-import { toast } from '@/lib/toast';
+import { useLastValue } from '@/lib/useLastValue';
+import { useResolveReport } from './useModeration';
 
-const STATUSES: Report['status'][] = ['OPEN', 'DISMISSED', 'ACTION_TAKEN'];
-const REASONS: Report['reason'][] = ['COPYRIGHT', 'OFFENSIVE', 'SPAM', 'OTHER'];
-const words = (s: string) => s.toLowerCase().replace('_', ' ');
+const STATUS_LABEL: Record<Report['status'], string> = {
+  OPEN: 'Open',
+  DISMISSED: 'Dismissed',
+  ACTION_TAKEN: 'Action taken',
+};
+const REASON_LABEL: Record<Report['reason'], string> = {
+  COPYRIGHT: 'Copyright',
+  OFFENSIVE: 'Offensive',
+  SPAM: 'Spam',
+  OTHER: 'Other',
+};
+const TARGET_LABEL: Record<Report['targetType'], string> = {
+  ALBUM: 'Album',
+  TRACK: 'Track',
+  PLAYLIST: 'Mixtape',
+};
+const STATUSES = Object.keys(STATUS_LABEL) as Report['status'][];
+const REASONS = Object.keys(REASON_LABEL) as Report['reason'][];
 
 /** Reports from listeners (US-08). Resolving records a status and note only (ADR-061). */
 export function ReportsPage() {
@@ -43,35 +68,34 @@ export function ReportsPage() {
   };
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Reports</h1>
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-4">
+      <PageTitle>Reports</PageTitle>
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <ChipGroup
           label="Report status"
-          options={STATUSES.map((s) => ({ value: s, label: words(s) }))}
+          options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
           value={filters.status ?? 'OPEN'}
-          onChange={(s) => write({ status: s as (typeof STATUSES)[number], page: undefined })}
+          onChange={(s) => write({ status: s as Report['status'], page: undefined })}
         />
-        <label className="flex items-center gap-2 text-sm">
-          Reason
-          <select
-            value={filters.reason ?? ''}
-            onChange={(e) =>
-              write({
-                reason: (e.target.value || undefined) as Report['reason'] | undefined,
-                page: undefined,
-              })
-            }
-            className="rounded-xl border border-input bg-input/30 px-2 py-1"
-          >
-            <option value="">Any</option>
-            {REASONS.map((r) => (
-              <option key={r} value={r}>
-                {words(r)}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* Applies at once, like the status chips: one choice needs no Filter button. */}
+        <SelectField
+          label="Reason"
+          value={filters.reason ?? ''}
+          onChange={(e) =>
+            write({
+              reason: (e.target.value || undefined) as Report['reason'] | undefined,
+              page: undefined,
+            })
+          }
+          className="w-40"
+        >
+          <NativeSelectOption value="">Any</NativeSelectOption>
+          {REASONS.map((r) => (
+            <NativeSelectOption key={r} value={r}>
+              {REASON_LABEL[r]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
       </div>
       <QueryState
         isPending={reports.isPending}
@@ -79,36 +103,19 @@ export function ReportsPage() {
         what="reports"
         skeleton={<TableSkeleton />}
       />
-      {reports.data?.meta.total === 0 && <p className="text-muted-foreground">No reports here.</p>}
-      <ul className="flex flex-col gap-2">
+      {reports.data?.meta.total === 0 && (
+        <EmptyState icon={<Flag />} title="No reports here">
+          Nothing matches this status and reason.
+        </EmptyState>
+      )}
+      {/* A resolved report leaves the Open list with a collapse. */}
+      <AnimatedList className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (
-          <li key={r.id} className="rounded-lg bg-secondary/50 flex flex-col gap-2  p-4 text-sm">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-warning px-2 text-xs font-semibold text-warning first-letter:uppercase">
-                {words(r.reason)}
-              </span>
-              <span className="text-muted-foreground">{words(r.targetType)}</span>
-              <TargetLink report={r} />
-              <span className="ml-auto flex flex-wrap gap-x-3 text-muted-foreground">
-                <span>by @{r.reporter.username}</span>
-                <span>{formatDateTime(r.createdAt)}</span>
-              </span>
-            </div>
-            {r.details && <p className="whitespace-pre-line">{r.details}</p>}
-            {r.status === 'OPEN' ? (
-              <Button variant="secondary" className="self-start" onClick={() => setResolving(r)}>
-                Resolve
-              </Button>
-            ) : (
-              <p className="text-muted-foreground">
-                {words(r.status)} by {r.resolver?.displayName ?? 'an admin'}
-                {r.resolvedAt && `, ${formatDateTime(r.resolvedAt)}`}
-                {r.resolutionNote && `: “${r.resolutionNote}”`}
-              </p>
-            )}
-          </li>
+          <AnimatedItem key={r.id}>
+            <ReportRow report={r} onResolve={() => setResolving(r)} />
+          </AnimatedItem>
         ))}
-      </ul>
+      </AnimatedList>
       {reports.data && (
         <Pagination
           page={reports.data.meta.page}
@@ -117,7 +124,37 @@ export function ReportsPage() {
         />
       )}
       <ResolveDialog report={resolving} onClose={() => setResolving(null)} />
-    </section>
+    </div>
+  );
+}
+
+function ReportRow({ report: r, onResolve }: { report: Report; onResolve: () => void }) {
+  return (
+    <Card size="sm" className="gap-2 px-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="outline" className="border-warning/60 text-warning">
+          {REASON_LABEL[r.reason]}
+        </Badge>
+        <span className="text-muted-foreground">{TARGET_LABEL[r.targetType]}</span>
+        <TargetLink report={r} />
+        <span className="ml-auto flex flex-wrap gap-x-3 text-muted-foreground">
+          <span>by @{r.reporter.username}</span>
+          <span>{formatDateTime(r.createdAt)}</span>
+        </span>
+      </div>
+      {r.details && <p className="whitespace-pre-line">{r.details}</p>}
+      {r.status === 'OPEN' ? (
+        <Button variant="secondary" className="self-start" onClick={onResolve}>
+          Resolve
+        </Button>
+      ) : (
+        <p className="text-muted-foreground">
+          {STATUS_LABEL[r.status]} by {r.resolver?.displayName ?? 'an admin'}
+          {r.resolvedAt && `, ${formatDateTime(r.resolvedAt)}`}
+          {r.resolutionNote && `: “${r.resolutionNote}”`}
+        </p>
+      )}
+    </Card>
   );
 }
 
@@ -156,58 +193,50 @@ function TargetLink({ report }: { report: Report }) {
 }
 
 function ResolveDialog({ report, onClose }: { report: Report | null; onClose: () => void }) {
+  const shown = useLastValue(report); // keeps its content while it fades out
   return (
     <Modal open={report !== null} onClose={onClose} title="Resolve report">
-      {report && <ResolveForm report={report} onDone={onClose} />}
+      {shown && <ResolveForm key={shown.id} report={shown} onDone={onClose} />}
     </Modal>
   );
 }
 
 function ResolveForm({ report, onDone }: { report: Report; onDone: () => void }) {
-  const queryClient = useQueryClient();
   const form = useForm<ResolveValues>({
     resolver: zodResolver(resolveSchema),
     defaultValues: { status: 'DISMISSED', note: '' },
   });
-  const resolve = useMutation({
-    mutationFn: (v: ResolveValues) => adminApi.resolve(report.id, v.status, v.note || undefined),
-    onSuccess: (r) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin });
-      toast(`Report ${words(r.status)}`);
-      onDone();
-    },
-  });
+  const resolve = useResolveReport(report.id, onDone);
   return (
     <form
       onSubmit={form.handleSubmit((v) => resolve.mutate(v))}
       noValidate
-      className="flex flex-col gap-3 text-sm"
+      className="flex flex-col gap-4"
     >
       {/* 409 when another admin resolved it first. */}
       <FormAlert error={resolve.error} />
-      <fieldset className="flex flex-col gap-1">
-        <legend className="mb-1 font-medium">Outcome</legend>
-        <label className="flex items-center gap-2">
-          <input type="radio" value="DISMISSED" {...form.register('status')} /> Dismissed: nothing
-          wrong
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" value="ACTION_TAKEN" {...form.register('status')} /> Action taken
-          (e.g. the album was taken down)
-        </label>
-      </fieldset>
-      <label className="flex flex-col gap-1 font-medium">
-        Note (optional)
-        <textarea
-          rows={3}
-          {...form.register('note')}
-          className="rounded-xl border border-input bg-input/30 px-3 py-2 font-normal"
-        />
-        {form.formState.errors.note && (
-          <span className="text-destructive">{form.formState.errors.note.message}</span>
+      <Controller
+        control={form.control}
+        name="status"
+        render={({ field }) => (
+          <RadioChoices
+            legend="Outcome"
+            value={field.value}
+            onChange={field.onChange}
+            options={[
+              { value: 'DISMISSED', label: 'Dismissed: nothing wrong' },
+              { value: 'ACTION_TAKEN', label: 'Action taken (e.g. the album was taken down)' },
+            ]}
+          />
         )}
-      </label>
-      <Button type="submit" loading={resolve.isPending}>
+      />
+      <TextareaField
+        label="Note (optional)"
+        rows={3}
+        error={form.formState.errors.note?.message}
+        {...form.register('note')}
+      />
+      <Button type="submit" loading={resolve.isPending} className="self-end">
         Resolve
       </Button>
     </form>

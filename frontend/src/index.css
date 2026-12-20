@@ -101,30 +101,54 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/*
- * Legacy tokens of the glass UI (ADR-073). Pages that are not rewritten yet still use them;
- * each step of SHADCN_PLAN deletes the ones it no longer needs, S4 the last.
- */
-@theme {
-  --color-ink: #0f1115;
-  --color-shelf: #181b22;
-  --color-shelf-line: #2a2f3a;
-  --color-paper: #e8ecf3;
-  --color-ok: #6fc28a;
-  --color-warn: #e9b949;
-  --color-danger: #ef6b6b;
-  --font-display: var(--font-sans);
-  --font-body: var(--font-sans);
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html {
+    color-scheme: dark; /* native parts (date pickers, select lists) are drawn dark too */
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+  /* Sentence case (ADR-076): the hierarchy comes from size and weight, never capitals. */
+  h1,
+  h2,
+  h3 {
+    @apply font-heading font-bold tracking-tight;
+  }
+  /* Links and other plain elements; shadcn's controls draw their own ring instead. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
   }
   /* Buttons show the hand cursor, like links (the Nova preset's pointer option). */
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
+  }
+
+  /*
+   * Scrollbars: thin, with a rounded track and thumb, set once for every scroll container.
+   * Chrome, Edge and Safari use these; Firefox uses the rule at the end of this file (it cannot
+   * round corners).
+   */
+  ::-webkit-scrollbar {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+  ::-webkit-scrollbar-track {
+    border-radius: 9999px;
+    background: rgb(232 236 243 / 0.04);
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(232 236 243 / 0.2);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(232 236 243 / 0.32);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 
@@ -166,209 +190,6 @@
   }
   50% {
     transform: scaleY(1);
-  }
-}
-
-/* ---- Legacy glass UI below: deleted step by step (SHADCN_PLAN 4). ---- */
-
-@layer base {
-  html {
-    color-scheme: dark;
-  }
-  body {
-    @apply bg-background font-sans text-foreground antialiased;
-  }
-  /* Sentence case (ADR-076): the hierarchy comes from size and weight, never capitals. */
-  h1,
-  h2,
-  h3 {
-    @apply font-heading font-bold tracking-tight;
-  }
-  :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ring;
-  }
-
-  /*
-   * Form controls without the browser look, CSS only (no component library). They stay native
-   * inputs, so keyboard, screen readers and React Hook Form's register() work unchanged.
-   */
-
-  /* Checkbox: a rounded box that fills with Signal; the tick is a rotated L made of two borders. */
-  input[type='checkbox'] {
-    appearance: none;
-    display: inline-grid;
-    place-content: center;
-    flex-shrink: 0;
-    width: 1.125rem;
-    height: 1.125rem;
-    border: 1px solid rgb(232 236 243 / 0.3);
-    border-radius: 0.375rem;
-    background: rgb(15 17 21 / 0.7);
-    cursor: pointer;
-    transition:
-      background-color 150ms,
-      border-color 150ms;
-  }
-  input[type='checkbox']::after {
-    content: '';
-    width: 0.3rem;
-    height: 0.6rem;
-    margin-top: -0.125rem; /* the rotated L sits low; lift it to the optical centre */
-    border: solid var(--color-ink);
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg) scale(0);
-    transition: transform 150ms;
-  }
-  input[type='checkbox']:hover {
-    border-color: rgb(232 236 243 / 0.5);
-  }
-  input[type='checkbox']:checked {
-    background: var(--color-primary);
-    border-color: var(--color-primary);
-  }
-  input[type='checkbox']:checked::after {
-    transform: rotate(45deg) scale(1);
-  }
-  input[type='checkbox']:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  /* Number input: no spinner arrows; people type the value (the inputs keep min, max and step). */
-  input[type='number'] {
-    appearance: textfield; /* Firefox */
-  }
-  input[type='number']::-webkit-inner-spin-button,
-  input[type='number']::-webkit-outer-spin-button {
-    appearance: none;
-    margin: 0;
-  }
-
-  /*
-   * Select: no native arrow; a chevron drawn with two gradient triangles instead (no image, so
-   * nothing for a CSP to block). Its right padding is set outside this layer, further down.
-   */
-  select:not([multiple]) {
-    appearance: none;
-    cursor: pointer;
-    background-image:
-      linear-gradient(45deg, transparent 50%, var(--color-muted-foreground) 50%),
-      linear-gradient(135deg, var(--color-muted-foreground) 50%, transparent 50%);
-    background-position:
-      right 1rem center,
-      right 0.7rem center;
-    background-size: 0.3rem 0.3rem;
-    background-repeat: no-repeat;
-  }
-  /* The open list is drawn by the browser; give its options the panel colour. */
-  option {
-    background: var(--color-shelf);
-    color: var(--color-paper);
-  }
-
-  /*
-   * Customizable select (Chromium 135+): appearance: base-select lets CSS style the open list,
-   * which is otherwise drawn by the operating system. It stays a native <select>, so keyboard,
-   * screen readers and forms work as before. Other browsers keep the fallback above.
-   */
-  @supports (appearance: base-select) {
-    select:not([multiple]),
-    ::picker(select) {
-      appearance: base-select;
-    }
-    select:not([multiple]) {
-      align-items: center;
-      gap: 0.5rem;
-      background-image: none; /* the gradient chevron; ::picker-icon replaces it */
-    }
-    /* The chevron: a rotated L, like the checkbox tick; it turns over while the list is open. */
-    select:not([multiple])::picker-icon {
-      content: '';
-      width: 0.4rem;
-      height: 0.4rem;
-      margin-top: -0.2rem;
-      border: solid var(--color-muted-foreground);
-      border-width: 0 1.5px 1.5px 0;
-      rotate: 45deg;
-      transition: rotate 150ms;
-    }
-    select:not([multiple]):open::picker-icon {
-      rotate: 225deg;
-      margin-top: 0.2rem;
-    }
-
-    /* The open list: a floating glass panel (glass-float), just below the select. */
-    ::picker(select) {
-      /* At least 10rem, so a short select ("Any") does not get a cramped list; wider selects
-         keep their own width (anchor-size reads the select's width). */
-      min-width: max(10rem, anchor-size(width));
-      margin-block: 0.375rem;
-      padding: 0.375rem;
-      border: 1px solid rgb(255 255 255 / 0.1);
-      border-radius: 0.875rem;
-      background: rgb(24 27 34 / 0.85);
-      backdrop-filter: blur(24px) saturate(1.6);
-      box-shadow:
-        inset 0 1px 0 rgb(255 255 255 / 0.12),
-        0 16px 40px rgb(3 6 18 / 0.55);
-    }
-    option {
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.5rem;
-      background: transparent;
-      color: var(--color-muted-foreground);
-      font-weight: 500;
-      cursor: pointer;
-    }
-    option:hover,
-    option:focus-visible {
-      background: rgb(232 236 243 / 0.08);
-      color: var(--color-paper);
-      outline: none;
-    }
-    /* The current value: Signal text instead of the default tick. */
-    option:checked {
-      color: var(--color-primary);
-    }
-    option::checkmark {
-      display: none;
-    }
-  }
-
-  /*
-   * Scrollbars: thin, with a rounded track and thumb. Plain CSS for Tailwind's
-   * [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:rounded-full
-   * [&::-webkit-scrollbar-thumb]:rounded-full, set once for every scroll container.
-   * Chrome, Edge and Safari use these; Firefox uses the fallback below (it cannot round corners).
-   */
-  ::-webkit-scrollbar {
-    width: 0.5rem;
-    height: 0.5rem;
-  }
-  ::-webkit-scrollbar-track {
-    border-radius: 9999px;
-    background: rgb(232 236 243 / 0.04);
-  }
-  ::-webkit-scrollbar-thumb {
-    border-radius: 9999px;
-    background: rgb(232 236 243 / 0.2);
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgb(232 236 243 / 0.32);
-  }
-  ::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-}
-
-/*
- * Room for the select chevron. Outside @layer base on purpose: unlayered CSS wins over Tailwind's
- * utilities, so a px-2 on a select cannot slide its text under the chevron. Not needed with
- * base-select, where the chevron is laid out next to the text.
- */
-@supports not (appearance: base-select) {
-  select:not([multiple]) {
-    padding-right: 2rem;
   }
 }
 

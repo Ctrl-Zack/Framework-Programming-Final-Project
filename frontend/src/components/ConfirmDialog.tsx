@@ -23,10 +23,12 @@ type Props = {
   pending?: boolean;
   /** Shown above the buttons, for example a failed request (FormAlert). */
   error?: ReactNode;
+  /** `default` for a confirm that undoes nothing (Unsuspend); destructive otherwise. */
+  tone?: 'destructive' | 'default';
 };
 
 /**
- * "Are you sure?" for destructive actions (SHADCN_PLAN 6): shadcn's AlertDialog, so it does not
+ * "Are you sure?" before an action that is hard to undo (SHADCN_PLAN 6): shadcn's AlertDialog, so it does not
  * close on a click outside; Cancel has the focus first. The caller closes it when the request
  * succeeds.
  */
@@ -39,6 +41,7 @@ export function ConfirmDialog({
   onConfirm,
   pending = false,
   error,
+  tone = 'destructive',
 }: Props) {
   const returnFocus = useReturnFocus();
   return (
@@ -54,7 +57,7 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
           {/* A plain Button, not AlertDialogAction: that one would close before the request ends. */}
-          <Button variant="destructive" loading={pending} onClick={onConfirm}>
+          <Button variant={tone} loading={pending} onClick={onConfirm}>
             {confirmLabel}
           </Button>
         </AlertDialogFooter>

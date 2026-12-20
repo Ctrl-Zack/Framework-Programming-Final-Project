@@ -15,6 +15,7 @@ import { queryKeys } from '@/api/queryKeys';
 import type { Alert, AnalyticsSummary, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
 import { Section } from '@/components/Section';
+import { StatCard } from '@/components/StatCard';
 import { Bone, FiguresSkeleton } from '@/components/Skeleton';
 import { ChipGroup } from '@/components/ChipGroup';
 import { Alert as Callout, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -172,26 +173,22 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   const Icon = pct === null || pct === 0 ? Minus : pct > 0 ? ArrowUpRight : ArrowDownRight;
   const change = pct === null ? 'new' : `${pct > 0 ? '+' : ''}${Math.round(pct)}%`;
   return (
-    <Card size="sm">
-      <CardContent className="flex flex-col gap-1">
-        <p className="text-muted-foreground">{label}</p>
-        <p className="text-3xl font-bold tracking-tight tabular-nums">{formatCount(kpi.value)}</p>
-        <p
-          className={cn(
-            // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
-            pct !== null && pct > 0 && 'text-success',
-            pct !== null && pct < 0 && 'text-destructive',
-            (pct === null || pct === 0) && 'text-muted-foreground',
-          )}
-        >
-          <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
-          <span className="text-muted-foreground">
-            {' '}
-            vs {versus} ({formatCount(kpi.previous)})
-          </span>
-        </p>
-      </CardContent>
-    </Card>
+    <StatCard label={label} value={kpi.value}>
+      <p
+        className={cn(
+          // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
+          pct !== null && pct > 0 && 'text-success',
+          pct !== null && pct < 0 && 'text-destructive',
+          (pct === null || pct === 0) && 'text-muted-foreground',
+        )}
+      >
+        <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
+        <span className="text-muted-foreground">
+          {' '}
+          vs {versus} ({formatCount(kpi.previous)})
+        </span>
+      </p>
+    </StatCard>
   );
 }
 

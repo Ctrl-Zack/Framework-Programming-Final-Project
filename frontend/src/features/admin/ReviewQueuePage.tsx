@@ -1,25 +1,31 @@
-import { ChipGroup } from '@/components/ChipGroup';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Inbox } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { adminApi, type ReleaseFilters } from '@/api/endpoints/admin';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
-import { Button } from '@/components/ui/button';
+import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
 import { Artwork } from '@/components/Artwork';
+import { ChipGroup } from '@/components/ChipGroup';
+import { EmptyState } from '@/components/EmptyState';
+import { SelectField, TextField } from '@/components/FormField';
+import { PageTitle } from '@/components/PageTitle';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
+import { Card } from '@/components/ui/card';
+import { NativeSelectOption } from '@/components/ui/native-select';
 import { STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
 import { formatDate, plural } from '@/lib/format';
-import { toast } from '@/lib/toast';
-import { ReasonDialog, type ReasonAction } from './ReasonDialog';
+import { ModerationButtons } from './AdminAlbumActions';
+import { FilterBar } from './FilterBar';
+import { ReasonDialog } from './ReasonDialog';
+import { useApprove, type ReasonAction } from './useModeration';
 
 const STATUSES: ReleaseStatus[] = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const field = 'rounded-xl border border-input bg-input/30 px-2 py-1';
 
 /** Reads the queue filters from the URL; the API default status is PENDING_REVIEW. */
 function readFilters(url: URLSearchParams): ReleaseFilters {
@@ -57,61 +63,53 @@ export function ReviewQueuePage() {
     if (params.get('status') === 'PENDING_REVIEW') params.delete('status'); // the default
     setUrl(params);
   };
-  const apply = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const d = new FormData(e.currentTarget);
+  const apply = (d: FormData) =>
     write({
       genreId: Number(d.get('genreId')) || undefined,
       from: String(d.get('from') || '') || undefined,
       to: String(d.get('to') || '') || undefined,
       page: undefined,
     });
-  };
 
   return (
-    <section className="flex flex-col gap-4">
-      <h1 className="text-3xl">Review queue</h1>
+    <div className="flex flex-col gap-4">
+      <PageTitle>Review queue</PageTitle>
       <ChipGroup
         label="Release status"
         options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
         value={filters.status}
         onChange={(s) => write({ status: s as (typeof STATUSES)[number], page: undefined })}
       />
-      <form
+      <FilterBar
         key={url.toString()}
+        label="Queue filters"
         onSubmit={apply}
-        aria-label="Queue filters"
-        className="flex flex-wrap items-end gap-3 text-sm"
+        onClear={() =>
+          setUrl(filters.status === 'PENDING_REVIEW' ? {} : { status: filters.status })
+        }
       >
-        <label className="flex flex-col gap-1">
-          Genre
-          <select name="genreId" defaultValue={filters.genreId ?? ''} className={field}>
-            <option value="">All genres</option>
-            {genres.data?.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          Submitted from{' '}
-          <input type="date" name="from" defaultValue={filters.from} className={field} />
-        </label>
-        <label className="flex flex-col gap-1">
-          to <input type="date" name="to" defaultValue={filters.to} className={field} />
-        </label>
-        <Button type="submit">Filter</Button>
-        <Button
-          type="button"
-          variant="secondary"
-          onClick={() =>
-            setUrl(filters.status === 'PENDING_REVIEW' ? {} : { status: filters.status })
-          }
+        <SelectField
+          label="Genre"
+          name="genreId"
+          defaultValue={filters.genreId ?? ''}
+          className="w-44"
         >
-          Clear
-        </Button>
-      </form>
+          <NativeSelectOption value="">All genres</NativeSelectOption>
+          {genres.data?.map((g) => (
+            <NativeSelectOption key={g.id} value={g.id}>
+              {g.name}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <TextField
+          label="Submitted from"
+          type="date"
+          name="from"
+          defaultValue={filters.from}
+          className="w-40"
+        />
+        <TextField label="To" type="date" name="to" defaultValue={filters.to} className="w-40" />
+      </FilterBar>
 
       <QueryState
         isPending={releases.isPending}
@@ -119,16 +117,22 @@ export function ReviewQueuePage() {
         what="releases"
         skeleton={<TableSkeleton />}
       />
-      {releases.data?.meta.total === 0 && <p className="text-muted-foreground">Nothing here.</p>}
-      <ul className="flex flex-col gap-2">
+      {releases.data?.meta.total === 0 && (
+        <EmptyState icon={<Inbox />} title="Nothing here">
+          No releases match this status and these filters.
+        </EmptyState>
+      )}
+      {/* An approved or rejected release leaves the list with a collapse, the rows below glide up. */}
+      <AnimatedList className="flex flex-col gap-2">
         {releases.data?.data.map((album) => (
-          <ReleaseRow
-            key={album.id}
-            album={album}
-            onAct={(action) => setActing({ id: album.id, title: album.title, action })}
-          />
+          <AnimatedItem key={album.id}>
+            <ReleaseRow
+              album={album}
+              onAct={(action) => setActing({ id: album.id, title: album.title, action })}
+            />
+          </AnimatedItem>
         ))}
-      </ul>
+      </AnimatedList>
       {releases.data && (
         <Pagination
           page={releases.data.meta.page}
@@ -137,7 +141,7 @@ export function ReviewQueuePage() {
         />
       )}
       <ReasonDialog target={acting} onClose={() => setActing(null)} />
-    </section>
+    </div>
   );
 }
 
@@ -148,35 +152,20 @@ function ReleaseRow({
   album: AlbumSummary;
   onAct: (action: ReasonAction) => void;
 }) {
-  const queryClient = useQueryClient();
-  const approve = useMutation({
-    mutationFn: () => adminApi.approve(album.id),
-    onSuccess: (a) => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.admin });
-      // A future release date stays hidden until the midnight job publishes it.
-      toast(
-        a.publishedAt
-          ? `Published: ${a.title}`
-          : `Approved: ${a.title} goes live on ${formatDate(a.releaseDate)}`,
-      );
-    },
-    onError: (err) => toast(err.message, 'error'),
-  });
+  const approve = useApprove(album.id);
   return (
-    // Phones: the buttons move under the album.
-    <li className="rounded-lg bg-secondary/50 grid grid-cols-[5rem_1fr] items-center gap-4  p-4 sm:grid-cols-[5rem_1fr_auto]">
-      <Artwork
-        src={album.coverUrl}
-        name={album.title}
-        color={album.cassette.color}
-        className="w-full"
-      />
+    // Narrow panel: the buttons move under the album.
+    <Card
+      size="sm"
+      className="grid grid-cols-[4rem_1fr] items-center gap-x-4 gap-y-3 px-3 @xl/main:grid-cols-[4rem_1fr_auto]"
+    >
+      <Artwork src={album.coverUrl} name={album.title} color={album.cassette.color} />
       <div className="min-w-0">
         <Link to={`/album/${album.id}`} className="font-semibold hover:underline">
           {album.title}
         </Link>
         {/* Separate items, not a dot-joined string (audit F9). */}
-        <ul className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
+        <ul className="flex flex-wrap gap-x-3 text-muted-foreground">
           <li className="text-foreground">{album.artist.artistName}</li>
           <li>
             {TYPE_LABEL[album.type]}, {album.genre.name}
@@ -185,23 +174,14 @@ function ReleaseRow({
           <li>Release {formatDate(album.releaseDate)}</li>
         </ul>
       </div>
-      <div className="col-span-2 flex gap-2 sm:col-span-1">
-        {album.status === 'PENDING_REVIEW' && (
-          <>
-            <Button onClick={() => approve.mutate()} loading={approve.isPending}>
-              Approve
-            </Button>
-            <Button variant="secondary" onClick={() => onAct('reject')}>
-              Reject
-            </Button>
-          </>
-        )}
-        {album.status === 'PUBLISHED' && (
-          <Button variant="destructive" onClick={() => onAct('takedown')}>
-            Take down
-          </Button>
-        )}
+      <div className="col-span-2 flex gap-2 @xl/main:col-span-1">
+        <ModerationButtons
+          status={album.status}
+          approving={approve.isPending}
+          onApprove={() => approve.mutate()}
+          onAct={onAct}
+        />
       </div>
-    </li>
+    </Card>
   );
 }
