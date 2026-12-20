@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { createSpring, Surface } from '@/vendor/liquidglass/components.js';
 import { SEGMENT_OPTICS } from './optics';
 import './glass.css';
@@ -96,7 +96,7 @@ export function GlassTabs({ label, tabs }: Props) {
           aria-current={tab.current ? 'page' : undefined}
           className={cn(
             'relative z-[1] inline-flex h-8 min-w-16 shrink-0 items-center justify-center rounded-2xl px-3 text-sm font-medium whitespace-nowrap',
-            tab.current ? 'text-accent' : 'text-muted hover:text-paper',
+            tab.current ? 'text-primary' : 'text-muted-foreground hover:text-paper',
           )}
         >
           {tab.label}

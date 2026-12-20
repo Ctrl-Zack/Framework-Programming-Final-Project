@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ArtistDetail, Me, TrackSummary } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
-import { useLiteStore } from '@/stores/lite';
 import { playerStore } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
 import { NowPlayingPanel } from './NowPlayingPanel';
@@ -58,9 +57,8 @@ describe('NowPlayingPanel', () => {
   const jumpTo = vi.fn();
   beforeEach(() => {
     jumpTo.mockClear();
-    useLiteStore.setState({ webgl: true, failed: false, choice: true, reducedMotion: false });
     useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null });
-    useUiStore.setState({ deckOpen: false, queueOpen: false });
+    useUiStore.setState({ queueOpen: false });
     playerStore.setState({
       queue: ['Rewind Morning', 'Bus Ride', 'Rain Loop', 'Night Shift', 'Last Call'].map(
         (title, i) => ({ key: `q${i}`, track: track(`t${i}`, title) }),
@@ -81,22 +79,20 @@ describe('NowPlayingPanel', () => {
     expect(screen.getByText('1 follower')).toBeInTheDocument();
     const next = screen.getByRole('heading', { name: 'Next in queue' }).parentElement!
       .parentElement!;
-    const items = within(next).getAllByRole('listitem');
-    expect(items.map((li) => li.textContent)).toEqual([
-      'Bus Ride, Pita Kaset',
-      'Rain Loop, Pita Kaset',
-      'Night Shift, Pita Kaset',
-    ]);
-    await userEvent.click(within(items[1]!).getByRole('button'));
+    // The names leave out the artwork (aria-hidden). jsdom drops the space after the comma.
+    expect(within(next).getAllByRole('listitem')).toHaveLength(3);
+    for (const title of ['Bus Ride', 'Rain Loop', 'Night Shift'])
+      expect(
+        within(next).getByRole('button', { name: new RegExp(`^${title},\\s?Pita Kaset$`) }),
+      ).toBeInTheDocument();
+    await userEvent.click(within(next).getByRole('button', { name: /^Rain Loop/ }));
     expect(jumpTo).toHaveBeenCalledWith('q2');
   });
 
-  it('opens the queue and the tape deck', async () => {
+  it('opens the queue', async () => {
     renderPanel();
     await userEvent.click(screen.getByRole('button', { name: 'Open queue' }));
     expect(useUiStore.getState().queueOpen).toBe(true);
-    await userEvent.click(screen.getByRole('button', { name: 'Open tape deck' }));
-    expect(useUiStore.getState().deckOpen).toBe(true);
   });
 
   it('guests get no like button', () => {
@@ -114,9 +110,7 @@ describe('NowPlayingPanel', () => {
   it('with nothing playing it says so, and the close button closes', async () => {
     playerStore.setState({ queue: [], index: -1, status: 'idle' });
     const onClose = renderPanel();
-    expect(
-      screen.getByText('Nothing playing. Pick a track to start the tape.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Nothing playing. Pick a track to start.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Close Now playing' }));
     expect(onClose).toHaveBeenCalledOnce();
   });

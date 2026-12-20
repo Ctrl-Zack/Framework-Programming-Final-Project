@@ -12,7 +12,7 @@ import { AppLayout } from './AppLayout';
 
 const EMPTY_PAGE = { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } };
 
-// The invites badge and Your tapes ask the API; all empty here.
+// The invites badge and Your library ask the API; all empty here.
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { invites: async () => [], mine: async () => EMPTY_PAGE },
 }));
@@ -28,7 +28,7 @@ vi.mock('@/api/endpoints/catalog', () => ({
   catalogApi: { artist: () => new Promise(() => {}) },
 }));
 
-// jsdom has <dialog> but not its modal methods.
+// jsdom has <dialog> but not its modal methods (the New mixtape dialog still uses one).
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
@@ -85,7 +85,7 @@ describe('AppLayout navigation', () => {
     await act(async () => userEvent.click(within(menu).getByRole('link', { name: 'Library' })));
     expect(router.state.location.pathname).toBe('/library');
     expect(await screen.findByRole('heading', { name: 'Library page' })).toBeInTheDocument();
-    expect(dialog).not.toHaveAttribute('open');
+    expect(screen.queryByRole('dialog', { name: 'Ritmo' })).not.toBeInTheDocument();
   });
 
   it('the account menu holds the other pages and closes with Esc, focus back on its button', async () => {
@@ -93,27 +93,32 @@ describe('AppLayout navigation', () => {
     const account = screen.getByRole('button', { name: 'Account' });
     expect(account).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(account);
-    const menu = screen.getByRole('navigation', { name: 'Account' });
+    const menu = screen.getByRole('menu');
     expect(
       within(menu)
-        .getAllByRole('link')
-        .map((a) => a.textContent?.trim()),
-    ).toEqual(['Library', 'History', 'Invites', 'Settings']); // a listener: no Studio, no Admin
-    expect(screen.getByRole('button', { name: 'Log out' })).toBeInTheDocument();
-    await userEvent.keyboard('{Escape}');
-    expect(screen.queryByRole('navigation', { name: 'Account' })).not.toBeInTheDocument();
-    expect(account).toHaveFocus();
-  });
-
-  it('the wordmark goes home and Your tapes sits beside the page', async () => {
-    renderLayout();
-    expect(screen.getByRole('link', { name: 'Ritmo' })).toHaveAttribute('href', '/');
-    const tapes = screen.getByRole('complementary', { name: 'Your tapes' });
-    expect(within(tapes).getByRole('link', { name: 'Your tapes' })).toHaveAttribute(
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent?.trim()),
+    ).toEqual(['Library', 'History', 'Invites', 'Settings', 'Log out']); // a listener: no Studio, no Admin
+    expect(within(menu).getByRole('menuitem', { name: 'Library' })).toHaveAttribute(
       'href',
       '/library',
     );
-    expect(await within(tapes).findByText('Mixtapes you make or join show up here.')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(account).toHaveFocus();
+  });
+
+  it('the wordmark goes home and Your library sits beside the page', async () => {
+    renderLayout();
+    expect(screen.getByRole('link', { name: 'Ritmo' })).toHaveAttribute('href', '/');
+    const library = screen.getByRole('complementary', { name: 'Your library' });
+    expect(within(library).getByRole('link', { name: 'Your library' })).toHaveAttribute(
+      'href',
+      '/library',
+    );
+    expect(
+      await within(library).findByText('Mixtapes you make or join show up here.'),
+    ).toBeVisible();
   });
 
   it('Now playing: the bar toggle closes the panel and opens it again', async () => {

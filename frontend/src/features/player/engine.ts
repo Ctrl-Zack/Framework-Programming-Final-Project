@@ -59,7 +59,7 @@ export type PlayerActions = {
   /** Replaces the queue with `tracks` and plays `tracks[start]`. */
   playList: (tracks: TrackSummary[], start?: number) => void;
   toggle: () => void;
-  /** Stops and rewinds the current track, keeping the queue (the deck ejects the tape). */
+  /** Stops and rewinds the current track, keeping the queue (Media Session stop). */
   stop: () => void;
   seek: (seconds: number) => void;
   next: () => void;

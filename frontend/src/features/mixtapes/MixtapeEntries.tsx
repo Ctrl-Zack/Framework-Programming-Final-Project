@@ -24,7 +24,7 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
 import { Avatar } from '@/components/Cards';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
 import { isCollaborative, moveEntry } from './reorder';
@@ -82,7 +82,11 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
   );
 
   if (mixtape.entries.length === 0)
-    return <p className="text-muted">No tracks yet. Use "Add to mixtape" in any track's menu.</p>;
+    return (
+      <p className="text-muted-foreground">
+        No tracks yet. Use "Add to mixtape" in any track's menu.
+      </p>
+    );
   return (
     <DndContext
       sensors={sensors}
@@ -171,7 +175,7 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
           {...attributes}
           {...listeners}
           aria-label={`Move ${entry.track.title} (position ${number})`}
-          className="cursor-grab rounded p-1 text-muted hover:text-paper active:cursor-grabbing"
+          className="cursor-grab rounded p-1 text-muted-foreground hover:text-paper active:cursor-grabbing"
         >
           <GripVertical size={16} />
         </button>
@@ -213,19 +217,21 @@ const EntryCells = memo(function EntryCells({
           type="button"
           onClick={isCurrent ? playerStore.getState().toggle : () => onPlay(entry)}
           aria-label={`${isPlaying ? 'Pause' : 'Play'} ${track.title}`}
-          className="grid size-8 place-items-center rounded-full text-sm text-muted hover:bg-paper/8 hover:text-paper"
+          className="grid size-8 place-items-center rounded-full text-sm text-muted-foreground hover:bg-paper/8 hover:text-paper"
         >
           {isPlaying ? <Pause size={16} /> : isCurrent ? <Play size={16} /> : number}
         </button>
       ) : (
-        <span className="text-center text-sm text-muted">{number}</span>
+        <span className="text-center text-sm text-muted-foreground">{number}</span>
       )}
       <div className="min-w-0">
-        <p className={cn('truncate font-medium', isCurrent && 'text-accent')}>
+        <p className={cn('truncate font-medium', isCurrent && 'text-primary')}>
           {track.title}
-          {!entry.available && <span className="ml-2 text-xs text-muted">(unavailable)</span>}
+          {!entry.available && (
+            <span className="ml-2 text-xs text-muted-foreground">(unavailable)</span>
+          )}
         </p>
-        <p className="flex min-w-0 items-center gap-1 text-sm text-muted">
+        <p className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
           <span className="truncate">
             {track.artist.artistName} · {track.album.title}
           </span>
@@ -242,7 +248,7 @@ const EntryCells = memo(function EntryCells({
           )}
         </p>
       </div>
-      <div className="flex items-center gap-2 text-sm text-muted">
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
         <span className="tabular-nums">{formatDuration(track.durationSec)}</span>
         {editable && (
           <button

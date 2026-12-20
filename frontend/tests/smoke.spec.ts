@@ -3,11 +3,6 @@ import { ARTIST, LISTENER, logIn } from './helpers.ts';
 
 // FRONTEND_PLAN 9: the two smoke flows. Each run cleans up what it creates.
 
-// Lite mode for speed (FRONTEND_PLAN 9): the flows test features, not the 3D.
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('ritmo.lite', 'true'));
-});
-
 test('listener: search, play for 3 s, make a mixtape with the track, log out', async ({ page }) => {
   const tape = `Smoke Tape ${Date.now()}`;
   await logIn(page, LISTENER);
@@ -24,8 +19,9 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
   // Count the 3 s from when audio is really playing (the stream loads first).
   await expect(player.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
   await page.waitForTimeout(3000);
+  // The seek slider is a Radix slider: its value is in aria-valuenow.
   expect(
-    Number(await player.getByRole('slider', { name: 'Seek' }).inputValue()),
+    Number(await player.getByRole('slider', { name: 'Seek' }).getAttribute('aria-valuenow')),
   ).toBeGreaterThanOrEqual(2);
   await expect(player.getByText('Preview', { exact: true })).toHaveCount(0);
 
@@ -43,9 +39,9 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
 
   // The mixtape holds the track.
   await page.goto('/library?tab=mixtapes');
-  // Your tapes lists the new mixtape too.
+  // Your library lists the new mixtape too.
   await expect(
-    page.getByRole('complementary', { name: 'Your tapes' }).getByRole('link', { name: tape }),
+    page.getByRole('complementary', { name: 'Your library' }).getByRole('link', { name: tape }),
   ).toBeVisible();
   await page.getByRole('main').getByRole('link', { name: tape }).click();
   await expect(page.getByRole('heading', { name: tape })).toBeVisible();
@@ -60,14 +56,14 @@ test('listener: search, play for 3 s, make a mixtape with the track, log out', a
     .click();
   await expect(page).toHaveURL(/\/library\?tab=mixtapes/);
   await page.getByRole('button', { name: 'Account' }).click(); // Log out is in the account menu
-  await page.getByRole('button', { name: 'Log out' }).click();
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
   await expect(page.getByRole('banner').getByRole('link', { name: 'Log in' })).toBeVisible();
 });
 
 test('artist: the studio dashboard shows the KPIs', async ({ page }) => {
   await logIn(page, ARTIST);
   await page.getByRole('button', { name: 'Account' }).click();
-  await page.getByRole('link', { name: 'Studio' }).click();
+  await page.getByRole('menuitem', { name: 'Studio' }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const kpis = page.getByRole('region', { name: 'Key figures' });
   for (const label of ['Plays', 'Unique listeners', 'New followers', 'New likes'])

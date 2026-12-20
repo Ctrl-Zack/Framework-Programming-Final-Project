@@ -1,19 +1,19 @@
 import type { ReactNode } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 type Props = {
-  /** The page's tape colour: tints the hero from the top left. Default: the backdrop's tint. */
+  /** The page colour (ADR-090): tints the header from the top left. Default: Signal. */
   color?: string | null;
-  /** A cover image, drawn large and blurred behind the glass (audit F6). */
+  /** A cover image, drawn large and blurred behind the header (audit F6). */
   coverUrl?: string | null;
-  /** The artwork on the left: the tape, or an avatar. */
+  /** The artwork on the left: the cover, or an avatar. */
   art?: ReactNode;
-  /** tape: a wide slot that grows with the screen; avatar: the avatar's own size. */
-  artSize?: 'tape' | 'avatar';
+  /** cover: a square slot that grows with the screen; avatar: the avatar's own size. */
+  artSize?: 'cover' | 'avatar';
   /** A short line above the title ("Album, Electronic"). */
   kicker?: ReactNode;
   title: ReactNode;
-  /** Classes for the title, for example the handwriting face of mixtape titles. */
+  /** Extra classes for the title. */
   titleClassName?: string;
   /** Facts under the title, each its own item (no dot-joined strings, ADR-076). */
   meta?: ReactNode[];
@@ -25,18 +25,14 @@ type Props = {
 };
 
 /**
- * The header of a page (FRONTEND_ITERATIVE R3): a glass band tinted with the page's tape colour,
- * the artwork, a large title, facts and the action row.
- *
- * The section itself starts no stacking context (no z-index, filter or backdrop-filter): its glass
- * is a separate layer at z-index -2, like PanelGlass, so it lies under the 3D canvas (-1) and a
- * tape drawn in the hero stays visible on top of it.
+ * The header of a page: a band tinted with the page colour, the artwork, a large title, facts and
+ * the action row. (Becomes PageHeader in SHADCN_PLAN S2.)
  */
 export function Hero({
   color,
   coverUrl,
   art,
-  artSize = 'tape',
+  artSize = 'cover',
   kicker,
   title,
   titleClassName,
@@ -48,24 +44,23 @@ export function Hero({
   return (
     <header
       className={cn(
-        'relative flex flex-wrap items-end gap-6 rounded-3xl p-5 sm:p-6 md:p-8',
+        // isolate: the background layer (z-index -1) stays inside the header.
+        'relative isolate flex flex-wrap items-end gap-6 overflow-hidden rounded-xl p-5 sm:p-6 md:p-8',
         className,
       )}
     >
-      <HeroGlass color={color} coverUrl={coverUrl} />
+      <HeroBackground color={color} coverUrl={coverUrl} />
       {art && (
-        <div className={cn('shrink-0', artSize === 'tape' && 'w-full max-w-72 sm:w-64 lg:w-72')}>
-          {art}
-        </div>
+        <div className={cn('shrink-0', artSize === 'cover' && 'w-40 sm:w-48 lg:w-56')}>{art}</div>
       )}
       {children ?? (
         <div className="flex min-w-0 flex-1 basis-64 flex-col gap-3">
-          {kicker && <p className="text-sm font-medium text-paper/80">{kicker}</p>}
+          {kicker && <p className="text-sm font-medium text-foreground/80">{kicker}</p>}
           <h1 className={cn('text-3xl break-words sm:text-4xl xl:text-5xl', titleClassName)}>
             {title}
           </h1>
           {meta.length > 0 && (
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-paper/80">
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-foreground/80">
               {meta.map((item, i) => (
                 <li key={i}>{item}</li>
               ))}
@@ -79,15 +74,12 @@ export function Hero({
 }
 
 /**
- * The hero's background: the blurred cover, the tape colour and a dark fade at the bottom that
+ * The header's background: the blurred cover, the page colour and a dark fade at the bottom that
  * keeps the text above 4.5:1 whatever the cover looks like.
  */
-function HeroGlass({ color, coverUrl }: Pick<Props, 'color' | 'coverUrl'>) {
+function HeroBackground({ color, coverUrl }: Pick<Props, 'color' | 'coverUrl'>) {
   return (
-    <span
-      aria-hidden="true"
-      className="pointer-events-none absolute inset-0 -z-2 overflow-hidden rounded-3xl glass"
-    >
+    <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-1 bg-secondary">
       {coverUrl && (
         <img
           src={coverUrl}
@@ -98,10 +90,10 @@ function HeroGlass({ color, coverUrl }: Pick<Props, 'color' | 'coverUrl'>) {
       <span
         className="absolute inset-0"
         style={{
-          background: `linear-gradient(160deg, color-mix(in oklab, ${color ?? 'var(--page-tape)'} 45%, transparent), transparent 70%)`,
+          background: `linear-gradient(160deg, color-mix(in oklab, ${color ?? 'var(--primary)'} 45%, transparent), transparent 70%)`,
         }}
       />
-      <span className="absolute inset-0 bg-linear-to-t from-ink/70 to-transparent to-60%" />
+      <span className="absolute inset-0 bg-linear-to-t from-card/80 to-transparent to-60%" />
     </span>
   );
 }

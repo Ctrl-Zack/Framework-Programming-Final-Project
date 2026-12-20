@@ -8,7 +8,6 @@ import { AlbumCard, CardGrid } from '@/components/Cards';
 import { QueryState } from '@/components/QueryState';
 import { Hero } from '@/components/Hero';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
-import { TapeShelf } from '@/components/TapeShelf';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
 
@@ -19,11 +18,6 @@ export function HomePage() {
     <div className="flex flex-col gap-10">
       <Hero
         title={user ? `Welcome back, ${user.displayName}` : 'Welcome to Ritmo'}
-        meta={[
-          <span key="tag" className="font-hand text-2xl">
-            press play, flip the tape.
-          </span>,
-        ]}
         actions={
           user &&
           !user.emailVerified && (
@@ -41,7 +35,7 @@ export function HomePage() {
 }
 
 function NewReleases() {
-  // Pages of 12 tapes; "Show more" loads the next page (US-03: new releases are paginated).
+  // Pages of 12 albums; "Show more" loads the next page (US-03: new releases are paginated).
   const releases = useInfiniteQuery({
     queryKey: queryKeys.newReleases,
     queryFn: ({ pageParam }) => browseApi.newReleases(pageParam),
@@ -49,9 +43,7 @@ function NewReleases() {
     getNextPageParam: (last) =>
       last.meta.page < last.meta.totalPages ? last.meta.page + 1 : undefined,
   });
-  // Page 1 (12 tapes) stands on the shelf; pages loaded with "Show more" follow as cards (ADR-069).
-  const [first, ...more] = releases.data?.pages ?? [];
-  const rest = more.flatMap((p) => p.data);
+  const albums = releases.data?.pages.flatMap((p) => p.data) ?? [];
   return (
     <section aria-labelledby="new-releases">
       <h2 id="new-releases" className="mb-3 text-2xl">
@@ -63,21 +55,16 @@ function NewReleases() {
         what="new releases"
         skeleton={<CardGridSkeleton />}
       />
-      {first &&
-        (first.data.length === 0 ? (
-          <p className="text-muted">No releases yet. New albums show up here.</p>
+      {releases.data &&
+        (albums.length === 0 ? (
+          <p className="text-muted-foreground">No releases yet. New albums show up here.</p>
         ) : (
-          <TapeShelf albums={first.data} label="New releases" />
-        ))}
-      {rest.length > 0 && (
-        <div className="mt-6">
           <CardGrid>
-            {rest.map((album) => (
+            {albums.map((album) => (
               <AlbumCard key={album.id} album={album} />
             ))}
           </CardGrid>
-        </div>
-      )}
+        ))}
       {releases.hasNextPage && (
         <Button
           variant="ghost"

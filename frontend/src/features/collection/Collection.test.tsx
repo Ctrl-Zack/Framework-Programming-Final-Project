@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -47,7 +47,7 @@ function renderCollection() {
   );
 }
 
-describe('Collection (Your tapes)', () => {
+describe('Collection (Your library)', () => {
   beforeEach(() => {
     mine.mockClear();
     useAuthStore.setState({
@@ -87,15 +87,12 @@ describe('Collection (Your tapes)', () => {
 
   it('the chips switch the list, with an empty line for each', async () => {
     renderCollection();
-    // The glass library is mocked in tests: send the event it sends when an option is picked.
-    const group = document.querySelector('lg-segmented[aria-label="Show"]')!;
-    act(() => {
-      group.dispatchEvent(
-        new CustomEvent('change', { bubbles: true, detail: { value: 'artists' } }),
-      );
-    });
-    expect(screen.getByText('Artists')).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByText('Mixtapes')).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(screen.getByRole('radio', { name: 'Artists' }));
+    expect(screen.getByRole('radio', { name: 'Artists' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: 'Mixtapes' })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
     expect(await screen.findByText('Artists you follow show up here.')).toBeInTheDocument();
   });
 

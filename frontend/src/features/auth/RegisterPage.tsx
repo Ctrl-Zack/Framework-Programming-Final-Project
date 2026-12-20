@@ -72,7 +72,7 @@ export function RegisterPage() {
           Sign up
         </Button>
       </form>
-      <p className="mt-4 text-sm text-muted">
+      <p className="mt-4 text-sm text-muted-foreground">
         Already have an account?{' '}
         <Link to="/login" className="underline hover:text-paper">
           Log in
@@ -85,15 +85,15 @@ export function RegisterPage() {
 function CheckEmail({ email }: { email: string }) {
   return (
     <div className="text-center" role="status">
-      <MailCheck size={40} className="mx-auto mb-3 text-accent" aria-hidden />
+      <MailCheck size={40} className="mx-auto mb-3 text-primary" aria-hidden />
       <h1 className="mb-2 text-2xl">Check your email</h1>
-      <p className="text-muted">
+      <p className="text-muted-foreground">
         We sent a verification link to <strong className="text-paper">{email}</strong>. Open it to
         verify your account, then log in.
       </p>
       <Link
         to="/login"
-        className="mt-6 inline-block rounded-md bg-accent px-4 py-2 font-semibold text-ink"
+        className="mt-6 inline-block rounded-md bg-primary px-4 py-2 font-semibold text-ink"
       >
         Go to log in
       </Link>

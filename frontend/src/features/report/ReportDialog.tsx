@@ -67,7 +67,7 @@ function ReportForm({
       noValidate
       className="flex flex-col gap-4"
     >
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         Reporting {target.type.toLowerCase()} <strong className="text-paper">{target.name}</strong>
       </p>
       <FormAlert error={report.error} />

@@ -14,7 +14,7 @@ export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
         {newestFirst.map((e) => (
           <li key={e.id} className="relative text-sm">
             <span
-              className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-accent"
+              className="absolute top-1.5 -left-[1.3rem] size-2 rounded-full bg-primary"
               aria-hidden
             />
             <p>
@@ -23,11 +23,11 @@ export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
                   ? `${STATUS_LABEL[e.from]} → ${STATUS_LABEL[e.to]}`
                   : `Created as ${STATUS_LABEL[e.to].toLowerCase()}`}
               </strong>
-              <span className="ml-3 text-muted">
+              <span className="ml-3 text-muted-foreground">
                 {e.actor ? e.actor.displayName : 'Scheduled job'}, {formatDateTime(e.createdAt)}
               </span>
             </p>
-            {e.reason && <p className="mt-1 text-muted">“{e.reason}”</p>}
+            {e.reason && <p className="mt-1 text-muted-foreground">“{e.reason}”</p>}
           </li>
         ))}
       </ol>

@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { CassetteStyle } from '@/api/types';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 const STYLES: { value: CassetteStyle; name: string; hint: string }[] = [
   { value: 'CLASSIC', name: 'Classic', hint: 'Matte shell' },
@@ -27,7 +27,7 @@ export function TapeStylePicker({ label, value, onChange }: Props) {
             key={s.value}
             className={cn(
               'flex cursor-pointer flex-col rounded-xl border border-paper/12 px-3 py-2',
-              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+              'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
               s.value === value ? 'border-paper bg-paper/8' : 'hover:border-paper/30',
             )}
           >
@@ -40,7 +40,7 @@ export function TapeStylePicker({ label, value, onChange }: Props) {
               className="sr-only"
             />
             <span className="font-semibold">{s.name}</span>
-            <span className="text-xs text-muted">{s.hint}</span>
+            <span className="text-xs text-muted-foreground">{s.hint}</span>
           </label>
         ))}
       </div>

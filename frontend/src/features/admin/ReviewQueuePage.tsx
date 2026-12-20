@@ -8,7 +8,7 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
@@ -119,7 +119,7 @@ export function ReviewQueuePage() {
         what="releases"
         skeleton={<TableSkeleton />}
       />
-      {releases.data?.meta.total === 0 && <p className="text-muted">Nothing here.</p>}
+      {releases.data?.meta.total === 0 && <p className="text-muted-foreground">Nothing here.</p>}
       <ul className="flex flex-col gap-2">
         {releases.data?.data.map((album) => (
           <ReleaseRow
@@ -165,17 +165,18 @@ function ReleaseRow({
   return (
     // Phones: the buttons move under the album.
     <li className="glass grid grid-cols-[5rem_1fr] items-center gap-4 rounded-3xl p-4 sm:grid-cols-[5rem_1fr_auto]">
-      <CassetteCard2D
+      <Artwork
+        src={album.coverUrl}
+        name={album.title}
         color={album.cassette.color}
-        style={album.cassette.style}
-        coverUrl={album.coverUrl}
+        className="w-full"
       />
       <div className="min-w-0">
         <Link to={`/album/${album.id}`} className="font-semibold hover:underline">
           {album.title}
         </Link>
         {/* Separate items, not a dot-joined string (audit F9). */}
-        <ul className="flex flex-wrap gap-x-3 text-sm text-muted">
+        <ul className="flex flex-wrap gap-x-3 text-sm text-muted-foreground">
           <li className="text-paper">{album.artist.artistName}</li>
           <li>
             {TYPE_LABEL[album.type]}, {album.genre.name}

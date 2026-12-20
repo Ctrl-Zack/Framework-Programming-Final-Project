@@ -30,3 +30,15 @@ export function useToggleLike() {
     onError: () => toast('Could not update your likes. Try again.', 'error'),
   });
 }
+
+/**
+ * Like state of one track for the signed-in user (Now playing panel, player bar). Guests get
+ * `null`: those places show no heart, and track lists ask guests to log in instead.
+ */
+export function useTrackLike(trackId: string): { liked: boolean; toggle: () => void } | null {
+  const loggedIn = useAuthStore((s) => s.status === 'authenticated');
+  const liked = useLikedIds(loggedIn ? [trackId] : []).has(trackId);
+  const mutation = useToggleLike();
+  if (!loggedIn) return null;
+  return { liked, toggle: () => mutation.mutate({ trackId, liked: !liked }) };
+}

@@ -104,7 +104,7 @@ export function UsersPage() {
         what="users"
         skeleton={<TableSkeleton />}
       />
-      {users.data?.meta.total === 0 && <p className="text-muted">No users match.</p>}
+      {users.data?.meta.total === 0 && <p className="text-muted-foreground">No users match.</p>}
       <ul className="flex flex-col">
         {users.data?.data.map((u) => (
           <UserRow key={u.id} user={u} onChange={() => setChanging(u)} />
@@ -129,7 +129,7 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
       <Avatar name={user.displayName} url={user.avatarUrl} className="size-9 text-sm" />
       <div className="min-w-0">
         <p className="truncate font-medium">
-          {user.displayName} <span className="text-muted">@{user.username}</span>
+          {user.displayName} <span className="text-muted-foreground">@{user.username}</span>
           {user.suspended && (
             <span className="ml-2 rounded-full border border-danger px-2 text-xs text-danger">
               suspended
@@ -137,7 +137,7 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
           )}
         </p>
         {/* Separate items, not a dot-joined string (audit F9). */}
-        <ul className="flex flex-wrap gap-x-3 text-muted">
+        <ul className="flex flex-wrap gap-x-3 text-muted-foreground">
           <li className="truncate">{user.email}</li>
           <li className="first-letter:uppercase">{user.role.toLowerCase()}</li>
           <li>{user.emailVerified ? 'Verified' : 'Not verified'}</li>
@@ -146,7 +146,7 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
       </div>
       {/* Admins cannot suspend themselves (the API answers 409). */}
       {user.id === me ? (
-        <span className="text-xs text-muted">you</span>
+        <span className="text-xs text-muted-foreground">you</span>
       ) : (
         <Button
           variant="ghost"

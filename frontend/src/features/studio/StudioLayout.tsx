@@ -3,7 +3,7 @@ import { Outlet, useLocation } from 'react-router';
 import { GlassTabs } from '@/components/glass/GlassTabs';
 import { PageSkeleton } from '@/components/Skeleton';
 import type { ReleaseStatus } from '@/api/types';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { STATUS_LABEL } from './editRules';
 
 /** The studio frame: a sub-navigation above the dashboard and the release manager. */
@@ -28,7 +28,7 @@ export function StudioLayout() {
 }
 
 const STATUS_COLOR: Record<ReleaseStatus, string> = {
-  DRAFT: 'border-muted text-muted',
+  DRAFT: 'border-muted-foreground text-muted-foreground',
   PENDING_REVIEW: 'border-warn text-warn',
   PUBLISHED: 'border-ok text-ok',
   REJECTED: 'border-danger text-danger',

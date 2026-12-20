@@ -1,5 +1,5 @@
 import { useRef, type HTMLAttributes } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { PANEL_OPTICS } from './optics';
 import { useSurface } from './useSurface';
 

@@ -4,12 +4,12 @@ Guidance for Claude Code in this repository.
 
 ## Project
 
-Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + Prisma 6 + PostgreSQL REST API (`backend/`) and, later, a React 19 + React Three Fiber app (`frontend/`). It is an individual final project for the Framework Programming course (ITS Informatics). The author must explain almost every line on video: write clear, conventional code, small functions, and short comments for non-obvious choices.
+Ritmo is a music streaming platform with a cassette-tape concept: a NestJS 11 + Prisma 6 + PostgreSQL REST API (`backend/`) and a React 19 app (`frontend/`; on `main` with React Three Fiber, on branch `ui/shadcn` with shadcn/ui and no 3D, ADR-089). It is an individual final project for the Framework Programming course (ITS Informatics). The author must explain almost every line on video: write clear, conventional code, small functions, and short comments for non-obvious choices.
 
 ## Rules
 
 - **Never `git commit` or `git push` yourself.** When work is done, say it is ready to commit and push. The user commits and pushes.
-- **Split commits and give the full commands.** When a step is ready, give the complete `git add …` / `git commit -m "…"` commands, split into small logical commits (one concern each, in an order where each commit still builds and lints), followed by `git push`. Never one commit for everything. Commit messages are brief and lowercase, prefixed with the step, for example `b3: add album cover upload` or `f1: add login screen`.
+- **Few commits, one per milestone, with the full commands.** When a step is ready, give the complete `git add …` / `git commit -m "…"` commands followed by `git push`. Commit once per major feature or milestone (usually one commit per finished step, with its docs), not per small concern; each commit must build and lint. Commit messages are brief and lowercase, prefixed with the step, for example `b3: add album cover upload` or `f1: add login screen`.
 - **Never include Claude in a commit or PR.** Suggested commit messages and PR descriptions have no `Co-Authored-By: Claude …` line, no "Generated with Claude Code" line, and no other mention of Claude or AI as author.
 - **Verify before you claim.** Never say a feature works until you have tested it: E2E tests for every backend feature (Vitest/Playwright for frontend), plus running it for real when it has a user-visible flow (an endpoint via the developer console, Swagger or `curl`, an email in Mailpit, a cron job via `run()`, a screen in the browser). Check the result against the step's gate and acceptance items in `BACKEND_PLAN.md` / `FRONTEND_PLAN.md` and the definition of done in `IMPLEMENTATION_PLAN.md` section 5, not just "tests pass". If something could not be tested (Docker not running, no browser, needs a second account or device), say exactly what was not verified.
 - **Do not assume unspecified requirements.** Ask clarifying questions unless everything is already clear, and give your recommended answer with each question. If `PRODUCT_SPEC.md`, `ARCHITECTURE.md`, the plans or `DECISIONS.md` do not define a behaviour, ask before building it; do not fill gaps silently. Items in `OPEN_QUESTIONS.md` that affect the current step need an answer (or explicit approval of the listed default) before you implement them.
@@ -51,6 +51,7 @@ All documents are in `docs/`; references to them elsewhere in this file and in t
 | `SECURITY_COMPLIANCE.md` | Security rules and the pre-submission checklist |
 | `OPEN_QUESTIONS.md` | Unresolved items and their defaults |
 | `UI_AUDIT_PLAN.md` | Frontend UI audit and component-first refactor (step RC, C0-C9) |
+| `SHADCN_PLAN.md` | Branch `ui/shadcn`: frontend rewrite with shadcn/ui, no 3D or glass (S0-S5, ADR-089) |
 | `PROGRESS.md` | Status of every step; read first, update when a step's status changes |
 
 If code and documents disagree, stop and ask which is right, then update the document in the same change.
@@ -127,12 +128,14 @@ pnpm exec playwright test            # smoke tests (backend running with seed)
 
 ## Frontend conventions (phase 2)
 
+- On branch `ui/shadcn` (ADR-089): primitives come from shadcn/ui in `components/ui/` (add them with `pnpm dlx shadcn@latest add <name>`, then `pnpm format`); colours only through the tokens in `index.css` (`bg-card`, `text-muted-foreground`, `bg-primary`, ...); animation timing from `lib/motion.ts`; `cn` from `@/lib/utils`. Pictures of albums, mixtapes and artists use `Artwork`; lists that add or remove rows use `AnimatedList`. There is no 3D and no Lite mode on this branch (S1 removed them), so the 3D rules below apply to `main` only; the glass code goes in S2.
+
 - Feature folders; server state in TanStack Query; client state in Zustand; forms with React Hook Form + Zod.
 - API types in `src/api/types.ts` must match `ARCHITECTURE.md` section 8.
 - Access token only in memory. No tokens in `localStorage`.
-- One `<Canvas>` (in `three/SceneRoot.tsx`); 3D regions use drei `<View>`. `frameloop="demand"`.
-- Every 3D interaction has a DOM equivalent. Lite mode must keep full functionality.
-- Model node names follow `FRONTEND_PLAN.md` section 4.1. Load Draco from `/draco/`, never a CDN.
+- `main` only: one `<Canvas>` (in `three/SceneRoot.tsx`); 3D regions use drei `<View>`. `frameloop="demand"`.
+- `main` only: every 3D interaction has a DOM equivalent. Lite mode must keep full functionality.
+- `main` only: model node names follow `FRONTEND_PLAN.md` section 4.1. Load Draco from `/draco/`, never a CDN.
 - No real brand names or logos in models, textures or copy.
 - Do not change the backend during frontend work without an ADR and a backend test.
 - Component-first (ADR-088, `UI_AUDIT_PLAN.md`): a pattern with the same structure in two or more places becomes a component. `components/ui/` holds primitives (no data fetching, no feature imports); `components/` holds shared domain components; `features/<x>/` holds the page and feature-only pieces.

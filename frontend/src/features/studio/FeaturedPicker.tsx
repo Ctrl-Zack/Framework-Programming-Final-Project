@@ -66,7 +66,7 @@ export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
           className="flex flex-col rounded-md border border-shelf-line"
         >
           {options.length === 0 && (
-            <li className="px-3 py-2 text-muted">
+            <li className="px-3 py-2 text-muted-foreground">
               {results.isPending ? 'Searching…' : 'No other artists found.'}
             </li>
           )}

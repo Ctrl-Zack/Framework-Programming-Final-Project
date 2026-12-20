@@ -1,6 +1,6 @@
 import { Pipette } from 'lucide-react';
 import { useId } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 /** Preset tape colours (ADR-070). The API accepts any #RRGGBB; "Custom" opens the browser picker. */
 const TAPE_COLORS = [
@@ -31,7 +31,7 @@ export function TapeColorPicker({ label, value, onChange, error }: Props) {
   const swatch = (checked: boolean) =>
     cn(
       'grid size-8 cursor-pointer place-items-center rounded-full border-2 border-paper/15',
-      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent',
+      'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary',
       checked && 'border-paper ring-2 ring-paper/40',
     );
   return (

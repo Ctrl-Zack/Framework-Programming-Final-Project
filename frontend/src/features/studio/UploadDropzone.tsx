@@ -2,7 +2,7 @@ import { Upload } from 'lucide-react';
 import { useState, type DragEvent } from 'react';
 import { FilePicker } from '@/components/FilePicker';
 import { pickFiles } from '@/lib/pickFiles';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 type Props = {
   accept: string[];
@@ -30,8 +30,8 @@ export function UploadDropzone({ accept, maxBytes, maxFiles, onFiles, disabled, 
       onDragLeave={() => setOver(false)}
       onDrop={onDrop}
       className={cn(
-        'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted',
-        over ? 'border-accent bg-accent/10' : 'border-shelf-line',
+        'flex flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted-foreground',
+        over ? 'border-primary bg-primary/10' : 'border-shelf-line',
       )}
     >
       <Upload size={24} aria-hidden />

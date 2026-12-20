@@ -52,10 +52,10 @@ export function LoginPage() {
         </Button>
       </form>
       <div className="mt-4 flex justify-between text-sm">
-        <Link to="/forgot-password" className="text-muted underline hover:text-paper">
+        <Link to="/forgot-password" className="text-muted-foreground underline hover:text-paper">
           Forgot password?
         </Link>
-        <Link to="/register" className="text-muted underline hover:text-paper">
+        <Link to="/register" className="text-muted-foreground underline hover:text-paper">
           Create an account
         </Link>
       </div>

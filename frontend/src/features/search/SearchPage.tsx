@@ -14,7 +14,7 @@ import { Pagination } from '@/components/Pagination';
 import { QueryState } from '@/components/QueryState';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { FilterPanel } from './FilterPanel';
 import { readSearch, sameTabPlaceholder, SEARCH_TYPES, SORTS, writeSearch } from './searchParams';
 
@@ -140,7 +140,7 @@ export function SearchPage() {
 function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
   const empty =
     !data.tracks.length && !data.albums.length && !data.artists.length && !data.playlists.length;
-  if (empty) return <p className="text-muted">Nothing found{q ? ` for "${q}"` : ''}.</p>;
+  if (empty) return <p className="text-muted-foreground">Nothing found{q ? ` for "${q}"` : ''}.</p>;
   const more = (t: SearchType) => `?${writeSearch(t, { q }).toString()}`;
   return (
     <div className="flex flex-col gap-8">
@@ -193,7 +193,7 @@ function Section({
     <section>
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="text-xl">{title}</h2>
-        <Link to={more} className="text-sm text-muted underline hover:text-paper">
+        <Link to={more} className="text-sm text-muted-foreground underline hover:text-paper">
           See all {title.toLowerCase()}
         </Link>
       </div>
@@ -213,10 +213,10 @@ function PagedResults({
   data: Paged;
   onPage: (page: number) => void;
 }) {
-  if (data.meta.total === 0) return <p className="text-muted">Nothing found.</p>;
+  if (data.meta.total === 0) return <p className="text-muted-foreground">Nothing found.</p>;
   return (
     <>
-      <p className="mb-2 text-sm text-muted">{data.meta.total} results</p>
+      <p className="mb-2 text-sm text-muted-foreground">{data.meta.total} results</p>
       {type === 'tracks' && <TrackList tracks={(data as SearchResult['tracks']).data} showPlays />}
       {type === 'albums' && (
         <CardGrid>

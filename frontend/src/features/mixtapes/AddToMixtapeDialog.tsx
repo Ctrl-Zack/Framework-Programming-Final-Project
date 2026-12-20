@@ -72,7 +72,7 @@ function Choices({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         Add <strong className="text-paper">{track.title}</strong> to:
       </p>
       <FormAlert error={add.error} />
@@ -100,14 +100,16 @@ function Choices({
                 aria-hidden
               />
               <span className="flex-1 truncate">{m.title}</span>
-              <span className="text-xs text-muted">
+              <span className="text-xs text-muted-foreground">
                 {m.owner.id === me ? `${m.trackCount} tracks` : `shared by ${m.owner.displayName}`}
               </span>
             </button>
           </li>
         ))}
       </ul>
-      {mixtapes.isPending && <p className="text-sm text-muted">Loading your mixtapes…</p>}
+      {mixtapes.isPending && (
+        <p className="text-sm text-muted-foreground">Loading your mixtapes…</p>
+      )}
     </div>
   );
 }

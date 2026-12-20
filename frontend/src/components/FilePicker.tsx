@@ -74,12 +74,12 @@ export function FilePicker({
 /** A thin progress bar for uploads; `value` from 0 to 1. */
 export function ProgressBar({ value, label }: { value: number; label: string }) {
   return (
-    <div className="flex items-center gap-2 text-xs text-muted">
+    <div className="flex items-center gap-2 text-xs text-muted-foreground">
       <progress
         value={Math.round(value * 100)}
         max={100}
         aria-label={label}
-        className="h-2 flex-1 accent-accent"
+        className="h-2 flex-1 accent-primary"
       />
       <span className="w-10 text-right tabular-nums">{Math.round(value * 100)}%</span>
     </div>

@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 /**
  * Loading placeholders shaped like what is coming (ADR-072), so the page does not jump when the

@@ -5,11 +5,11 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import type { AlbumDetail } from '@/api/types';
 import { AlbumForm } from './AlbumForm';
 
-// Stands in for the (3D) tape and remembers what it was asked to show.
-const tape = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
-vi.mock('@/components/Tape', () => ({
-  Tape: (props: Record<string, unknown>) => {
-    tape.props = props;
+// Stands in for the artwork preview and remembers what it was asked to show.
+const preview = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
+vi.mock('@/components/Artwork', () => ({
+  Artwork: (props: Record<string, unknown>) => {
+    preview.props = props;
     return null;
   },
 }));
@@ -39,27 +39,28 @@ function renderForm(props: Partial<Parameters<typeof AlbumForm>[0]> = {}) {
 
 describe('AlbumForm cassette designer', () => {
   beforeEach(() => {
-    tape.props = null;
+    preview.props = null;
     vi.spyOn(catalogApi, 'genres').mockResolvedValue([album.genre]);
   });
 
-  it('the tape follows unsaved colour and style; Save sends only those fields', async () => {
+  it('the preview follows the unsaved colour; Save sends only the changed fields', async () => {
     const onSave = renderForm();
-    await waitFor(() => expect(tape.props).toMatchObject({ color: '#E4572E', style: 'CLASSIC' }));
-    expect(tape.props).toMatchObject({ title: 'Side A Stories', artistName: 'Pita Kaset' });
+    await waitFor(() =>
+      expect(preview.props).toMatchObject({ color: '#E4572E', name: 'Side A Stories' }),
+    );
     fireEvent.click(screen.getByRole('radio', { name: /Metal/ }));
     fireEvent.click(screen.getByRole('radio', { name: 'Teal' }));
-    expect(tape.props).toMatchObject({ color: '#1B998B', style: 'METAL' });
+    expect(preview.props).toMatchObject({ color: '#1B998B' });
     fireEvent.click(screen.getByRole('button', { name: 'Save details' }));
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({ cassetteColor: '#1B998B', cassetteStyle: 'METAL' }),
     );
   });
 
-  it('in a dialog shows the 2D tape (a 3D one cannot draw there)', async () => {
-    renderForm({ album: undefined, inDialog: true });
+  it('a new album previews "Untitled" until it has a title', async () => {
+    renderForm({ album: undefined });
     await screen.findByRole('button', { name: 'Create album' });
-    expect(tape.props).toBeNull();
+    expect(preview.props).toMatchObject({ src: null, name: 'Untitled' });
   });
 
   it('a locked album cannot change its cassette', async () => {

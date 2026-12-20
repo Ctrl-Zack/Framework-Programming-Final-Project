@@ -8,7 +8,7 @@ import { queryKeys } from '@/api/queryKeys';
 import type { AlbumSummary, ReleaseStatus } from '@/api/types';
 import { Button } from '@/components/Button';
 import { CardGrid } from '@/components/Cards';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
 import { Pagination } from '@/components/Pagination';
@@ -55,7 +55,9 @@ export function AlbumsListPage() {
         what="releases"
         skeleton={<TableSkeleton />}
       />
-      {albums.data?.meta.total === 0 && <p className="text-muted">No releases here yet.</p>}
+      {albums.data?.meta.total === 0 && (
+        <p className="text-muted-foreground">No releases here yet.</p>
+      )}
       <CardGrid>
         {albums.data?.data.map((a) => (
           <StudioAlbumCard key={a.id} album={a} />
@@ -76,14 +78,15 @@ export function AlbumsListPage() {
 function StudioAlbumCard({ album }: { album: AlbumSummary }) {
   return (
     <Link to={`/studio/albums/${album.id}`} className="group glass-row flex flex-col gap-2 p-2">
-      <CassetteCard2D
+      <Artwork
+        src={album.coverUrl}
+        name={album.title}
         color={album.cassette.color}
-        style={album.cassette.style}
-        coverUrl={album.coverUrl}
+        className="w-full"
       />
       <p className="truncate font-semibold group-hover:underline">{album.title}</p>
       {/* Each part keeps to one line and the row wraps between them (audit F21). */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm whitespace-nowrap text-muted">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm whitespace-nowrap text-muted-foreground">
         {album.status && <StatusBadge status={album.status} />}
         <span>{TYPE_LABEL[album.type]}</span>
         <span>{plural(album.trackCount, 'track')}</span>
@@ -107,11 +110,7 @@ function CreateAlbumDialog({ open, onClose }: { open: boolean; onClose: () => vo
     <Dialog open={open} onClose={onClose} title="New album" wide>
       <FormAlert error={create.error} />
       {/* Creating sends every field, so the partial type is complete here. */}
-      <AlbumForm
-        inDialog
-        saving={create.isPending}
-        onSave={(f) => create.mutate(f as AlbumFields)}
-      />
+      <AlbumForm saving={create.isPending} onSave={(f) => create.mutate(f as AlbumFields)} />
     </Dialog>
   );
 }

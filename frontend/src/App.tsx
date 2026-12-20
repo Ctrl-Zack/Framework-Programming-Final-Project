@@ -1,16 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { lazy, Suspense, useEffect } from 'react';
+import { MotionConfig } from 'motion/react';
+import { useEffect } from 'react';
 // The DOM build of RouterProvider supports flushSync navigation (used by logout).
 import { RouterProvider } from 'react-router/dom';
 import { ApiError, onSessionExpired, refreshSession } from '@/api/client';
 import { Splash } from '@/components/Splash';
-import { ThreeBoundary } from '@/components/ThreeBoundary';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { router } from '@/router';
 import { useAuthStore } from '@/stores/auth';
-import { useLite } from '@/stores/lite';
-
-// The one 3D canvas, loaded only in full mode (FRONTEND_PLAN 5.4, 8).
-const SceneRoot = lazy(() => import('@/three/SceneRoot'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -40,21 +37,13 @@ export function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {status === 'loading' ? <Splash /> : <RouterProvider router={router} />}
-      <Scene3D />
+      {/* reducedMotion="user": motion animations turn into instant changes when the system asks
+          for reduced motion. One tooltip provider, so tooltips share their open delay. */}
+      <MotionConfig reducedMotion="user">
+        <TooltipProvider delayDuration={400}>
+          {status === 'loading' ? <Splash /> : <RouterProvider router={router} />}
+        </TooltipProvider>
+      </MotionConfig>
     </QueryClientProvider>
-  );
-}
-
-/** Mounts the canvas once for the whole app; switching to Lite mode removes it without a reload. */
-function Scene3D() {
-  const lite = useLite();
-  if (lite) return null;
-  return (
-    <ThreeBoundary fallback={null}>
-      <Suspense fallback={null}>
-        <SceneRoot />
-      </Suspense>
-    </ThreeBoundary>
   );
 }

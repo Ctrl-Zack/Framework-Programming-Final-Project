@@ -24,7 +24,7 @@ export function QueryState({
         {skeleton}
       </div>
     ) : (
-      <p role="status" className="text-muted">
+      <p role="status" className="text-muted-foreground">
         Loading {what}…
       </p>
     );
@@ -32,7 +32,9 @@ export function QueryState({
     return (
       <section>
         <h1 className="text-3xl">Not found</h1>
-        <p className="mt-2 text-muted">This {what} does not exist or is not available.</p>
+        <p className="mt-2 text-muted-foreground">
+          This {what} does not exist or is not available.
+        </p>
       </section>
     );
   if (error)

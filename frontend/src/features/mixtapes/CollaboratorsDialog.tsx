@@ -54,7 +54,7 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
       {isOwner && <InviteForm mixtape={mixtape} onInvited={refresh} />}
       <FormAlert error={changeRole.error ?? remove.error} />
       {mixtape.collaborators.length === 0 ? (
-        <p className="text-sm text-muted">No collaborators yet.</p>
+        <p className="text-sm text-muted-foreground">No collaborators yet.</p>
       ) : (
         <ul className="flex flex-col gap-2">
           {mixtape.collaborators.map((c) => (
@@ -62,7 +62,7 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
               <Avatar name={c.user.displayName} url={c.user.avatarUrl} className="size-8 text-sm" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{c.user.displayName}</p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted-foreground">
                   @{c.user.username} · {c.status.toLowerCase()}
                 </p>
               </div>
@@ -87,7 +87,7 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
                   </GlassButton>
                 </>
               ) : (
-                <span className="text-xs text-muted">{c.role.toLowerCase()}</span>
+                <span className="text-xs text-muted-foreground">{c.role.toLowerCase()}</span>
               )}
             </li>
           ))}
@@ -145,7 +145,7 @@ function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited
           Invite
         </Button>
       </div>
-      <p className="text-xs text-muted">
+      <p className="text-xs text-muted-foreground">
         Editors add, remove and reorder tracks; viewers can only listen. Max 20 people.
       </p>
     </form>

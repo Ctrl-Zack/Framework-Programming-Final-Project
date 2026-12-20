@@ -21,7 +21,7 @@ import { UploadDropzone } from './UploadDropzone';
 type Props = { album: AlbumDetail; ownArtistId: string; onChanged: () => Promise<unknown> };
 
 const iconButton =
-  'rounded-full p-1.5 text-muted hover:bg-paper/8 hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent';
+  'rounded-full p-1.5 text-muted-foreground hover:bg-paper/8 hover:text-paper disabled:opacity-30 disabled:hover:bg-transparent';
 
 /** The album's tracks: upload (single or bulk), order, edit, hide, replace audio, delete. */
 export function TracksSection({ album, ownArtistId, onChanged }: Props) {
@@ -49,7 +49,9 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
         Tracks
       </h2>
       {tracks.length === 0 && (
-        <p className="text-muted">No tracks yet. Upload at least one before submitting.</p>
+        <p className="text-muted-foreground">
+          No tracks yet. Upload at least one before submitting.
+        </p>
       )}
       <ol className="flex flex-col">
         {tracks.map((t, i) => (
@@ -116,15 +118,17 @@ function TrackRow({
 }: RowProps) {
   return (
     <li className="grid grid-cols-[2rem_1fr_auto] items-center gap-3 glass-row px-2 py-2">
-      <span className="text-center text-muted tabular-nums">{t.trackNumber}</span>
+      <span className="text-center text-muted-foreground tabular-nums">{t.trackNumber}</span>
       <div className="min-w-0">
         <p className="truncate font-medium">
           {t.title}
-          {t.explicit && <span className="ml-2 rounded bg-muted px-1 text-xs text-ink">E</span>}
+          {t.explicit && (
+            <span className="ml-2 rounded bg-muted-foreground px-1 text-xs text-ink">E</span>
+          )}
           {t.hidden && <span className="ml-2 text-xs text-warn">hidden</span>}
           {t.hasAudio === false && <span className="ml-2 text-xs text-danger">no audio</span>}
         </p>
-        <p className="truncate text-sm text-muted">
+        <p className="truncate text-sm text-muted-foreground">
           {formatDuration(t.durationSec)}
           {t.featuredArtists.length > 0 &&
             ` · feat. ${t.featuredArtists.map((a) => a.artistName).join(', ')}`}
@@ -264,7 +268,9 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
             }}
             disabled={busy}
           />
-          <span className="truncate text-muted">{file ? file.name : 'No file chosen'}</span>
+          <span className="truncate text-muted-foreground">
+            {file ? file.name : 'No file chosen'}
+          </span>
         </div>
         <Button
           type="submit"

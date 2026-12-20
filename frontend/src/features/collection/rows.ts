@@ -1,7 +1,7 @@
 import type { AlbumSummary, ArtistSummary, PlaylistSummary } from '@/api/types';
 import { plural } from '@/lib/format';
 
-/** The chips of the collection panel; exactly one is active. */
+/** The chips of Your library; exactly one is active. */
 export type Chip = 'mixtapes' | 'albums' | 'artists';
 export const CHIPS: { id: Chip; label: string }[] = [
   { id: 'mixtapes', label: 'Mixtapes' },
@@ -21,7 +21,7 @@ export type CollectionRow = {
   title: string;
   meta: string;
   to: string;
-  /** Tape colour for the spine (mixtapes, albums); artists have none. */
+  /** The item's colour, the artwork's fallback (mixtapes, albums); artists have none. */
   color?: string;
   /** Cover or artist picture; null shows the first letter. */
   imageUrl: string | null;

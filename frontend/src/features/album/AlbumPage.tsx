@@ -11,8 +11,7 @@ import { Hero } from '@/components/Hero';
 import { AdminAlbumActions } from '@/features/admin/AdminAlbumActions';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
-import { Tape } from '@/components/Tape';
-import { usePageTape } from '@/components/layout/usePageTape';
+import { Artwork } from '@/components/Artwork';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { toTrackSummary } from '@/features/player/toTrackSummary';
 import { TrackList } from '@/features/player/TrackList';
@@ -46,10 +45,8 @@ function Album({ album }: { album: AlbumDetail }) {
   );
   const playable = tracks.filter((t) => !unavailable.has(t.id));
   const playback = useListPlayback(playable);
-  const spinning = playback.playing;
   const [reporting, setReporting] = useState(false);
   const requireLogin = useRequireLogin();
-  usePageTape(album.cassette.color);
   // Audit F8: the artist under each row only when a track is by someone else.
   const oneArtist = tracks.every((t) => t.artist.id === album.artist.id);
 
@@ -59,15 +56,11 @@ function Album({ album }: { album: AlbumDetail }) {
         color={album.cassette.color}
         coverUrl={album.coverUrl}
         art={
-          <Tape
+          <Artwork
+            src={album.coverUrl}
+            name={album.title}
             color={album.cassette.color}
-            style={album.cassette.style}
-            coverUrl={album.coverUrl}
-            title={album.title}
-            artistName={album.artist.artistName}
-            spinning={spinning}
-            hoverTilt
-            dragRotate
+            className="w-full rounded-lg shadow-2xl shadow-black/50"
           />
         }
         kicker={
@@ -115,7 +108,7 @@ function Album({ album }: { album: AlbumDetail }) {
         }
       />
       {album.description && (
-        <p className="max-w-2xl whitespace-pre-line text-muted">{album.description}</p>
+        <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{album.description}</p>
       )}
       <TrackList
         tracks={tracks}
@@ -160,7 +153,7 @@ function SaveButton({ album }: { album: AlbumDetail }) {
       onClick={requireLogin(() => save.mutate(!saved))}
       className="grid size-11 place-items-center rounded-full border border-paper/15 hover:bg-paper/8 disabled:opacity-50"
     >
-      {saved ? <BookmarkCheck size={20} className="text-accent" /> : <Bookmark size={20} />}
+      {saved ? <BookmarkCheck size={20} className="text-primary" /> : <Bookmark size={20} />}
     </button>
   );
 }

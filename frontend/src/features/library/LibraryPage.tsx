@@ -9,11 +9,10 @@ import { queryKeys } from '@/api/queryKeys';
 import type { Paginated } from '@/api/types';
 import type { QueryKey } from '@tanstack/react-query';
 import { Button } from '@/components/Button';
-import { ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
+import { AlbumCard, ArtistCard, CardGrid, PlaylistCard } from '@/components/Cards';
 import { Hero } from '@/components/Hero';
 import { Pagination } from '@/components/Pagination';
 import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
-import { TapeShelf } from '@/components/TapeShelf';
 import { QueryState } from '@/components/QueryState';
 import { MixtapeFormDialog } from '@/features/mixtapes/MixtapeFormDialog';
 import { TrackList } from '@/features/player/TrackList';
@@ -27,7 +26,7 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-/** The tape shelf (US-09): every library list, paginated, tab and page kept in the URL. */
+/** The library (US-09): every library list, paginated, tab and page kept in the URL. */
 export function LibraryPage() {
   const [url, setUrl] = useSearchParams();
   const tab: Tab = TABS.some((t) => t.id === url.get('tab')) ? (url.get('tab') as Tab) : 'liked';
@@ -84,7 +83,7 @@ function PagedList<T>({
     return (
       <QueryState isPending={list.isPending} error={list.error} what={name} skeleton={skeleton} />
     );
-  if (list.data.meta.total === 0) return <p className="text-muted">{empty}</p>;
+  if (list.data.meta.total === 0) return <p className="text-muted-foreground">{empty}</p>;
   return (
     <>
       {render(list.data.data)}
@@ -115,7 +114,13 @@ const SavedAlbums = (p: ListProps) => (
     skeleton={<CardGridSkeleton />}
     load={meApi.savedAlbums}
     empty="Albums you save show up here."
-    render={(albums) => <TapeShelf albums={albums} label="Saved albums" />}
+    render={(albums) => (
+      <CardGrid>
+        {albums.map((album) => (
+          <AlbumCard key={album.id} album={album} />
+        ))}
+      </CardGrid>
+    )}
   />
 );
 

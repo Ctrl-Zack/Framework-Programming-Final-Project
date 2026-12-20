@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { useUiStore } from '@/stores/ui';
 
 /** Renders the toasts; `aria-live` makes screen readers announce them. */

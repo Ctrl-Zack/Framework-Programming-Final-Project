@@ -6,7 +6,7 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { Dialog } from '@/components/Dialog';
 import { FormAlert } from '@/components/FormAlert';
 import { TapeColorPicker } from '@/components/TapeColorPicker';
@@ -40,14 +40,13 @@ function NewMixtape({ onSaved }: Pick<DialogProps, 'onSaved'>) {
   const [draft, setDraft] = useState<MixtapeDraft>({ title: '', color: DEFAULT_COLOR });
   return (
     <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      <div aria-hidden="true" className="self-start">
-        <CassetteCard2D
-          color={draft.color}
-          style="CLASSIC"
-          coverUrl={null}
-          label={draft.title || 'Untitled'}
-        />
-      </div>
+      {/* A preview of the new mixtape's artwork: its first letter on the chosen colour. */}
+      <Artwork
+        src={null}
+        name={draft.title || 'Untitled'}
+        color={draft.color}
+        className="w-full self-start rounded-lg"
+      />
       <MixtapeForm onSaved={onSaved} onDraft={setDraft} />
     </div>
   );
@@ -130,7 +129,7 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
             {...form.register('visibility')}
           />{' '}
           Public: in search
-          {!verified && <span className="text-muted">(verify your email first)</span>}
+          {!verified && <span className="text-muted-foreground">(verify your email first)</span>}
         </label>
       </fieldset>
       <Controller

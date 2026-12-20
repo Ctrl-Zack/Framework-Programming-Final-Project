@@ -4,7 +4,7 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { Invite } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { QueryState } from '@/components/QueryState';
 import { TableSkeleton } from '@/components/Skeleton';
 import { formatDateTime } from '@/lib/format';
@@ -22,7 +22,7 @@ export function InvitesPage() {
         what="invites"
         skeleton={<TableSkeleton rows={3} />}
       />
-      {invites.data?.length === 0 && <p className="text-muted">No pending invites.</p>}
+      {invites.data?.length === 0 && <p className="text-muted-foreground">No pending invites.</p>}
       <ul className="flex flex-col gap-3">
         {invites.data?.map((invite) => (
           <InviteRow key={invite.playlist.id} invite={invite} />
@@ -59,17 +59,15 @@ function InviteRow({ invite }: { invite: Invite }) {
   });
   return (
     <li className="flex items-center gap-4 rounded-lg border border-shelf-line p-3">
-      <div className="w-28 shrink-0">
-        <CassetteCard2D
-          color={invite.playlist.cassetteColor}
-          style="CLASSIC"
-          coverUrl={invite.playlist.coverUrl}
-          label={invite.playlist.title}
-        />
-      </div>
+      <Artwork
+        src={invite.playlist.coverUrl}
+        name={invite.playlist.title}
+        color={invite.playlist.cassetteColor}
+        className="size-16"
+      />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{invite.playlist.title}</p>
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           {invite.invitedBy.displayName} invited you as {invite.role.toLowerCase()} ·{' '}
           {formatDateTime(invite.invitedAt)}
         </p>

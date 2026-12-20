@@ -6,16 +6,13 @@ import type { AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail, Genre } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { QueryState } from '@/components/QueryState';
-import { Tape } from '@/components/Tape';
 import { TapeColorPicker } from '@/components/TapeColorPicker';
 import { TapeStylePicker } from '@/components/TapeStylePicker';
 import { TextField } from '@/components/TextField';
 import { todayKey } from '@/lib/dates';
 import { albumSchema, type AlbumValues } from '@/lib/schemas';
-import { useDebouncedValue } from '@/lib/useDebouncedValue';
-import { useAuthStore } from '@/stores/auth';
 import { canChange } from './editRules';
 
 const field =
@@ -27,13 +24,10 @@ type Props = {
   saving: boolean;
   /** Receives only the fields the user changed (all of them when creating). */
   onSave: (fields: Partial<AlbumFields>) => void;
-  /** In a modal dialog: a 3D tape cannot be drawn above the page there, so show the 2D one. */
-  inDialog?: boolean;
 };
 
 /**
- * Album details with the cassette designer: a live tape (3D in full mode) that follows the unsaved
- * title, colour and style (ADR-071). When editing, fields the status locks are disabled
+ * Album details with a live artwork preview that follows the unsaved title and colour (ADR-090). When editing, fields the status locks are disabled
  * (PRODUCT_SPEC edit rules) and only changed fields are sent, so an unchanged locked field never
  * causes a 409.
  */
@@ -49,13 +43,7 @@ export function AlbumForm(props: Props) {
   return <AlbumFormFields {...props} genres={genres.data} />;
 }
 
-function AlbumFormFields({
-  album,
-  saving,
-  onSave,
-  inDialog = false,
-  genres,
-}: Props & { genres: Genre[] }) {
+function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Genre[] }) {
   const form = useForm<AlbumValues>({
     resolver: zodResolver(albumSchema),
     defaultValues: {
@@ -72,13 +60,7 @@ function AlbumFormFields({
   const details = !album || canChange(album.status!, 'details');
   const structure = !album || canChange(album.status!, 'structure');
   // useWatch (not form.watch) re-renders only this form and works with the React Compiler.
-  const [title, color, style] = useWatch({
-    control: form.control,
-    name: ['title', 'cassetteColor', 'cassetteStyle'],
-  });
-  // The 3D label is redrawn after a short pause in typing, not on every key.
-  const labelTitle = useDebouncedValue(title.trim() || 'Untitled', 150);
-  const ownName = useAuthStore((s) => s.user?.artist?.artistName ?? '');
+  const [title, color] = useWatch({ control: form.control, name: ['title', 'cassetteColor'] });
 
   const submit = (values: AlbumValues) => {
     if (!album) return onSave(values);
@@ -150,7 +132,7 @@ function AlbumFormFields({
           {errors.description && <span className="text-danger">{errors.description.message}</span>}
         </label>
         {album && !structure && details && (
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted-foreground">
             Type, genre, release date, cover and tracks can only change while the album is a draft.
           </p>
         )}
@@ -167,24 +149,16 @@ function AlbumFormFields({
       </div>
       <fieldset className="flex flex-col gap-3" disabled={!details}>
         <legend className="mb-2 text-sm font-medium">Cassette</legend>
-        {inDialog ? (
-          <CassetteCard2D color={color} style={style} coverUrl={null} />
-        ) : (
-          <>
-            <Tape
-              className="w-full"
-              color={color}
-              style={style}
-              coverUrl={album?.coverUrl}
-              title={labelTitle}
-              artistName={album?.artist.artistName ?? ownName}
-              dragRotate
-            />
-            <p className="text-xs text-muted">
-              Drag the tape to turn it. Changes show here at once and are saved with the details.
-            </p>
-          </>
-        )}
+        <Artwork
+          src={album?.coverUrl ?? null}
+          name={title.trim() || 'Untitled'}
+          color={color}
+          className="w-40 rounded-lg"
+        />
+        <p className="text-xs text-muted-foreground">
+          Without a cover, the artwork shows the colour. Changes show here at once and are saved
+          with the details.
+        </p>
         <Controller
           control={form.control}
           name="cassetteColor"

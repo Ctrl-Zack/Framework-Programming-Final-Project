@@ -16,7 +16,7 @@ import type { Alert, AnalyticsSummary, Kpi, ReleaseStatus } from '@/api/types';
 import { QueryState } from '@/components/QueryState';
 import { Bone, FiguresSkeleton } from '@/components/Skeleton';
 import { GlassSegmented } from '@/components/glass/GlassSegmented';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { lastDays } from '@/lib/dates';
 import { formatCount, formatMegabytes } from '@/lib/format';
 import { DayLineChart, TopTracksChart } from './charts';
@@ -123,7 +123,7 @@ export function AnalyticsPage() {
             (top.data.length ? (
               <TopTracksChart data={top.data} />
             ) : (
-              <p className="text-muted">No plays in this range yet.</p>
+              <p className="text-muted-foreground">No plays in this range yet.</p>
             ))}
           {statuses.data && <StatusBreakdown counts={statuses.data} />}
         </div>
@@ -166,7 +166,7 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   const change = pct === null ? 'new' : `${pct > 0 ? '+' : ''}${Math.round(pct)}%`;
   return (
     <div className="glass flex flex-col gap-1 rounded-3xl p-4">
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-3xl font-bold tabular-nums">{formatCount(kpi.value)}</p>
       <p
         className={cn(
@@ -174,11 +174,11 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
           'text-sm',
           pct !== null && pct > 0 && 'text-ok',
           pct !== null && pct < 0 && 'text-danger',
-          (pct === null || pct === 0) && 'text-muted',
+          (pct === null || pct === 0) && 'text-muted-foreground',
         )}
       >
         <Icon size={14} aria-hidden className="inline align-[-2px]" /> {change}
-        <span className="text-muted">
+        <span className="text-muted-foreground">
           {' '}
           vs {versus} ({formatCount(kpi.previous)})
         </span>
@@ -202,7 +202,7 @@ function Totals({ summary: s }: { summary: AnalyticsSummary }) {
       <dl className="flex flex-wrap gap-x-8 gap-y-2">
         {items.map(([label, value]) => (
           <div key={label} className="flex flex-col">
-            <dt className="text-sm text-muted">{label}</dt>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="text-xl font-bold tabular-nums">{formatCount(value)}</dd>
           </div>
         ))}
@@ -218,7 +218,7 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
   const amount = `${formatMegabytes(used)} of ${formatMegabytes(quota)}`;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-sm text-muted">Storage used</p>
+      <p className="text-sm text-muted-foreground">Storage used</p>
       <div className="flex items-center gap-2">
         <TapeCounter
           value={pct}
@@ -226,11 +226,11 @@ function Storage({ used, quota, pct }: { used: number; quota: number; pct: numbe
           valueText={`${Math.round(pct)}% used, ${amount}`}
           tone={tone}
         />
-        <span aria-hidden className="text-2xl font-bold text-muted">
+        <span aria-hidden className="text-2xl font-bold text-muted-foreground">
           %
         </span>
       </div>
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         {amount}
         {tone === 'danger' && <span className="ml-2 font-semibold text-danger">Almost full</span>}
         {tone === 'warn' && <span className="ml-2 font-semibold text-warn">Filling up</span>}
@@ -301,11 +301,11 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
                     {critical ? 'Critical' : 'Warning'}
                   </span>
                 </h3>
-                <p className="text-sm text-muted">{a.message}</p>
+                <p className="text-sm text-muted-foreground">{a.message}</p>
                 {a.albumId && (
                   <Link
                     to={`/studio/albums/${a.albumId}`}
-                    className="self-start text-sm underline hover:text-accent"
+                    className="self-start text-sm underline hover:text-primary"
                   >
                     Open release
                   </Link>

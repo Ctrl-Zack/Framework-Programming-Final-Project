@@ -61,7 +61,7 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
           />
         }
       />
-      {a.bio && <p className="max-w-2xl whitespace-pre-line text-muted">{a.bio}</p>}
+      {a.bio && <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{a.bio}</p>}
       <section aria-labelledby="top-tracks">
         <h2 id="top-tracks" className="mb-2 text-2xl">
           Top tracks
@@ -73,7 +73,7 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
           Discography
         </h2>
         {a.albums.length === 0 ? (
-          <p className="text-muted">No releases yet.</p>
+          <p className="text-muted-foreground">No releases yet.</p>
         ) : (
           <CardGrid>
             {a.albums.map((album) => (

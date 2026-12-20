@@ -61,7 +61,7 @@ export function AdminStatsPage() {
 function Figure({ label, value, to }: { label: string; value: number; to?: string }) {
   const body = (
     <>
-      <p className="text-sm text-muted">{label}</p>
+      <p className="text-sm text-muted-foreground">{label}</p>
       <p className="text-3xl font-bold tabular-nums">{formatCount(value)}</p>
     </>
   );

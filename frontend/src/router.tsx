@@ -29,17 +29,6 @@ import {
   UsersPage,
 } from '@/lazyPages';
 
-// R0 liquid glass spike, development only. In a production build the condition is false, the
-// branch is removed with its import(), and the page is not bundled.
-const devRoutes = import.meta.env.DEV
-  ? [
-      {
-        path: '/dev/glass',
-        lazy: async () => ({ Component: (await import('@/features/dev/GlassSpikePage')).default }),
-      },
-    ]
-  : [];
-
 // Routes from FRONTEND_PLAN section 6.
 export const router = createBrowserRouter([
   {
@@ -119,7 +108,6 @@ export const router = createBrowserRouter([
           { path: 'users', element: <UsersPage /> },
         ],
       },
-      ...devRoutes,
       { path: '*', element: <NotFoundPage /> },
     ],
   },

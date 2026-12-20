@@ -1,5 +1,5 @@
 import { useRef, type ButtonHTMLAttributes, type Ref } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { GLASS_CONTROL, useGlassControl, type Tone } from './useGlassControl';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {

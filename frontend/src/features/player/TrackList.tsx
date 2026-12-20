@@ -7,7 +7,7 @@ import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { useLikedIds, useToggleLike } from '@/features/library/useLikes';
 import { AddToMixtapeDialog } from '@/features/mixtapes/AddToMixtapeDialog';
 import { ReportDialog } from '@/features/report/ReportDialog';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { formatCount, formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
 import { toast } from '@/stores/ui';
@@ -44,7 +44,7 @@ export function TrackList({
   const [adding, setAdding] = useState<TrackSummary | null>(null);
   const playable = tracks.filter((t) => !unavailableIds?.has(t.id));
 
-  if (tracks.length === 0) return <p className="text-muted">{empty}</p>;
+  if (tracks.length === 0) return <p className="text-muted-foreground">{empty}</p>;
   return (
     <>
       <ol className="flex flex-col">
@@ -116,7 +116,7 @@ function TrackRow({
       {/* The number is a sibling of the play button, not inside it: the button's name ("Play
           <title>") would not contain its visible text, which screen reader users speaking
           commands rely on (Lighthouse label-content-name-mismatch). */}
-      <span className="relative grid h-8 place-items-center text-sm text-muted">
+      <span className="relative grid h-8 place-items-center text-sm text-muted-foreground">
         <span
           aria-hidden={available && !isCurrent ? true : undefined}
           className={cn(
@@ -142,21 +142,21 @@ function TrackRow({
       </span>
 
       <div className="min-w-0">
-        <p className={cn('truncate font-medium', isCurrent && 'text-accent')}>
+        <p className={cn('truncate font-medium', isCurrent && 'text-primary')}>
           {track.title}
           {track.explicit && (
             <span
               title="Explicit"
-              className="ml-2 rounded bg-muted px-1 text-xs font-bold text-ink"
+              className="ml-2 rounded bg-muted-foreground px-1 text-xs font-bold text-ink"
             >
               E
             </span>
           )}
-          {!available && <span className="ml-2 text-xs text-muted">(unavailable)</span>}
+          {!available && <span className="ml-2 text-xs text-muted-foreground">(unavailable)</span>}
         </p>
         {/* A flex row, so each part is cut short inside the column: inline links would run on
             under the buttons beside it, which makes them hard to tap on a phone. */}
-        <p className="flex min-w-0 text-sm whitespace-nowrap text-muted">
+        <p className="flex min-w-0 text-sm whitespace-nowrap text-muted-foreground">
           {showArtist && (
             <Link to={`/artist/${track.artist.slug}`} className="truncate hover:underline">
               {track.artist.artistName}
@@ -180,7 +180,7 @@ function TrackRow({
         </p>
       </div>
 
-      <div className="flex items-center gap-1 text-sm text-muted">
+      <div className="flex items-center gap-1 text-sm text-muted-foreground">
         {showPlays && (
           <span className="mr-2 hidden sm:inline">{formatCount(track.playCount)} plays</span>
         )}
@@ -191,7 +191,7 @@ function TrackRow({
           aria-pressed={liked}
           className="rounded-full p-2 hover:bg-paper/8"
         >
-          <Heart size={16} className={cn(liked && 'fill-accent text-accent')} />
+          <Heart size={16} className={cn(liked && 'fill-primary text-primary')} />
         </button>
         <span className="w-12 text-right tabular-nums">{formatDuration(track.durationSec)}</span>
         <TrackMenu

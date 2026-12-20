@@ -91,7 +91,7 @@ export function HistoryPage() {
           skeleton={<TrackListSkeleton />}
         />
         {history.data?.meta.total === 0 && (
-          <p className="text-muted">No plays for these filters.</p>
+          <p className="text-muted-foreground">No plays for these filters.</p>
         )}
         <ol className="flex flex-col">
           {items.map((item, i) => (
@@ -114,7 +114,7 @@ export function HistoryPage() {
               </button>
               <div className="min-w-0">
                 <p className="truncate font-medium">{item.track.title}</p>
-                <p className="truncate text-sm text-muted">
+                <p className="truncate text-sm text-muted-foreground">
                   <Link to={`/artist/${item.track.artist.slug}`} className="hover:underline">
                     {item.track.artist.artistName}
                   </Link>{' '}
@@ -124,7 +124,7 @@ export function HistoryPage() {
                   </Link>
                 </p>
               </div>
-              <p className="text-right text-sm text-muted">
+              <p className="text-right text-sm text-muted-foreground">
                 {formatDateTime(item.playedAt)}
                 <br />
                 listened {formatDuration(item.listenedSec)}
@@ -150,7 +150,7 @@ function TopFive() {
   return (
     <aside aria-labelledby="top-five" className="flex flex-col gap-4">
       <h2 id="top-five" className="text-2xl">
-        My top 5 <span className="text-sm font-normal text-muted">last 30 days</span>
+        My top 5 <span className="text-sm font-normal text-muted-foreground">last 30 days</span>
       </h2>
       <QueryState
         isPending={top.isPending}
@@ -163,14 +163,16 @@ function TopFive() {
           <div>
             <h3 className="mb-1 text-lg">Tracks</h3>
             <ol className="flex flex-col gap-1 text-sm">
-              {top.data.tracks.length === 0 && <li className="text-muted">No plays yet.</li>}
+              {top.data.tracks.length === 0 && (
+                <li className="text-muted-foreground">No plays yet.</li>
+              )}
               {top.data.tracks.map(({ track, plays }, i) => (
                 <li key={track.id} className="flex justify-between gap-2">
                   <span className="truncate">
                     {i + 1}. {track.title}{' '}
-                    <span className="text-muted">· {track.artist.artistName}</span>
+                    <span className="text-muted-foreground">· {track.artist.artistName}</span>
                   </span>
-                  <span className="shrink-0 text-muted">{plural(plays, 'play')}</span>
+                  <span className="shrink-0 text-muted-foreground">{plural(plays, 'play')}</span>
                 </li>
               ))}
             </ol>
@@ -178,13 +180,15 @@ function TopFive() {
           <div>
             <h3 className="mb-1 text-lg">Artists</h3>
             <ol className="flex flex-col gap-1 text-sm">
-              {top.data.artists.length === 0 && <li className="text-muted">No plays yet.</li>}
+              {top.data.artists.length === 0 && (
+                <li className="text-muted-foreground">No plays yet.</li>
+              )}
               {top.data.artists.map(({ artist, plays }, i) => (
                 <li key={artist.id} className="flex justify-between gap-2">
                   <Link to={`/artist/${artist.slug}`} className="truncate hover:underline">
                     {i + 1}. {artist.artistName}
                   </Link>
-                  <span className="shrink-0 text-muted">{plural(plays, 'play')}</span>
+                  <span className="shrink-0 text-muted-foreground">{plural(plays, 'play')}</span>
                 </li>
               ))}
             </ol>

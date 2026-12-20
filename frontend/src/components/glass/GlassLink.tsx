@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { Link, type LinkProps } from 'react-router';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { GLASS_CONTROL, useGlassControl, type Tone } from './useGlassControl';
 
 type Props = LinkProps & { tone?: Tone };

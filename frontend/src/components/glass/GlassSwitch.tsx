@@ -49,7 +49,7 @@ export function GlassSwitch({ label, hint, checked, onChange, disabled = false }
     <div className="flex max-w-xl items-center justify-between gap-4">
       <div className="flex flex-col" aria-hidden="true">
         <span className="text-sm font-medium">{label}</span>
-        {hint && <span className="text-sm text-muted">{hint}</span>}
+        {hint && <span className="text-sm text-muted-foreground">{hint}</span>}
       </div>
       {/* React 19 sets `checked` as a property before the element is built, so it starts in the
           right position instead of sliding there. */}

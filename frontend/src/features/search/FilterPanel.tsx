@@ -9,10 +9,10 @@ type Props = { params: SearchParams; onApply: (filters: Partial<SearchParams>) =
 
 const field = 'rounded-xl border border-paper/12 bg-ink/70 px-2 py-1';
 const chip =
-  'cursor-pointer rounded-full border border-paper/12 px-3 py-1 text-muted transition-colors select-none ' +
+  'cursor-pointer rounded-full border border-paper/12 px-3 py-1 text-muted-foreground transition-colors select-none ' +
   'hover:border-paper/30 hover:text-paper ' +
-  'has-checked:border-accent has-checked:bg-accent/15 has-checked:text-paper ' +
-  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent';
+  'has-checked:border-primary has-checked:bg-primary/15 has-checked:text-paper ' +
+  'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
 
 /** Track filters (US-03): genres, release years, duration in minutes, explicit, album type. */
 export function FilterPanel({ params, onApply }: Props) {

@@ -14,13 +14,11 @@ import { Hero } from '@/components/Hero';
 import { type MoreItem } from '@/components/MoreMenu';
 import { QueryState } from '@/components/QueryState';
 import { PageSkeleton } from '@/components/Skeleton';
-import { Tape } from '@/components/Tape';
-import { usePageTape } from '@/components/layout/usePageTape';
+import { Artwork } from '@/components/Artwork';
 import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { ReportDialog } from '@/features/report/ReportDialog';
 import { formatLength, plural } from '@/lib/format';
 import { pickFiles } from '@/lib/pickFiles';
-import { useDebouncedValue } from '@/lib/useDebouncedValue';
 import { COVER_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useListPlayback } from '@/features/player/useListPlayback';
 import { toast } from '@/stores/ui';
@@ -63,8 +61,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   // The form's title and colour while editing; null shows the saved ones.
   const [draft, setDraft] = useState<MixtapeDraft | null>(null);
   const stopEditing = useCallback(() => setDraft(null), []);
-  // The 3D label is redrawn after a short pause in typing, not on every key.
-  const labelTitle = useDebouncedValue(draft ? draft.title || 'Untitled' : mixtape.title, 150);
   const requireLogin = useRequireLogin();
   const isOwner = mixtape.myRole === 'OWNER';
   const canEdit = isOwner || mixtape.myRole === 'EDITOR';
@@ -72,8 +68,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const playback = useListPlayback(playable);
   const cover = useCoverUpload(mixtape);
   const close = () => setOpen(null);
-  // The saved colour: the background should not flicker while the owner tries colours.
-  usePageTape(mixtape.cassetteColor);
 
   // Audit F7: everything but Play in "more", Delete last and apart.
   const more: MoreItem[] = [];
@@ -115,16 +109,12 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
         color={mixtape.cassetteColor}
         coverUrl={mixtape.coverUrl}
         art={
-          <Tape
+          // While editing, the fallback shows the colour being tried.
+          <Artwork
+            src={mixtape.coverUrl}
+            name={draft?.title || mixtape.title}
             color={draft?.color ?? mixtape.cassetteColor}
-            style="CLASSIC"
-            coverUrl={mixtape.coverUrl}
-            title={labelTitle}
-            artistName={`by ${mixtape.owner.displayName}`}
-            handwritten
-            spinning={playback.playing}
-            hoverTilt
-            dragRotate
+            className="w-full rounded-lg shadow-2xl shadow-black/50"
           />
         }
         kicker={
@@ -135,9 +125,7 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
               `, you are ${mixtape.myRole === 'EDITOR' ? 'an editor' : 'a viewer'}`}
           </>
         }
-        // Mixtape titles use the handwriting face (FRONTEND_PLAN 3).
         title={mixtape.title}
-        titleClassName="font-hand font-bold sm:text-5xl xl:text-6xl"
         meta={[
           <span key="owner">
             by <span className="font-semibold text-paper">{mixtape.owner.displayName}</span>
@@ -183,7 +171,7 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
         )}
       </Hero>
       {mixtape.description && (
-        <p className="max-w-2xl whitespace-pre-line text-muted">{mixtape.description}</p>
+        <p className="max-w-2xl whitespace-pre-line text-muted-foreground">{mixtape.description}</p>
       )}
       <MixtapeEntries mixtape={mixtape} editable={canEdit} />
 

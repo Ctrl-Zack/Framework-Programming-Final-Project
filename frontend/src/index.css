@@ -1,69 +1,145 @@
 @import 'tailwindcss';
+/* Enter / exit animations for the shadcn primitives (animate-in, fade-in-0, zoom-in-95, ...). */
+@import 'tw-animate-css';
+/* shadcn's custom variants (data-open:, data-checked:, ...) and accordion keyframes. */
+@import 'shadcn/tailwind.css';
+/* Geist, self-hosted from the npm package (no font CDN). */
+@import '@fontsource-variable/geist';
 
-/* Self-hosted OFL fonts (licences in /fonts). Latin subset, variable. */
-@font-face {
-  font-family: 'Bricolage Grotesque';
-  src: url('/fonts/bricolage-grotesque-latin-standard-normal.woff2') format('woff2');
-  font-weight: 200 800;
-  font-stretch: 75% 100%; /* the width axis: condensed for big headings */
-  font-display: swap;
+/* shadcn primitives style their dark look with dark:; <html class="dark"> turns it on for good. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design tokens (SHADCN_PLAN 3): shadcn's names, Ritmo's dark and slightly cold palette
+ * (ADR-073). Ritmo is dark only, so there is one set and no light theme.
+ */
+:root {
+  --radius: 0.625rem;
+
+  --background: #0b0d10; /* the frame behind the panels */
+  --foreground: #e8ecf3;
+  --card: #15181e; /* the panels: library, page, Now playing */
+  --card-foreground: #e8ecf3;
+  --popover: #1d212a; /* menus, dialogs, toasts: one step above the panels */
+  --popover-foreground: #e8ecf3;
+  --primary: #6cb4ee; /* Signal: the main action, progress, links */
+  --primary-foreground: #0b0d10;
+  --secondary: #232833;
+  --secondary-foreground: #e8ecf3;
+  --muted: #232833;
+  --muted-foreground: #9aa3b2; /* secondary text, at least 5:1 on the panels */
+  --accent: #2a2f3a; /* hover and highlighted rows in menus and lists */
+  --accent-foreground: #e8ecf3;
+  --destructive: #ef6b6b;
+  --success: #6fc28a;
+  --warning: #e9b949;
+  --border: rgb(232 236 243 / 0.1);
+  --input: rgb(232 236 243 / 0.15);
+  --ring: #6cb4ee;
+
+  --chart-1: #6cb4ee;
+  --chart-2: #6fc28a;
+  --chart-3: #e9b949;
+  --chart-4: #ef6b6b;
+  --chart-5: #9aa3b2;
+
+  --sidebar: #15181e;
+  --sidebar-foreground: #e8ecf3;
+  --sidebar-primary: #6cb4ee;
+  --sidebar-primary-foreground: #0b0d10;
+  --sidebar-accent: #2a2f3a;
+  --sidebar-accent-foreground: #e8ecf3;
+  --sidebar-border: rgb(232 236 243 / 0.1);
+  --sidebar-ring: #6cb4ee;
 }
-@font-face {
-  font-family: 'Caveat';
-  src: url('/fonts/caveat-latin-wght-normal.woff2') format('woff2');
-  font-weight: 400 700;
-  font-display: swap;
+
+/* Tailwind utilities from the tokens above (bg-card, text-muted-foreground, ring-ring, ...). */
+@theme inline {
+  --font-sans: 'Geist Variable', system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
 /*
- * Design tokens (FRONTEND_ITERATIVE 11.4): Tailwind turns each into utilities, e.g. bg-ink,
- * text-paper. The names stay from F0; the audit's names are in the comments.
+ * Legacy tokens of the glass UI (ADR-073). Pages that are not rewritten yet still use them;
+ * each step of SHADCN_PLAN deletes the ones it no longer needs, S4 the last.
  */
 @theme {
-  --color-ink: #0f1115; /* Night: the base of the background (ADR-073) */
-  --color-shelf: #181b22; /* Case: the glass tint, and opaque glass when transparency is off */
-  --color-shelf-line: #2a2f3a; /* borders of inputs and wells */
-  --color-paper: #e8ecf3; /* Paper: text and icons */
-  --color-muted: #9aa3b2; /* Haze: secondary text */
-  --color-accent: #6cb4ee; /* Signal: focus ring, progress, slider thumb, links */
+  --color-ink: #0f1115;
+  --color-shelf: #181b22;
+  --color-shelf-line: #2a2f3a;
+  --color-paper: #e8ecf3;
   --color-ok: #6fc28a;
   --color-warn: #e9b949;
   --color-danger: #ef6b6b;
-
-  /* One family for everything (ADR-076); the optical size axis follows the font size by itself. */
-  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-body: 'Bricolage Grotesque', system-ui, sans-serif;
-  --font-hand: 'Caveat', 'Comic Sans MS', cursive;
-
-  /* Type scale, ratio 1.25 from 16 px (11.4); xs, sm, base and xl are Tailwind's own. */
-  --text-2xl: 1.5625rem; /* 25 px */
-  --text-2xl--line-height: 1.2;
-  --text-3xl: 1.9375rem; /* 31 px */
-  --text-3xl--line-height: 1.15;
-  --text-4xl: 2.4375rem; /* 39 px */
-  --text-4xl--line-height: 1.1;
+  --font-display: var(--font-sans);
+  --font-body: var(--font-sans);
 }
 
-/*
- * The page's tape colour, mixed into the background (ADR-075). Registered as a colour so it can
- * fade when the page changes; pages set it with usePageTape().
- */
-@property --page-tape {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #5a6e96;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Buttons show the hand cursor, like links (the Nova preset's pointer option). */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
 }
+
+/* ---- Legacy glass UI below: deleted step by step (SHADCN_PLAN 4). ---- */
 
 /*
  * Theme of the vendored liquid glass controls (src/vendor/liquidglass, ADR-075): light text on
  * glass with a faint light tint (ADR-081); tones in components/glass/glass.css.
  */
 :root {
-  --lg-accent: var(--color-accent);
-  --lg-on: var(--color-accent);
-  --lg-focus: var(--color-accent);
+  --lg-accent: var(--color-primary);
+  --lg-on: var(--color-primary);
+  --lg-focus: var(--color-primary);
   --lg-text: var(--color-paper);
-  --lg-text-muted: var(--color-muted);
+  --lg-text-muted: var(--color-muted-foreground);
   --lg-on-glass: var(--color-paper);
   --lg-surface: var(--color-shelf);
   --lg-track: rgb(42 47 58 / 0.8);
@@ -125,9 +201,9 @@
 }
 
 /*
- * The app frame (FRONTEND_ITERATIVE 3 and 7): top bar, the panels, player bar. Children place
- * themselves by area name ([grid-area:main] and so on). Under 64rem only the page shows; from
- * 64rem the collection panel joins it; from 80rem the Now playing panel too, while open.
+ * The app frame (SHADCN_PLAN S1): top bar, the panels, player bar. Children place themselves by
+ * area name ([grid-area:main] and so on). Under 64rem only the page shows; from 64rem Your library
+ * joins it; from 80rem the Now playing panel too, while open.
  */
 .app-frame {
   display: grid;
@@ -176,16 +252,16 @@
     color-scheme: dark;
   }
   body {
-    @apply bg-ink font-body text-paper antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
   }
   /* Sentence case (ADR-076): the hierarchy comes from size and weight, never capitals. */
   h1,
   h2,
   h3 {
-    @apply font-display font-bold tracking-tight;
+    @apply font-heading font-bold tracking-tight;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-accent;
+    @apply outline-2 outline-offset-2 outline-ring;
   }
 
   /*
@@ -223,8 +299,8 @@
     border-color: rgb(232 236 243 / 0.5);
   }
   input[type='checkbox']:checked {
-    background: var(--color-accent);
-    border-color: var(--color-accent);
+    background: var(--color-primary);
+    border-color: var(--color-primary);
   }
   input[type='checkbox']:checked::after {
     transform: rotate(45deg) scale(1);
@@ -252,8 +328,8 @@
     appearance: none;
     cursor: pointer;
     background-image:
-      linear-gradient(45deg, transparent 50%, var(--color-muted) 50%),
-      linear-gradient(135deg, var(--color-muted) 50%, transparent 50%);
+      linear-gradient(45deg, transparent 50%, var(--color-muted-foreground) 50%),
+      linear-gradient(135deg, var(--color-muted-foreground) 50%, transparent 50%);
     background-position:
       right 1rem center,
       right 0.7rem center;
@@ -287,7 +363,7 @@
       width: 0.4rem;
       height: 0.4rem;
       margin-top: -0.2rem;
-      border: solid var(--color-muted);
+      border: solid var(--color-muted-foreground);
       border-width: 0 1.5px 1.5px 0;
       rotate: 45deg;
       transition: rotate 150ms;
@@ -316,7 +392,7 @@
       padding: 0.5rem 0.75rem;
       border-radius: 0.5rem;
       background: transparent;
-      color: var(--color-muted);
+      color: var(--color-muted-foreground);
       font-weight: 500;
       cursor: pointer;
     }
@@ -328,7 +404,7 @@
     }
     /* The current value: Signal text instead of the default tick. */
     option:checked {
-      color: var(--color-accent);
+      color: var(--color-primary);
     }
     option::checkmark {
       display: none;
@@ -380,25 +456,6 @@
   * {
     scrollbar-width: thin;
     scrollbar-color: rgb(232 236 243 / 0.2) transparent;
-  }
-}
-
-/* Cassette reels (CassetteCard2D): spin while playing, never with reduced motion (FRONTEND_PLAN 8). */
-@keyframes reel-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.reel {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.reel-spin {
-  animation: reel-spin 2.4s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reel-spin {
-    animation: none;
   }
 }
 

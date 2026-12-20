@@ -12,7 +12,7 @@ import {
   type BarShapeProps,
 } from 'recharts';
 import type { DayValue, TopTrack } from '@/api/types';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/format';
 import { segmentColor } from './vuSegments';
 
@@ -72,7 +72,7 @@ function ChartFigure({
       >
         {children}
       </div>
-      <details className="px-1 text-sm text-muted">
+      <details className="px-1 text-sm text-muted-foreground">
         <summary className="cursor-pointer">Show data</summary>
         <table className="mt-2 w-full">
           <tbody>

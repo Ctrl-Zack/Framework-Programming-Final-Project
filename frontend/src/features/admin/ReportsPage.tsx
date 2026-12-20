@@ -79,7 +79,7 @@ export function ReportsPage() {
         what="reports"
         skeleton={<TableSkeleton />}
       />
-      {reports.data?.meta.total === 0 && <p className="text-muted">No reports here.</p>}
+      {reports.data?.meta.total === 0 && <p className="text-muted-foreground">No reports here.</p>}
       <ul className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (
           <li key={r.id} className="glass flex flex-col gap-2 rounded-3xl p-4 text-sm">
@@ -87,9 +87,9 @@ export function ReportsPage() {
               <span className="rounded-full border border-warn px-2 text-xs font-semibold text-warn first-letter:uppercase">
                 {words(r.reason)}
               </span>
-              <span className="text-muted">{words(r.targetType)}</span>
+              <span className="text-muted-foreground">{words(r.targetType)}</span>
               <TargetLink report={r} />
-              <span className="ml-auto flex flex-wrap gap-x-3 text-muted">
+              <span className="ml-auto flex flex-wrap gap-x-3 text-muted-foreground">
                 <span>by @{r.reporter.username}</span>
                 <span>{formatDateTime(r.createdAt)}</span>
               </span>
@@ -100,7 +100,7 @@ export function ReportsPage() {
                 Resolve
               </Button>
             ) : (
-              <p className="text-muted">
+              <p className="text-muted-foreground">
                 {words(r.status)} by {r.resolver?.displayName ?? 'an admin'}
                 {r.resolvedAt && `, ${formatDateTime(r.resolvedAt)}`}
                 {r.resolutionNote && `: “${r.resolutionNote}”`}
@@ -133,7 +133,7 @@ function TargetLink({ report }: { report: Report }) {
     enabled: isTrack,
     retry: false,
   });
-  const link = 'font-medium text-accent hover:underline';
+  const link = 'font-medium text-primary hover:underline';
   if (report.targetType === 'ALBUM')
     return (
       <Link to={`/album/${report.targetId}`} className={link}>
@@ -152,7 +152,7 @@ function TargetLink({ report }: { report: Report }) {
         “{track.data.title}” on {track.data.album.title}
       </Link>
     );
-  return <span className="text-muted">{track.isError ? '(deleted)' : '…'}</span>;
+  return <span className="text-muted-foreground">{track.isError ? '(deleted)' : '…'}</span>;
 }
 
 function ResolveDialog({ report, onClose }: { report: Report | null; onClose: () => void }) {

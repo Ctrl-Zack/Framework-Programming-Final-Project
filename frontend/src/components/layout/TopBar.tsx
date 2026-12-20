@@ -12,24 +12,43 @@ import {
   Shield,
   SlidersHorizontal,
 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
-import { GlassLink } from '@/components/glass/GlassLink';
-import { Dialog } from '@/components/Dialog';
+import { Avatar } from '@/components/Cards';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Input } from '@/components/ui/input';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
 import { useLogout } from '@/features/auth/useLogout';
 import { Collection } from '@/features/collection/Collection';
-import { cn } from '@/lib/cn';
+import { spring } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth';
 
-const ICON_BUTTON =
-  'relative grid size-11 shrink-0 place-items-center rounded-full text-muted hover:bg-paper/8 hover:text-paper';
+/** The round icon buttons of the bar: muted until hovered or active. */
+const ICON_BUTTON = 'relative size-10 rounded-full text-muted-foreground hover:text-foreground';
 
 /**
- * The top bar (FRONTEND_ITERATIVE 3): the wordmark and Home, the search pill in the middle, then
- * invites and the account menu. Under 64rem a Menu button replaces the wordmark; its dialog holds
- * the navigation and Your tapes.
+ * The top bar (SHADCN_PLAN S1): the wordmark and Home, the search field in the middle, then
+ * invites and the account menu. Under 64rem a Menu button replaces the wordmark; its sheet holds
+ * the navigation and Your library.
  */
 export function TopBar() {
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
@@ -39,22 +58,27 @@ export function TopBar() {
       <Link
         to="/"
         aria-label="Ritmo"
-        className="hidden px-2 text-3xl font-extrabold tracking-tight [font-stretch:80%] lg:block"
+        className="hidden px-2 text-2xl font-bold tracking-tight lg:block"
       >
         <span aria-hidden="true">Ritmo</span>
       </Link>
-      <NavLink
-        to="/"
-        end
-        aria-label="Home"
-        title="Home"
-        className={({ isActive }) =>
-          cn(ICON_BUTTON, 'hidden bg-paper/8 lg:grid', isActive && 'text-paper')
-        }
+      <Button
+        asChild
+        variant="secondary"
+        size="icon"
+        className={cn(ICON_BUTTON, 'hidden lg:inline-flex')}
       >
-        <Home size={20} />
-      </NavLink>
-      <SearchPill />
+        <NavLink
+          to="/"
+          end
+          aria-label="Home"
+          title="Home"
+          className={({ isActive }) => cn(isActive && 'text-foreground')}
+        >
+          <Home className="size-5" />
+        </NavLink>
+      </Button>
+      <SearchField />
       {loggedIn ? (
         <div className="flex shrink-0 items-center gap-1">
           <InvitesBell />
@@ -62,19 +86,19 @@ export function TopBar() {
         </div>
       ) : (
         <div className="flex shrink-0 gap-1 lg:gap-2">
-          <GlassLink to="/login" className="whitespace-nowrap">
-            Log in
-          </GlassLink>
-          <GlassLink to="/register" tone="primary" className="whitespace-nowrap">
-            Sign up
-          </GlassLink>
+          <Button asChild variant="ghost" className="rounded-full px-4">
+            <Link to="/login">Log in</Link>
+          </Button>
+          <Button asChild className="rounded-full px-4">
+            <Link to="/register">Sign up</Link>
+          </Button>
         </div>
       )}
     </header>
   );
 }
 
-function SearchPill() {
+function SearchField() {
   const navigate = useNavigate();
   const onSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -88,46 +112,50 @@ function SearchPill() {
       </label>
       <div className="relative w-full max-w-lg">
         <Search
-          size={18}
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-muted"
+          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
         />
-        <input
+        <Input
           id="top-search"
           name="q"
           type="search"
           placeholder="Search tracks, albums, artists, mixtapes"
-          className="min-h-11 w-full rounded-full border border-paper/12 bg-shelf/70 py-2 pr-4 pl-11 placeholder:text-muted"
+          className="h-10 rounded-full border-transparent bg-secondary pl-10 transition-colors hover:bg-accent focus-visible:bg-accent"
         />
       </div>
     </form>
   );
 }
 
-/** Under 64rem: the navigation and Your tapes in a dialog. */
+/** Under 64rem: the navigation and Your library in a sheet from the left. */
 function PhoneMenu() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label="Menu"
-        aria-haspopup="dialog"
-        className={cn(ICON_BUTTON, 'text-paper lg:hidden')}
-      >
-        <Menu size={20} />
-      </button>
-      <Dialog open={open} onClose={close} title="Ritmo">
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Menu"
+          className={cn(ICON_BUTTON, 'text-foreground lg:hidden')}
+        >
+          <Menu className="size-5" />
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="left" className="w-80 gap-0 overflow-y-auto p-2">
+        <SheetHeader className="px-2">
+          <SheetTitle>Ritmo</SheetTitle>
+          <SheetDescription className="sr-only">Navigation and your library</SheetDescription>
+        </SheetHeader>
         <div className="flex flex-col gap-6">
           <nav aria-label="Main" className="flex flex-col gap-1">
             <NavLinks onNavigate={close} />
           </nav>
           <Collection onNavigate={close} />
         </div>
-      </Dialog>
-    </>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -137,13 +165,13 @@ function NavLinks({ onNavigate }: { onNavigate: () => void }) {
   const link = { onNavigate };
   return (
     <>
-      <MenuLink to="/" icon={<Home size={18} />} label="Home" end {...link} />
-      <MenuLink to="/search" icon={<Search size={18} />} label="Search" {...link} />
+      <MenuLink to="/" icon={<Home />} label="Home" end {...link} />
+      <MenuLink to="/search" icon={<Search />} label="Search" {...link} />
       {user && (
         <>
-          <MenuLink to="/library" icon={<Library size={18} />} label="Library" {...link} />
-          <MenuLink to="/history" icon={<History size={18} />} label="History" {...link} />
-          <MenuLink to="/invites" icon={<Mail size={18} />} label="Invites" {...link} />
+          <MenuLink to="/library" icon={<Library />} label="Library" {...link} />
+          <MenuLink to="/history" icon={<History />} label="History" {...link} />
+          <MenuLink to="/invites" icon={<Mail />} label="Invites" {...link} />
         </>
       )}
     </>
@@ -164,11 +192,10 @@ function MenuLink({ to, icon, label, end, onNavigate }: MenuLinkProps) {
       to={to}
       end={end}
       onClick={onNavigate}
-      // NavLink sets aria-current="page", which glass-row tints.
       className={({ isActive }) =>
         cn(
-          'glass-row flex min-h-11 items-center gap-3 px-3 py-2 text-muted hover:text-paper',
-          isActive && 'font-semibold text-paper',
+          'flex min-h-11 items-center gap-3 rounded-md px-3 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground [&_svg]:size-5',
+          isActive && 'bg-accent font-semibold text-foreground',
         )
       }
     >
@@ -178,126 +205,78 @@ function MenuLink({ to, icon, label, end, onNavigate }: MenuLinkProps) {
   );
 }
 
-/** Invites with the number of pending ones (ADR-057); refreshed when the window gets focus. */
+/** Invites with the number of pending ones (ADR-057); the badge pops in when the count changes. */
 function InvitesBell() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
   const count = invites.data?.length ?? 0;
   const label = count > 0 ? `Invites, ${count} pending` : 'Invites';
   return (
-    <NavLink
-      to="/invites"
-      aria-label={label}
-      title={label}
-      className={({ isActive }) => cn(ICON_BUTTON, isActive && 'text-paper')}
-    >
-      <Bell size={20} />
-      {count > 0 && (
-        <span
-          aria-hidden="true"
-          className="absolute top-1 right-1 min-w-5 rounded-full bg-paper px-1 text-center text-xs font-bold text-ink tabular-nums"
-        >
-          {count}
-        </span>
-      )}
-    </NavLink>
+    <Button asChild variant="ghost" size="icon" className={ICON_BUTTON}>
+      <NavLink
+        to="/invites"
+        aria-label={label}
+        title={label}
+        className={({ isActive }) => cn(isActive && 'text-foreground')}
+      >
+        <Bell className="size-5" />
+        <AnimatePresence>
+          {count > 0 && (
+            <motion.span
+              key={count}
+              aria-hidden="true"
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              exit={{ scale: 0 }}
+              transition={spring}
+              className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-bold text-primary-foreground tabular-nums"
+            >
+              {count}
+            </motion.span>
+          )}
+        </AnimatePresence>
+      </NavLink>
+    </Button>
   );
 }
 
 /**
  * The account button and its menu: Library, History, Invites, Studio or Admin, Settings, Log out.
- * A disclosure (a button that shows a list of links), so Tab moves through it as usual. Esc,
- * a click outside or following a link closes it.
+ * shadcn's DropdownMenu: arrow keys move through it, Esc closes it and gives focus back.
  */
 function AccountMenu() {
   const user = useAuthStore((s) => s.user)!;
   const logout = useLogout();
-  const [open, setOpen] = useState(false);
-  const menuId = useId();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
-    };
-    // Pointer or focus moving outside the menu closes it.
-    const onOutside = (e: Event) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener('keydown', onKey);
-    document.addEventListener('pointerdown', onOutside);
-    document.addEventListener('focusin', onOutside);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.removeEventListener('pointerdown', onOutside);
-      document.removeEventListener('focusin', onOutside);
-    };
-  }, [open]);
-
-  const close = () => setOpen(false);
-  const item = 'flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left hover:bg-paper/8';
+  const item = (to: string, icon: ReactNode, label: string) => (
+    <DropdownMenuItem asChild>
+      <Link to={to}>
+        {icon} {label}
+      </Link>
+    </DropdownMenuItem>
+  );
   return (
-    <div ref={root} className="relative">
-      <button
-        ref={button}
-        type="button"
-        onClick={() => setOpen(!open)}
-        aria-label="Account"
-        aria-expanded={open}
-        aria-controls={menuId}
-        className="grid size-11 place-items-center rounded-full hover:bg-paper/8"
-      >
-        {user.avatarUrl ? (
-          <img src={user.avatarUrl} alt="" className="size-8 rounded-full object-cover" />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-8 place-items-center rounded-full bg-accent font-bold text-ink"
-          >
-            {user.displayName.charAt(0).toUpperCase()}
-          </span>
-        )}
-      </button>
-      {open && (
-        <div
-          id={menuId}
-          className="absolute top-full right-0 z-40 mt-2 w-64 glass-float rounded-2xl p-2"
-        >
-          <p className="truncate px-3 pt-1 font-semibold">{user.displayName}</p>
-          <p className="mb-2 truncate px-3 text-sm text-muted">@{user.username}</p>
-          <nav aria-label="Account" className="flex flex-col">
-            <Link to="/library" onClick={close} className={item}>
-              <Library size={18} aria-hidden /> Library
-            </Link>
-            <Link to="/history" onClick={close} className={item}>
-              <History size={18} aria-hidden /> History
-            </Link>
-            <Link to="/invites" onClick={close} className={item}>
-              <Mail size={18} aria-hidden /> Invites
-            </Link>
-            {user.role === 'ARTIST' && (
-              <Link to="/studio" onClick={close} className={item}>
-                <SlidersHorizontal size={18} aria-hidden /> Studio
-              </Link>
-            )}
-            {user.role === 'ADMIN' && (
-              <Link to="/admin" onClick={close} className={item}>
-                <Shield size={18} aria-hidden /> Admin
-              </Link>
-            )}
-            <Link to="/settings" onClick={close} className={item}>
-              <Settings size={18} aria-hidden /> Settings
-            </Link>
-          </nav>
-          <div className="my-1 border-t border-paper/10" />
-          <button type="button" onClick={logout} className={item}>
-            <LogOut size={18} aria-hidden /> Log out
-          </button>
-        </div>
-      )}
-    </div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="Account" className="size-10 rounded-full">
+          <Avatar name={user.displayName} url={user.avatarUrl} className="size-8 text-sm" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuLabel className="font-normal">
+          <p className="truncate font-semibold">{user.displayName}</p>
+          <p className="truncate text-muted-foreground">@{user.username}</p>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {item('/library', <Library />, 'Library')}
+        {item('/history', <History />, 'History')}
+        {item('/invites', <Mail />, 'Invites')}
+        {user.role === 'ARTIST' && item('/studio', <SlidersHorizontal />, 'Studio')}
+        {user.role === 'ADMIN' && item('/admin', <Shield />, 'Admin')}
+        {item('/settings', <Settings />, 'Settings')}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => void logout()}>
+          <LogOut /> Log out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

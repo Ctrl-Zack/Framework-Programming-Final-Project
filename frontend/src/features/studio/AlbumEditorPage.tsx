@@ -8,7 +8,7 @@ import { studioApi, type AlbumFields } from '@/api/endpoints/studio';
 import { queryKeys } from '@/api/queryKeys';
 import type { AlbumDetail, StatusLogEntry } from '@/api/types';
 import { Button } from '@/components/Button';
-import { CassetteCard2D } from '@/components/CassetteCard2D';
+import { Artwork } from '@/components/Artwork';
 import { Dialog } from '@/components/Dialog';
 import { FilePicker, ProgressBar } from '@/components/FilePicker';
 import { FormAlert } from '@/components/FormAlert';
@@ -80,22 +80,21 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
   return (
     <article className="flex flex-col gap-10">
       <header className="flex flex-wrap items-end gap-6">
-        <div className="w-64">
-          <CassetteCard2D
-            color={album.cassette.color}
-            style={album.cassette.style}
-            coverUrl={album.coverUrl}
-          />
-        </div>
+        <Artwork
+          src={album.coverUrl}
+          name={album.title}
+          color={album.cassette.color}
+          className="w-48 rounded-lg shadow-xl shadow-black/40"
+        />
         <div className="flex flex-col gap-2">
-          <Link to="/studio/albums" className="text-sm text-muted hover:underline">
+          <Link to="/studio/albums" className="text-sm text-muted-foreground hover:underline">
             ← Releases
           </Link>
           <div className="flex items-center gap-3">
             <h1 className="text-4xl">{album.title}</h1>
             <StatusBadge status={status} />
           </div>
-          <ul className="flex flex-wrap gap-x-4 text-muted">
+          <ul className="flex flex-wrap gap-x-4 text-muted-foreground">
             <li>
               {TYPE_LABEL[album.type]}, {album.genre.name}
             </li>
@@ -228,7 +227,7 @@ function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
   return (
     <Dialog open={open} onClose={onClose} title="Submit for review">
       <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">
+        <p className="text-sm text-muted-foreground">
           An admin checks the release. Once approved it goes live on its release date. While in
           review, nothing can change.
         </p>

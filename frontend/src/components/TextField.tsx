@@ -1,5 +1,5 @@
 import { useId, type InputHTMLAttributes, type Ref } from 'react';
-import { cn } from '@/lib/cn';
+import { cn } from '@/lib/utils';
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
@@ -26,7 +26,7 @@ export function TextField({ label, error, hint, className, ref, ...rest }: Props
         aria-describedby={describedBy}
         className={cn(
           // A dark well in the glass: the darkest surface, so typed text has the most contrast.
-          'min-h-11 rounded-xl border bg-ink/70 px-3 py-2 text-paper placeholder:text-muted',
+          'min-h-11 rounded-xl border bg-ink/70 px-3 py-2 text-paper placeholder:text-muted-foreground',
           error ? 'border-danger' : 'border-paper/12',
         )}
       />
@@ -35,7 +35,7 @@ export function TextField({ label, error, hint, className, ref, ...rest }: Props
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-sm text-muted">
+        <p id={`${id}-hint`} className="text-sm text-muted-foreground">
           {hint}
         </p>
       ) : null}

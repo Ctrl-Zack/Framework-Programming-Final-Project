@@ -17,10 +17,9 @@ import { TextField } from '@/components/TextField';
 import { artistNameSchema, profileSchema, type ProfileValues } from '@/lib/schemas';
 import { AVATAR_MAX_BYTES, IMAGE_TYPES } from '@/lib/uploadLimits';
 import { useAuthStore } from '@/stores/auth';
-import { useLite, useLiteStore } from '@/stores/lite';
 import { toast } from '@/stores/ui';
 
-/** Account settings (US-12). Each section saves on its own; Display (Lite mode) is stored in this browser. */
+/** Account settings (US-12). Each section saves on its own. */
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
   if (!user) return null; // RequireAuth renders this page only with a user
@@ -29,39 +28,10 @@ export function SettingsPage() {
       <h1 className="text-3xl">Settings</h1>
       {!user.emailVerified && <VerifyNotice />}
       <ProfileSection user={user} />
-      {/* Display before Email, so Lite mode is not lost at the bottom (audit F12). */}
-      <DisplaySection />
       <EmailPrefsSection user={user} />
       {user.role === 'LISTENER' && <BecomeArtistSection />}
       <DangerSection />
     </div>
-  );
-}
-
-/**
- * Lite mode switch (ADR-064). Applies at once, no reload; saved in this browser only. Without
- * WebGL, or after 3D failed in this visit, Lite mode is forced and the switch is disabled.
- */
-function DisplaySection() {
-  const lite = useLite();
-  const { webgl, failed, choice, reducedMotion, setChoice } = useLiteStore();
-  const forced = !webgl || failed;
-  let note = '2D cassette pictures instead of 3D tapes. Every feature works the same.';
-  if (!webgl) note = 'This browser cannot show 3D, so Lite mode is always on.';
-  else if (failed) note = '3D stopped working in this visit, so Lite mode is on until you reload.';
-  else if (choice === null && reducedMotion)
-    note = 'On because your system asks for reduced motion. You can turn it off.';
-  return (
-    <Section title="Display">
-      {/* A switch: it applies at once (ADR-081). The note is read with it. */}
-      <GlassSwitch
-        label="Lite mode"
-        hint={note}
-        checked={lite}
-        disabled={forced}
-        onChange={setChoice}
-      />
-    </Section>
   );
 }
 
@@ -80,12 +50,12 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function VerifyNotice() {
   const resend = useMutation({ mutationFn: authApi.resendVerification });
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-md border border-accent/40 bg-accent/10 p-3 text-sm">
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
       <p className="flex-1">
         Your email is not verified yet. Verify it to make mixtapes public or submit releases.
       </p>
       {resend.isSuccess ? (
-        <span className="text-muted">Sent. Check your inbox.</span>
+        <span className="text-muted-foreground">Sent. Check your inbox.</span>
       ) : (
         <Button variant="ghost" onClick={() => resend.mutate()} loading={resend.isPending}>
           Resend email
@@ -120,7 +90,7 @@ function ProfileSection({ user }: { user: Me }) {
         className="flex flex-col gap-4"
       >
         <FormAlert error={save.error} />
-        <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm text-muted">
+        <dl className="flex flex-wrap gap-x-8 gap-y-1 text-sm text-muted-foreground">
           <div>
             <dt className="inline">Username </dt>
             <dd className="inline font-semibold text-paper">@{user.username}</dd>
@@ -182,7 +152,7 @@ function AvatarUpload({ user }: { user: Me }) {
             maxBytes={AVATAR_MAX_BYTES}
             onFiles={([f]) => upload.mutate(f!)}
           />
-          <span className="text-xs text-muted">JPEG, PNG or WebP, up to 2 MB.</span>
+          <span className="text-xs text-muted-foreground">JPEG, PNG or WebP, up to 2 MB.</span>
         </div>
       )}
     </div>
@@ -235,7 +205,7 @@ function BecomeArtistSection() {
   });
   return (
     <Section title="Become an artist">
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         Upload your own tracks and albums. Your artist name is public and becomes your page address.
       </p>
       <form
@@ -261,7 +231,7 @@ function DangerSection() {
   const [open, setOpen] = useState(false);
   return (
     <Section title="Delete account">
-      <p className="text-sm text-muted">
+      <p className="text-sm text-muted-foreground">
         Deletes your account, mixtapes, likes and history. Artists also lose their tracks and
         albums. This cannot be undone.
       </p>

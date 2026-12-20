@@ -42,7 +42,10 @@ export function ForgotPasswordPage() {
           </Button>
         </form>
       )}
-      <Link to="/login" className="mt-4 inline-block text-sm text-muted underline hover:text-paper">
+      <Link
+        to="/login"
+        className="mt-4 inline-block text-sm text-muted-foreground underline hover:text-paper"
+      >
         Back to log in
       </Link>
     </>
