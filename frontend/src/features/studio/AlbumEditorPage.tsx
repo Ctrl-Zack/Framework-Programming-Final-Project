@@ -223,18 +223,25 @@ type ActionDialogProps = {
   onDone: (a?: AlbumDetail) => Promise<unknown>;
 };
 
-function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
+export function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
   const [rights, setRights] = useState(false);
   const submit = useMutation({
     mutationFn: () => studioApi.submit(album.id),
     onSuccess: (a) => {
-      onClose();
+      close();
       void onDone(a);
       toast('Submitted for review');
     },
   });
+  // The dialog stays mounted while closed, so the next opening starts clean: no old checklist,
+  // box unticked.
+  const close = () => {
+    submit.reset();
+    setRights(false);
+    onClose();
+  };
   return (
-    <Modal open={open} onClose={onClose} title="Submit for review">
+    <Modal open={open} onClose={close} title="Submit for review">
       <div className="flex flex-col gap-4">
         <p className="text-sm text-muted-foreground">
           An admin checks the release. Once approved it goes live on its release date. While in
@@ -263,15 +270,19 @@ function UnpublishDialog({ album, open, onClose, onDone }: ActionDialogProps) {
   const unpublish = useMutation({
     mutationFn: () => studioApi.unpublish(album.id),
     onSuccess: (a) => {
-      onClose();
+      close();
       void onDone(a);
       toast('Unpublished');
     },
   });
+  const close = () => {
+    unpublish.reset();
+    onClose();
+  };
   return (
     <ConfirmDialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       title="Unpublish album"
       confirmLabel="Unpublish"
       onConfirm={() => unpublish.mutate()}
@@ -297,10 +308,14 @@ function DeleteDialog({ album, open, onClose }: Omit<ActionDialogProps, 'onDone'
       navigate('/studio/albums', { replace: true });
     },
   });
+  const close = () => {
+    remove.reset();
+    onClose();
+  };
   return (
     <ConfirmDialog
       open={open}
-      onClose={onClose}
+      onClose={close}
       title="Delete album"
       confirmLabel="Delete"
       onConfirm={() => remove.mutate()}

@@ -1,12 +1,14 @@
 # Ritmo
 
-A cassette-tape–inspired music streaming platform built with **NestJS 11**, **Prisma 6**, and **PostgreSQL 16**, paired with a **React 19 + React Three Fiber** web client.
+A cassette-tape–inspired music streaming platform built with **NestJS 11**, **Prisma 6**, and **PostgreSQL 16**, paired with a **React 19 + shadcn/ui** web client.
+
+> This is branch `ui/shadcn`: the web client is built with shadcn/ui (Radix + Tailwind CSS 4) and has no 3D. Branch `main` keeps the React Three Fiber client with the 3D tape deck.
 
 Ritmo brings tactile cassette culture into digital music streaming:
 
-- **Albums as Tapes** — Releases feature a customizable cassette shell colour (`#RRGGBB`), shell style (`CLASSIC`, `CHROME`, `METAL`, `CLEAR`), and J-card cover art.
+- **Albums as Tapes** — Releases carry a cassette colour (`#RRGGBB`) that tints their artwork and page, plus square cover art. (The API also stores a shell style, which only the 3D client on `main` shows.)
 - **Playlists as Mixtapes** — Collaborative playlists styled as handwritten-label mixtapes with custom colours, track ordering, and contributor attribution.
-- **3D Tape Deck Player** — A persistent deck player with animated tape reels and tape-pack movement during playback, backed by a 2D Lite mode when WebGL is unavailable.
+- **Persistent Player** — A player bar that keeps playing across pages, with a waveform scrubber, a Now playing panel and synced lyrics.
 - **Library as a Tape Shelf** — Personal collection for liked tracks, saved albums, followed artists, listening history, and shared mixtapes.
 
 ---
@@ -16,7 +18,9 @@ Ritmo brings tactile cassette culture into digital music streaming:
 ### Streaming & Playback
 - **HTTP Range Streaming:** Full `206 Partial Content` seeking over audio files via signed, track-bound stream tokens (`GET /api/tracks/:id/stream`) — audio files are never exposed statically.
 - **Guest Previews:** Unauthenticated listeners can preview the first ~30 seconds of any published track.
-- **Persistent Deck Queue:** Supports play, pause, seek, next/previous, shuffle, repeat (`off`, `all`, `one`), volume control, and queue management (*Play next*, *Add to queue*).
+- **Persistent Queue:** Supports play, pause, seek, next/previous, shuffle, repeat (`off`, `all`, `one`), volume control, and queue management (*Play next*, *Add to queue*).
+- **Waveform Scrubber:** 100 peaks per track, computed in the browser at upload and stored with the track, drawn as the seek bar; guests see where the 30-second preview ends.
+- **Synced Lyrics:** Plain or LRC lyrics per track; the LRC is parsed into timed lines on the server and the Lyrics view highlights the current line.
 - **Deduplicated Play Counting:** Records valid plays (`>= 30s` listened, or full track duration for tracks under 30s) with 30-second per-listener deduplication and daily `Asia/Jakarta` rollups.
 
 ### Search & Discovery
@@ -27,6 +31,7 @@ Ritmo brings tactile cassette culture into digital music streaming:
 ### Collaborative Mixtapes & Library
 - **Mixtape Management:** Create `PUBLIC`, `UNLISTED`, or `PRIVATE` playlists (up to 500 tracks) with custom cassette colours, optional cover uploads, drag-and-drop track reordering, total duration calculation, and optional duplicate control.
 - **Per-Playlist Collaboration:** Invite collaborators by username (up to 20 per mixtape) with `OWNER`, `EDITOR`, and `VIEWER` roles, email + in-app invitations, role updates, self-removal, and per-track contributor attribution.
+- **Ritmo Blend:** A private, system-curated mix for 2-10 members, with a taste-match score (cosine similarity of 60-day listening, likes, saves and follows), a taste story, invite links, a daily refresh and export to a mixtape.
 - **Personal Library & History:** Idempotent track likes, album saves, and artist follows; filterable play history (by date range and genre); and personal 30-day *My Top 5* tracks and artists.
 
 ### Artist Studio & Release Management
@@ -54,7 +59,7 @@ Ritmo brings tactile cassette culture into digital music streaming:
 ## Architecture
 
 ```text
-Web Client (HTML Dev Console / React 19 + Three.js SPA :5173)
+Web Client (HTML Dev Console / React 19 + shadcn/ui SPA :5173)
   │
   │  JSON + Bearer JWT
   │  httpOnly refresh cookie (ritmo_rt on /api/auth)
@@ -80,7 +85,7 @@ NestJS 11 REST API (:3000, global prefix /api)
 | **Scheduling & Docs** | `@nestjs/schedule`, `@nestjs/event-emitter`, `@nestjs/swagger` |
 | **Testing** | Jest 29, Supertest, `@nestjs/testing` (isolated `ritmo_test` database) |
 | **Infrastructure** | Docker Compose (`postgres:16-alpine`, `axllent/mailpit`) |
-| **Web Client** | React 19, Vite, Tailwind CSS 4, Three.js, `@react-three/fiber` 9, `@react-three/drei` 10, TanStack Query 5, Zustand 5, Recharts, React Router 7, React Hook Form + Zod, Vitest, Playwright |
+| **Web Client** | React 19, Vite, Tailwind CSS 4, shadcn/ui (Radix), Motion, TanStack Query 5, Zustand 5, Recharts, React Router 7, React Hook Form + Zod, Vitest, Playwright |
 
 ---
 
