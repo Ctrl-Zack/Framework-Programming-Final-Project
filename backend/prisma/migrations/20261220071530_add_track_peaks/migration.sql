@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Track" ADD COLUMN     "peaks" INTEGER[] DEFAULT ARRAY[]::INTEGER[];

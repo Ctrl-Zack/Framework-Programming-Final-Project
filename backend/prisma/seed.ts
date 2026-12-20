@@ -23,6 +23,65 @@ import {
 import { slugify } from '../src/common/utils/slugify';
 import { makeWav } from '../test/fixtures/make-fixtures';
 
+const PEAK_COUNT = 100;
+
+/**
+ * Generates a WAV with a smooth verse/chorus amplitude envelope and returns its exact
+ * 100 normalized peaks (0..100) so the waveform scrubber looks musical instead of flat.
+ */
+function makeEnvelopedWav(
+  seconds: number,
+  freq: number,
+  phaseSeed: number,
+): { buffer: Buffer; peaks: number[] } {
+  const sampleRate = 8000;
+  const totalSamples = Math.floor(seconds * sampleRate);
+  const dataSize = totalSamples * 2;
+  const buffer = Buffer.alloc(44 + dataSize);
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + dataSize, 4);
+  buffer.write('WAVE', 8);
+  buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20);
+  buffer.writeUInt16LE(1, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * 2, 28);
+  buffer.writeUInt16LE(2, 32);
+  buffer.writeUInt16LE(16, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(dataSize, 40);
+
+  const bucketSize = totalSamples / PEAK_COUNT;
+  const rawPeaks = new Array<number>(PEAK_COUNT).fill(0);
+  let maxPeak = 0;
+
+  for (let i = 0; i < totalSamples; i++) {
+    const pos = i / totalSamples;
+    const fadeIn = Math.min(1, pos / 0.08);
+    const fadeOut = Math.min(1, (1 - pos) / 0.1);
+    const swell =
+      0.5 +
+      0.32 * Math.sin(pos * Math.PI * 4 + phaseSeed) +
+      0.18 * Math.abs(Math.sin(pos * Math.PI * 19 + phaseSeed * 1.7));
+    const amp = fadeIn * fadeOut * Math.min(1, Math.max(0.12, swell));
+    const sample = Math.round(
+      Math.sin((2 * Math.PI * freq * i) / sampleRate) * 9000 * amp,
+    );
+    buffer.writeInt16LE(sample, 44 + i * 2);
+
+    const bucket = Math.min(PEAK_COUNT - 1, Math.floor(i / bucketSize));
+    const abs = Math.abs(sample);
+    if (abs > rawPeaks[bucket]) rawPeaks[bucket] = abs;
+    if (abs > maxPeak) maxPeak = abs;
+  }
+
+  const peaks = rawPeaks.map((v) =>
+    maxPeak > 0 ? Math.round((v / maxPeak) * 100) : 0,
+  );
+  return { buffer, peaks };
+}
+
 const prisma = new PrismaClient();
 const UPLOAD_ROOT = join(process.cwd(), process.env.UPLOAD_DIR ?? './uploads');
 const TODAY = jakartaDateKey();
@@ -239,10 +298,15 @@ async function createAlbum(
   const tracks = [];
   for (const [i, title] of spec.tracks.entries()) {
     const seconds = between(45, 90);
+    const freq = between(220, 880);
+    const skipPeaks = title === 'Last Loop';
+    const wav = skipPeaks
+      ? { buffer: makeWav(seconds, freq), peaks: [] }
+      : makeEnvelopedWav(seconds, freq, rand() * Math.PI * 2);
     const audio = await storeFile(
       artist.userId,
       'AUDIO',
-      makeWav(seconds, between(220, 880)),
+      wav.buffer,
       `${slugify(title)}.wav`,
     );
     tracks.push(
@@ -256,6 +320,7 @@ async function createAlbum(
           explicit: rand() < 0.15,
           lyrics: SEED_LYRICS[title]?.lyrics ?? null,
           syncedLyrics: SEED_LYRICS[title]?.syncedLyrics ?? undefined,
+          peaks: wav.peaks,
           audioId: audio.id,
         },
       }),

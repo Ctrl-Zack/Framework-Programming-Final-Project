@@ -23,7 +23,9 @@ import { LIMITS } from '../common/files/detect-file-type';
 import type { AuthUser } from '../common/guards/jwt-auth.guard';
 import { TrackDetail, TrackSummary } from './catalog.mapper';
 import {
+  BulkTracksDto,
   CreateTrackDto,
+  ReplaceAudioDto,
   TrackVisibilityDto,
   UpdateTrackDto,
 } from './dto/track.dto';
@@ -43,6 +45,7 @@ export class TracksController {
     explicit: { type: 'boolean' },
     lyrics: { type: 'string' },
     syncedLyricsLrc: { type: 'string' },
+    peaks: { type: 'string' },
   })
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: LIMITS.audio } }),
@@ -64,7 +67,9 @@ export class TracksController {
     description:
       'Files are processed one at a time. If a file fails, the tracks created from earlier files are kept and the error for the failing file is returned; later files are not processed.',
   })
-  @ApiFile('files')
+  @ApiFile('files', {
+    peaksList: { type: 'string' },
+  })
   @UseInterceptors(
     FilesInterceptor('files', MAX_BULK_FILES, {
       limits: { fileSize: LIMITS.audio },
@@ -74,11 +79,13 @@ export class TracksController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) albumId: string,
     @UploadedFiles() files: UploadedFileLike[] | undefined,
+    @Body() dto: BulkTracksDto,
   ): Promise<TrackSummary[]> {
     return this.tracks.createBulk(
       user,
       albumId,
       requireFile(files?.length ? files : undefined),
+      dto.peaksList,
     );
   }
 
@@ -103,7 +110,9 @@ export class TracksController {
 
   @Roles('ARTIST')
   @Put('tracks/:id/audio')
-  @ApiFile('file')
+  @ApiFile('file', {
+    peaks: { type: 'string' },
+  })
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: LIMITS.audio } }),
   )
@@ -111,8 +120,9 @@ export class TracksController {
     @CurrentUser() user: AuthUser,
     @Param('id', ParseUUIDPipe) id: string,
     @UploadedFile() file: UploadedFileLike | undefined,
+    @Body() dto: ReplaceAudioDto,
   ): Promise<TrackDetail> {
-    return this.tracks.replaceAudio(user, id, requireFile(file));
+    return this.tracks.replaceAudio(user, id, requireFile(file), dto.peaks);
   }
 
   @Roles('ARTIST')

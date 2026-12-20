@@ -30,6 +30,7 @@ export type TrackInAlbum = {
   explicit: boolean;
   playCount: number;
   lyricsMode: LyricsMode;
+  peaks: number[] | null;
   featuredArtists: ArtistRef[];
   hidden?: boolean;
   hasAudio?: boolean;
@@ -171,6 +172,7 @@ function trackBase(
     explicit: t.explicit,
     playCount: t.playCount,
     lyricsMode: getLyricsMode(t.lyrics, t.syncedLyrics),
+    peaks: t.peaks.length === 100 ? t.peaks : null,
     featuredArtists: toFeatured(t),
   };
 }

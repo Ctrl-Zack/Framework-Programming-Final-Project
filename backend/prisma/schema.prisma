@@ -231,6 +231,7 @@ model Track {
   hidden       Boolean  @default(false)
   lyrics       String?
   syncedLyrics Json?
+  peaks        Int[]    @default([])
   audioId      String?  @unique
   playCount   Int      @default(0)
   createdAt   DateTime @default(now())

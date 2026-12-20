@@ -19,7 +19,7 @@ import {
   trackInclude,
   TrackSummary,
 } from './catalog.mapper';
-import { CreateTrackDto, UpdateTrackDto } from './dto/track.dto';
+import { CreateTrackDto, PEAK_COUNT, UpdateTrackDto } from './dto/track.dto';
 import { assertChangeAllowed } from './edit-rules';
 import { clampSyncedLyrics, parseLrc } from './lyrics-lrc';
 import {
@@ -78,14 +78,17 @@ export class TracksService {
     user: AuthUser,
     albumId: string,
     files: UploadedFileLike[],
+    peaksList?: unknown[],
   ): Promise<TrackSummary[]> {
     const album = await this.albums.getOwnedAlbum(user, albumId);
     assertChangeAllowed(album.status, 'structure');
+    const parsedPeaks = this.validatePeaksList(peaksList, files.length);
     const created: TrackSummary[] = [];
-    for (const file of files) {
+    for (const [i, file] of files.entries()) {
       created.push(
         await this.createFromFile(user, album, file, {
           title: titleFromFileName(file.originalname),
+          peaks: parsedPeaks?.[i] ?? undefined,
         }),
       );
     }
@@ -96,6 +99,7 @@ export class TracksService {
     user: AuthUser,
     trackId: string,
     file: UploadedFileLike,
+    peaks?: number[],
   ): Promise<TrackDetail> {
     const { track, album } = await this.getOwnedTrack(user, trackId);
     assertChangeAllowed(album.status, 'structure');
@@ -130,6 +134,7 @@ export class TracksService {
             data: {
               audioId: asset.id,
               durationSec: probe.durationSec,
+              peaks: peaks ?? [],
               ...(track.syncedLyrics !== null && {
                 syncedLyrics:
                   (clampSyncedLyrics(
@@ -291,6 +296,7 @@ export class TracksService {
               explicit: dto.explicit ?? false,
               lyrics: dto.lyrics || null,
               syncedLyrics,
+              peaks: dto.peaks ?? [],
               audioId: asset.id,
             },
             include: trackInclude,
@@ -325,6 +331,34 @@ export class TracksService {
     if (track.album.artistId !== user.artistId)
       throw new ForbiddenException('Not your track');
     return { track, album: track.album };
+  }
+
+  private validatePeaksList(
+    peaksList: unknown[] | undefined,
+    fileCount: number,
+  ): (number[] | null)[] | undefined {
+    if (peaksList === undefined) return undefined;
+    if (peaksList.length !== fileCount) {
+      throw new BadRequestException(
+        `peaksList must have ${fileCount} entries to match uploaded files`,
+      );
+    }
+    return peaksList.map((entry, idx) => {
+      if (entry === null) return null;
+      if (
+        !Array.isArray(entry) ||
+        entry.length !== PEAK_COUNT ||
+        !entry.every(
+          (v): v is number =>
+            typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100,
+        )
+      ) {
+        throw new BadRequestException(
+          `peaksList[${idx}] must be null or ${PEAK_COUNT} integers from 0 to 100`,
+        );
+      }
+      return entry;
+    });
   }
 
   private async assertValidFeatured(

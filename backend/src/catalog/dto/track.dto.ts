@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   ArrayUnique,
   IsArray,
   IsBoolean,
@@ -9,17 +10,32 @@ import {
   IsString,
   IsUUID,
   Length,
+  Max,
   MaxLength,
   Min,
 } from 'class-validator';
 import { CleanText } from '../../common/utils/transforms';
 import { MAX_LRC_CHARS } from '../lyrics-lrc';
 
+export const PEAK_COUNT = 100;
+
 /** Multipart fields are strings, so "true"/"false" are converted explicitly (never implicit conversion). */
 const MultipartBoolean = () =>
   Transform(
     ({ value }: { value: unknown }) => value === true || value === 'true',
   );
+
+/** Parses a JSON array string from multipart/form-data; invalid JSON yields a sentinel so @IsArray returns 400. */
+const MultipartJson = () =>
+  Transform(({ value }: { value: unknown }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    if (typeof value !== 'string') return value;
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      return Symbol('invalid-json');
+    }
+  });
 
 /** Text fields sent with the audio file in `POST /albums/:id/tracks` (multipart/form-data). */
 export class CreateTrackDto {
@@ -45,6 +61,38 @@ export class CreateTrackDto {
   @IsString()
   @MaxLength(MAX_LRC_CHARS)
   syncedLyricsLrc?: string;
+
+  /** 100 normalized integers (0..100) computed in the browser at upload. */
+  @IsOptional()
+  @MultipartJson()
+  @IsArray()
+  @ArrayMinSize(PEAK_COUNT)
+  @ArrayMaxSize(PEAK_COUNT)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(100, { each: true })
+  peaks?: number[];
+}
+
+export class ReplaceAudioDto {
+  /** 100 normalized integers (0..100); omitting clears stored peaks. */
+  @IsOptional()
+  @MultipartJson()
+  @IsArray()
+  @ArrayMinSize(PEAK_COUNT)
+  @ArrayMaxSize(PEAK_COUNT)
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(100, { each: true })
+  peaks?: number[];
+}
+
+export class BulkTracksDto {
+  /** Optional JSON array matching uploaded files: each entry is `number[100]` (0..100) or `null`. */
+  @IsOptional()
+  @MultipartJson()
+  @IsArray()
+  peaksList?: unknown[];
 }
 
 export class UpdateTrackDto {
