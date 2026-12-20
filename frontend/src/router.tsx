@@ -14,7 +14,6 @@ import { HomePage } from '@/features/home/HomePage';
 import { HistoryPage } from '@/features/library/HistoryPage';
 import { LibraryPage } from '@/features/library/LibraryPage';
 import { InvitesPage } from '@/features/mixtapes/InvitesPage';
-import { MixtapePage } from '@/features/mixtapes/MixtapePage';
 import { NotFoundPage } from '@/features/NotFoundPage';
 import { SearchPage } from '@/features/search/SearchPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -24,6 +23,7 @@ import {
   AlbumEditorPage,
   AlbumsListPage,
   AnalyticsPage,
+  MixtapePage,
   ReportsPage,
   ReviewQueuePage,
   UsersPage,

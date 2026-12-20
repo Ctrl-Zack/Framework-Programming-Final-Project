@@ -1,5 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Inbox } from 'lucide-react';
+import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { adminApi, type ReleaseFilters } from '@/api/endpoints/admin';
@@ -18,6 +19,7 @@ import { TableSkeleton } from '@/components/Skeleton';
 import { Card } from '@/components/ui/card';
 import { NativeSelectOption } from '@/components/ui/native-select';
 import { STATUS_LABEL, TYPE_LABEL } from '@/lib/labels';
+import { duration, ease, fadeRise } from '@/lib/motion';
 import { formatDate, plural } from '@/lib/format';
 import { ModerationButtons } from './AdminAlbumActions';
 import { FilterBar } from './FilterBar';
@@ -115,21 +117,34 @@ export function ReviewQueuePage() {
         what="releases"
         skeleton={<TableSkeleton />}
       />
-      {releases.data?.meta.total === 0 && (
-        <EmptyState icon={<Inbox />} title="Nothing here">
-          No releases match this status and these filters.
-        </EmptyState>
+      {releases.data && (
+        <AnimatePresence mode="wait" initial={false}>
+          {releases.data.meta.total === 0 ? (
+            <m.div key="empty" {...fadeRise}>
+              <EmptyState icon={<Inbox />} title="Nothing here">
+                No releases match this status and these filters.
+              </EmptyState>
+            </m.div>
+          ) : (
+            <m.div
+              key="list"
+              initial={false}
+              exit={{ opacity: 0, transition: { duration: duration.quick, ease: ease.in } }}
+            >
+              <AnimatedList className="flex flex-col gap-2">
+                {releases.data.data.map((album) => (
+                  <AnimatedItem key={album.id}>
+                    <ReleaseRow
+                      album={album}
+                      onAct={(action) => setActing({ id: album.id, title: album.title, action })}
+                    />
+                  </AnimatedItem>
+                ))}
+              </AnimatedList>
+            </m.div>
+          )}
+        </AnimatePresence>
       )}
-      <AnimatedList className="flex flex-col gap-2">
-        {releases.data?.data.map((album) => (
-          <AnimatedItem key={album.id}>
-            <ReleaseRow
-              album={album}
-              onAct={(action) => setActing({ id: album.id, title: album.title, action })}
-            />
-          </AnimatedItem>
-        ))}
-      </AnimatedList>
       {releases.data && (
         <Pagination
           page={releases.data.meta.page}

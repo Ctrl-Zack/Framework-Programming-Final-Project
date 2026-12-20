@@ -22,10 +22,17 @@ export function RadioChoices<T extends string>({
   error,
 }: RadioProps<T>) {
   const id = useId();
+  const legendId = `${id}-legend`;
   return (
     <FieldSet>
-      <FieldLegend variant="label">{legend}</FieldLegend>
-      <RadioGroup value={value} onValueChange={(next) => onChange(next as T)}>
+      <FieldLegend id={legendId} variant="label">
+        {legend}
+      </FieldLegend>
+      <RadioGroup
+        aria-labelledby={legendId}
+        value={value}
+        onValueChange={(next) => onChange(next as T)}
+      >
         {options.map((o) => (
           <div key={o.value} className="flex items-center gap-2">
             <RadioGroupItem value={o.value} id={`${id}-${o.value}`} disabled={o.disabled} />

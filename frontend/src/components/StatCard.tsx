@@ -22,7 +22,10 @@ export function StatCard({ label, value, children, to }: Props) {
   );
   if (!to) return card;
   return (
-    <Link to={to} className="group/stat rounded-xl active:scale-[0.98] transition-transform">
+    <Link
+      to={to}
+      className="group/stat rounded-xl transition-transform motion-safe:active:scale-[0.98]"
+    >
       {card}
     </Link>
   );

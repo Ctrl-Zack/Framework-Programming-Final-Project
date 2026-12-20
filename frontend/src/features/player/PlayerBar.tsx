@@ -9,7 +9,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import type { ComponentProps } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Artwork } from '@/components/Artwork';
@@ -83,7 +83,7 @@ function NowPlaying() {
   return (
     <div className="flex min-w-0 items-center gap-3">
       <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={track.id} {...fadeRise} className="flex min-w-0 items-center gap-3">
+        <m.div key={track.id} {...fadeRise} className="flex min-w-0 items-center gap-3">
           <Artwork
             src={track.album.coverUrl}
             name={track.album.title}
@@ -104,7 +104,7 @@ function NowPlaying() {
               {track.artist.artistName}
             </Link>
           </div>
-        </motion.div>
+        </m.div>
       </AnimatePresence>
       {like && (
         <LikeButton

@@ -21,3 +21,6 @@ export const ReportsPage = lazy(() =>
 export const UsersPage = lazy(() =>
   import('@/features/admin/UsersPage').then((m) => ({ default: m.UsersPage })),
 );
+export const MixtapePage = lazy(() =>
+  import('@/features/mixtapes/MixtapePage').then((m) => ({ default: m.MixtapePage })),
+);

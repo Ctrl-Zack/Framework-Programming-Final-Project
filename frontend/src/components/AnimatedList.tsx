@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import type { ComponentProps, ReactNode } from 'react';
 import { duration, ease } from '@/lib/motion';
 
@@ -15,9 +15,9 @@ export function AnimatedList({
   );
 }
 
-export function AnimatedItem({ children, ...rest }: ComponentProps<typeof motion.li>) {
+export function AnimatedItem({ children, ...rest }: ComponentProps<typeof m.li>) {
   return (
-    <motion.li
+    <m.li
       layout="position"
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0, transition: { duration: duration.base, ease: ease.out } }}
@@ -25,6 +25,6 @@ export function AnimatedItem({ children, ...rest }: ComponentProps<typeof motion
       {...rest}
     >
       {children}
-    </motion.li>
+    </m.li>
   );
 }

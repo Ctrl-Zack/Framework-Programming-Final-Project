@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useId } from 'react';
 import { Link } from 'react-router';
 import { spring } from '@/lib/motion';
@@ -21,7 +21,7 @@ export function NavTabs({ label, tabs }: { label: string; tabs: NavTab[] }) {
           )}
         >
           {tab.current && (
-            <motion.span
+            <m.span
               layoutId={pillId}
               transition={spring}
               className="absolute inset-0 rounded-full bg-foreground"

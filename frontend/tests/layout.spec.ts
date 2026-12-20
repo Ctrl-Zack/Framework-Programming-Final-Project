@@ -95,3 +95,65 @@ test('1100 px: Now playing opens in a sheet over the page, Esc closes it and foc
   await expect(nowPlaying).toHaveCount(0);
   await expect(toggle).toBeFocused();
 });
+
+test('phone: menu sheet closes on navigation and Now playing sheet returns focus', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await logIn(page, LISTENER);
+  await playFirst(page);
+
+  await page.getByRole('button', { name: 'Menu' }).click();
+  const menu = page.getByRole('dialog', { name: 'Ritmo' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('navigation', { name: 'Main' })).toBeVisible();
+  await expect(menu.getByRole('heading', { name: 'Your library' })).toBeVisible();
+  await menu.getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(menu).toHaveCount(0);
+
+  const toggle = page.getByRole('button', { name: 'Now playing', exact: true });
+  await toggle.click();
+  const nowPlaying = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(nowPlaying).toBeVisible();
+  await nowPlaying.getByRole('button', { name: 'Close Now playing' }).click();
+  await expect(nowPlaying).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+});
+
+test('tablet: sidebar is hidden, no horizontal overflow, and Now playing opens as a sheet', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await logIn(page, LISTENER);
+  await playFirst(page);
+
+  await expect(page.getByRole('complementary', { name: 'Your library' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(768);
+
+  const toggle = page.getByRole('button', { name: 'Now playing', exact: true });
+  await toggle.click();
+  const nowPlaying = page.getByRole('dialog', { name: 'Now playing' });
+  await expect(nowPlaying).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(nowPlaying).toHaveCount(0);
+  await expect(toggle).toBeFocused();
+});
+
+test('reduced motion: toggling Now playing keeps the page free of scrollbars', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await logIn(page, LISTENER);
+  await playFirst(page);
+
+  const toggle = page.getByRole('button', { name: 'Now playing', exact: true });
+  await toggle.click();
+  await expect(page.getByRole('complementary', { name: 'Now playing' })).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByRole('complementary', { name: 'Now playing' })).toBeVisible();
+  const overflow = await page.evaluate(() => ({
+    x: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    y: document.documentElement.scrollHeight > document.documentElement.clientHeight,
+  }));
+  expect(overflow).toEqual({ x: false, y: false });
+});

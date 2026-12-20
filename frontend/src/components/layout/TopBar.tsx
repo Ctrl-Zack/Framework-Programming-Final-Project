@@ -12,7 +12,7 @@ import {
   Shield,
   SlidersHorizontal,
 } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { playlistsApi } from '@/api/endpoints/playlists';
@@ -212,7 +212,7 @@ function InvitesBell() {
         <Bell className="size-5" />
         <AnimatePresence>
           {count > 0 && (
-            <motion.span
+            <m.span
               key={count}
               aria-hidden="true"
               initial={{ scale: 0 }}
@@ -222,7 +222,7 @@ function InvitesBell() {
               className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-xs leading-5 font-bold text-primary-foreground tabular-nums"
             >
               {count}
-            </motion.span>
+            </m.span>
           )}
         </AnimatePresence>
       </NavLink>

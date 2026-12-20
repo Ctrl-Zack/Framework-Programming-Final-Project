@@ -76,4 +76,10 @@ describe('ReviewQueuePage', () => {
       1,
     );
   });
+
+  it('says so when no releases match', async () => {
+    vi.mocked(adminApi.releases).mockResolvedValue(onePage<AlbumSummary>([]));
+    renderAdmin(<ReviewQueuePage />);
+    expect(await screen.findByText('Nothing here')).toBeInTheDocument();
+  });
 });

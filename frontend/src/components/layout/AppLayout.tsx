@@ -1,5 +1,5 @@
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect } from 'react';
+import { AnimatePresence, m } from 'motion/react';
+import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Toaster } from '@/components/ui/sonner';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -33,9 +33,11 @@ export function AppLayout() {
           tabIndex={-1}
           className={`${PANEL} @container/main overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
         >
-          <motion.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>
-            <Outlet />
-          </motion.div>
+          <m.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>
+            <Suspense fallback={null}>
+              <Outlet />
+            </Suspense>
+          </m.div>
         </main>
         <NowPlaying docked={docked} />
         <footer aria-label="Player" className="relative [grid-area:bar]">
@@ -111,7 +113,7 @@ function NowPlaying({ docked }: { docked: boolean }) {
   return (
     <AnimatePresence initial={false}>
       {open && (
-        <motion.aside
+        <m.aside
           key="now-playing"
           aria-label="Now playing"
           initial={{ opacity: 0 }}
@@ -120,7 +122,7 @@ function NowPlaying({ docked }: { docked: boolean }) {
           className={`${PANEL} w-[21rem] justify-self-start overflow-y-auto p-4 [grid-area:np]`}
         >
           <NowPlayingPanel overlay={false} onClose={close} />
-        </motion.aside>
+        </m.aside>
       )}
     </AnimatePresence>
   );

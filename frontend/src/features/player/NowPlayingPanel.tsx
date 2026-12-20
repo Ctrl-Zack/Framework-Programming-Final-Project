@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import { Link } from 'react-router';
 import { catalogApi } from '@/api/endpoints/catalog';
 import { queryKeys } from '@/api/queryKeys';
@@ -41,9 +41,9 @@ export function NowPlayingPanel({ overlay, onClose }: Props) {
       </div>
       {track ? (
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={track.id} {...fadeRise} className="flex flex-col gap-4">
+          <m.div key={track.id} {...fadeRise} className="flex flex-col gap-4">
             <Playing track={track} />
-          </motion.div>
+          </m.div>
         </AnimatePresence>
       ) : (
         <p className="px-1 text-sm text-muted-foreground">

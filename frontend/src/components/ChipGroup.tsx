@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import { m } from 'motion/react';
 import { useId } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { spring } from '@/lib/motion';
@@ -30,7 +30,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
           className="relative h-8 rounded-full bg-secondary px-3 transition-colors hover:bg-accent data-[state=on]:bg-secondary data-[state=on]:text-background"
         >
           {option.value === value && (
-            <motion.span
+            <m.span
               layoutId={pillId}
               transition={spring}
               className="absolute inset-0 rounded-full bg-foreground"

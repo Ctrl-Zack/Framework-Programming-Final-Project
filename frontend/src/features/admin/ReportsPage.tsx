@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Flag } from 'lucide-react';
+import { AnimatePresence, m } from 'motion/react';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useSearchParams } from 'react-router';
@@ -24,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { NativeSelectOption } from '@/components/ui/native-select';
 import { formatDateTime } from '@/lib/format';
+import { duration, ease, fadeRise } from '@/lib/motion';
 import { resolveSchema, type ResolveValues } from '@/lib/schemas';
 import { useLastValue } from '@/lib/useLastValue';
 import { useResolveReport } from './useModeration';
@@ -101,18 +103,31 @@ export function ReportsPage() {
         what="reports"
         skeleton={<TableSkeleton />}
       />
-      {reports.data?.meta.total === 0 && (
-        <EmptyState icon={<Flag />} title="No reports here">
-          Nothing matches this status and reason.
-        </EmptyState>
+      {reports.data && (
+        <AnimatePresence mode="wait" initial={false}>
+          {reports.data.meta.total === 0 ? (
+            <m.div key="empty" {...fadeRise}>
+              <EmptyState icon={<Flag />} title="No reports here">
+                Nothing matches this status and reason.
+              </EmptyState>
+            </m.div>
+          ) : (
+            <m.div
+              key="list"
+              initial={false}
+              exit={{ opacity: 0, transition: { duration: duration.quick, ease: ease.in } }}
+            >
+              <AnimatedList className="flex flex-col gap-2">
+                {reports.data.data.map((r) => (
+                  <AnimatedItem key={r.id}>
+                    <ReportRow report={r} onResolve={() => setResolving(r)} />
+                  </AnimatedItem>
+                ))}
+              </AnimatedList>
+            </m.div>
+          )}
+        </AnimatePresence>
       )}
-      <AnimatedList className="flex flex-col gap-2">
-        {reports.data?.data.map((r) => (
-          <AnimatedItem key={r.id}>
-            <ReportRow report={r} onResolve={() => setResolving(r)} />
-          </AnimatedItem>
-        ))}
-      </AnimatedList>
       {reports.data && (
         <Pagination
           page={reports.data.meta.page}

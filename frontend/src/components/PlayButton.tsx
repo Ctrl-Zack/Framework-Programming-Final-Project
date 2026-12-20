@@ -1,5 +1,5 @@
 import { Pause, Play } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, m } from 'motion/react';
 import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { duration } from '@/lib/motion';
@@ -17,13 +17,13 @@ export function PlayButton({ playing, size = 'md', className, ...rest }: Props) 
       type="button"
       {...rest}
       className={cn(
-        'rounded-full p-0 shadow-md transition-[scale,background-color] hover:scale-105 active:scale-95',
+        'rounded-full p-0 shadow-md transition-[scale,background-color] motion-safe:hover:scale-105 motion-safe:active:scale-95',
         size === 'md' ? 'size-10' : 'size-14',
         className,
       )}
     >
       <AnimatePresence initial={false} mode="popLayout">
-        <motion.span
+        <m.span
           key={playing ? 'pause' : 'play'}
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -38,7 +38,7 @@ export function PlayButton({ playing, size = 'md', className, ...rest }: Props) 
               !playing && 'ml-0.5',
             )}
           />
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </Button>
   );
