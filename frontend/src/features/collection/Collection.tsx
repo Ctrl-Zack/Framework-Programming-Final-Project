@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Heart, Plus } from 'lucide-react';
+import { Heart, ListMusic, Plus, Sparkles } from 'lucide-react';
 import { useId, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
 import { meApi } from '@/api/endpoints/me';
@@ -8,9 +8,17 @@ import { AnimatedItem, AnimatedList } from '@/components/AnimatedList';
 import { Artwork } from '@/components/Artwork';
 import { ChipGroup } from '@/components/ChipGroup';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Skeleton } from '@/components/ui/skeleton';
+import { BlendArtwork } from '@/features/blends/BlendArtwork';
+import { CreateBlendDialog } from '@/features/blends/CreateBlendDialog';
 import { MixtapeFormDialog } from '@/features/mixtapes/MixtapeFormDialog';
 import { plural } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth';
@@ -19,6 +27,7 @@ import { useCollection } from './useCollection';
 
 const EMPTY: Record<Chip, string> = {
   mixtapes: 'Mixtapes you make or join show up here.',
+  blends: 'Blends you create or join show up here.',
   albums: 'Albums you save show up here.',
   artists: 'Artists you follow show up here.',
 };
@@ -40,6 +49,7 @@ export function Collection({ onNavigate }: Props) {
 function Header({ loggedIn, onNavigate }: Props & { loggedIn: boolean }) {
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  const [creatingBlend, setCreatingBlend] = useState(false);
   return (
     <div className="flex items-center justify-between gap-2 pl-2">
       <h2 className="text-base font-bold">
@@ -53,16 +63,29 @@ function Header({ loggedIn, onNavigate }: Props & { loggedIn: boolean }) {
       </h2>
       {loggedIn && (
         <>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setCreating(true)}
-            aria-label="Create mixtape"
-            title="Create mixtape"
-            className="rounded-full text-muted-foreground hover:text-foreground"
-          >
-            <Plus className="size-5" />
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Create"
+                title="Create"
+                className="rounded-full text-muted-foreground hover:text-foreground"
+              >
+                <Plus className="size-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem onSelect={() => setCreating(true)}>
+                <ListMusic className="size-4" />
+                Create mixtape
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setCreatingBlend(true)}>
+                <Sparkles className="size-4" />
+                Create Blend
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <MixtapeFormDialog
             open={creating}
             onClose={() => setCreating(false)}
@@ -71,6 +94,7 @@ function Header({ loggedIn, onNavigate }: Props & { loggedIn: boolean }) {
               navigate(`/mixtape/${m.id}`);
             }}
           />
+          <CreateBlendDialog open={creatingBlend} onClose={() => setCreatingBlend(false)} />
         </>
       )}
     </div>
@@ -243,13 +267,17 @@ function LikedRow({ onNavigate }: Props) {
 function Row({ row, onNavigate }: { row: CollectionRow } & Props) {
   return (
     <NavLink to={row.to} end onClick={onNavigate} className={ROW}>
-      <Artwork
-        src={row.imageUrl}
-        name={row.title}
-        color={row.color}
-        shape={row.round ? 'round' : 'square'}
-        className="size-12"
-      />
+      {row.blendColors ? (
+        <BlendArtwork colorA={row.blendColors[0]} colorB={row.blendColors[1]} className="size-12" />
+      ) : (
+        <Artwork
+          src={row.imageUrl}
+          name={row.title}
+          color={row.color}
+          shape={row.round ? 'round' : 'square'}
+          className="size-12"
+        />
+      )}
       <RowText title={row.title} meta={row.meta} />
     </NavLink>
   );

@@ -15,6 +15,9 @@ const EMPTY_PAGE = { data: [], meta: { page: 1, limit: 20, total: 0, totalPages:
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { invites: async () => [], mine: async () => EMPTY_PAGE },
 }));
+vi.mock('@/api/endpoints/blends', () => ({
+  blendsApi: { pendingInvites: async () => [], mine: async () => EMPTY_PAGE },
+}));
 vi.mock('@/api/endpoints/me', () => ({
   meApi: {
     likedTracks: async () => EMPTY_PAGE,
@@ -78,7 +81,7 @@ describe('AppLayout navigation', () => {
       within(menu)
         .getAllByRole('link')
         .map((a) => a.textContent),
-    ).toEqual(['Home', 'Search', 'Library', 'History', 'Invites']);
+    ).toEqual(['Home', 'Search', 'Library', 'Blends', 'History', 'Invites']);
     await act(async () => userEvent.click(within(menu).getByRole('link', { name: 'Library' })));
     expect(router.state.location.pathname).toBe('/library');
     expect(await screen.findByRole('heading', { name: 'Library page' })).toBeInTheDocument();
@@ -95,7 +98,7 @@ describe('AppLayout navigation', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Library', 'History', 'Invites', 'Settings', 'Log out']);
+    ).toEqual(['Library', 'Blends', 'History', 'Invites', 'Settings', 'Log out']);
     expect(within(menu).getByRole('menuitem', { name: 'Library' })).toHaveAttribute(
       'href',
       '/library',

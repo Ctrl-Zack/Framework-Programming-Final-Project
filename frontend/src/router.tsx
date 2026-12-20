@@ -24,6 +24,9 @@ import {
   AlbumEditorPage,
   AlbumsListPage,
   AnalyticsPage,
+  BlendPage,
+  BlendsPage,
+  JoinBlendPage,
   MixtapePage,
   ReportsPage,
   ReviewQueuePage,
@@ -49,6 +52,23 @@ export const router = createBrowserRouter([
       { path: '/album/:id', element: <AlbumPage /> },
       { path: '/artist/:slug', element: <ArtistPage /> },
       { path: '/mixtape/:id', element: <MixtapePage /> },
+      { path: '/blend/join/:code', element: <JoinBlendPage /> },
+      {
+        path: '/blends',
+        element: (
+          <RequireAuth>
+            <BlendsPage />
+          </RequireAuth>
+        ),
+      },
+      {
+        path: '/blend/:id',
+        element: (
+          <RequireAuth>
+            <BlendPage />
+          </RequireAuth>
+        ),
+      },
       { path: '/lyrics', element: <LyricsPage /> },
       {
         path: '/library',

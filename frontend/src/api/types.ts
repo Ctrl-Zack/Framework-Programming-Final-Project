@@ -203,6 +203,76 @@ export type AdminUser = UserRef & {
   suspended: boolean;
   createdAt: string;
 };
+
+export type BlendStatus = 'PENDING' | 'ACTIVE';
+export type BlendTrackReason = 'SHARED_FAVORITE' | 'FROM_MEMBER' | 'DISCOVERY';
+export type BlendMemberView = {
+  user: UserRef;
+  status: 'INVITED' | 'JOINED';
+  invitedAt: string;
+  joinedAt: string | null;
+};
+export type BlendSummary = {
+  id: string;
+  title: string;
+  colorA: string;
+  colorB: string;
+  status: BlendStatus;
+  matchScore: number | null;
+  memberCount: number;
+  trackCount: number;
+  members: UserRef[];
+  lastRefreshedAt: string | null;
+  updatedAt: string;
+};
+export type BlendEntry = {
+  entryId: string;
+  position: number;
+  reason: BlendTrackReason;
+  matchedUsers: UserRef[];
+  available: boolean;
+  track: TrackSummary;
+};
+export type BlendInsights = {
+  unifyingTrack: TrackSummary | null;
+  sharedArtists: ArtistRef[];
+  sharedGenres: Genre[];
+  coldStartUserIds: string[];
+};
+export type BlendDetail = BlendSummary & {
+  customTitle: boolean;
+  memberDetails: BlendMemberView[];
+  insights: BlendInsights | null;
+  entries: BlendEntry[];
+};
+export type BlendInvitePreview = {
+  blendId: string;
+  title: string;
+  colorA: string;
+  colorB: string;
+  status: BlendStatus;
+  members: UserRef[];
+  invitedBy: UserRef | null;
+  alreadyMember: boolean;
+  isFull: boolean;
+  expiresAt: string;
+};
+export type BlendPendingInvite = {
+  blendId: string;
+  title: string;
+  colorA: string;
+  colorB: string;
+  invitedBy: UserRef | null;
+  members: UserRef[];
+  invitedAt: string;
+};
+export type CreateBlendResult = {
+  blend: BlendDetail;
+  invite: { code: string; expiresAt: string } | null;
+};
+export type CreateBlendInviteResult =
+  | { kind: 'link'; code: string; expiresAt: string }
+  | { kind: 'user'; username: string; status: 'INVITED' };
 export type PlatformStats = {
   usersByRole: Record<Role, number>;
   albumsByStatus: Record<ReleaseStatus, number>;

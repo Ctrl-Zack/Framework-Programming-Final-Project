@@ -24,3 +24,12 @@ export const UsersPage = lazy(() =>
 export const MixtapePage = lazy(() =>
   import('@/features/mixtapes/MixtapePage').then((m) => ({ default: m.MixtapePage })),
 );
+export const BlendsPage = lazy(() =>
+  import('@/features/blends/BlendsPage').then((m) => ({ default: m.BlendsPage })),
+);
+export const BlendPage = lazy(() =>
+  import('@/features/blends/BlendPage').then((m) => ({ default: m.BlendPage })),
+);
+export const JoinBlendPage = lazy(() =>
+  import('@/features/blends/JoinBlendPage').then((m) => ({ default: m.JoinBlendPage })),
+);

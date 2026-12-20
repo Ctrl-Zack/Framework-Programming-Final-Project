@@ -21,6 +21,9 @@ const gone = () => Promise.reject(new ApiError(404, 'Invite not found'));
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { invites: async () => [invite], accept: () => gone(), decline: () => gone() },
 }));
+vi.mock('@/api/endpoints/blends', () => ({
+  blendsApi: { pendingInvites: async () => [] },
+}));
 
 function renderPage() {
   render(

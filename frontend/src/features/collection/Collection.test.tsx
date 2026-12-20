@@ -28,6 +28,9 @@ const empty = { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } 
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { mine: (...a: [string, number, number]) => mine(...a) },
 }));
+vi.mock('@/api/endpoints/blends', () => ({
+  blendsApi: { mine: async () => empty },
+}));
 vi.mock('@/api/endpoints/me', () => ({
   meApi: {
     likedTracks: async () => ({ ...empty, meta: { ...empty.meta, total: 3 } }),

@@ -11,10 +11,12 @@ import {
   Settings,
   Shield,
   SlidersHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router';
+import { blendsApi } from '@/api/endpoints/blends';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import { Avatar } from '@/components/Cards';
@@ -162,6 +164,7 @@ function NavLinks({ onNavigate }: { onNavigate: () => void }) {
       {user && (
         <>
           <MenuLink to="/library" icon={<Library />} label="Library" {...link} />
+          <MenuLink to="/blends" icon={<Sparkles />} label="Blends" {...link} />
           <MenuLink to="/history" icon={<History />} label="History" {...link} />
           <MenuLink to="/invites" icon={<Mail />} label="Invites" {...link} />
         </>
@@ -199,7 +202,11 @@ function MenuLink({ to, icon, label, end, onNavigate }: MenuLinkProps) {
 
 function InvitesBell() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
-  const count = invites.data?.length ?? 0;
+  const blendInvites = useQuery({
+    queryKey: queryKeys.blendInvites,
+    queryFn: blendsApi.pendingInvites,
+  });
+  const count = (invites.data?.length ?? 0) + (blendInvites.data?.length ?? 0);
   const label = count > 0 ? `Invites, ${count} pending` : 'Invites';
   return (
     <Button asChild variant="ghost" size="icon" className={ICON_BUTTON}>
@@ -254,6 +261,7 @@ function AccountMenu() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {item('/library', <Library />, 'Library')}
+        {item('/blends', <Sparkles />, 'Blends')}
         {item('/history', <History />, 'History')}
         {item('/invites', <Mail />, 'Invites')}
         {user.role === 'ARTIST' && item('/studio', <SlidersHorizontal />, 'Studio')}

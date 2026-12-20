@@ -1,5 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { blendsApi } from '@/api/endpoints/blends';
 import { meApi } from '@/api/endpoints/me';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
@@ -9,6 +10,7 @@ import {
   albumRow,
   arrangeRows,
   artistRow,
+  blendRow,
   LOAD_CAP,
   mixtapeRow,
   type Chip,
@@ -25,6 +27,11 @@ function source(chip: Chip, myId: string | undefined) {
         key: [...queryKeys.myPlaylists, 'collection'],
         load: async (page: number) =>
           rows(await playlistsApi.mine('all', page, PAGE_SIZE), (m) => mixtapeRow(m, myId)),
+      };
+    case 'blends':
+      return {
+        key: [...queryKeys.myBlends, 'collection'],
+        load: async (page: number) => rows(await blendsApi.mine(page, PAGE_SIZE), blendRow),
       };
     case 'albums':
       return {

@@ -1,9 +1,10 @@
-import type { AlbumSummary, ArtistSummary, PlaylistSummary } from '@/api/types';
+import type { AlbumSummary, ArtistSummary, BlendSummary, PlaylistSummary } from '@/api/types';
 import { plural } from '@/lib/format';
 
-export type Chip = 'mixtapes' | 'albums' | 'artists';
+export type Chip = 'mixtapes' | 'blends' | 'albums' | 'artists';
 export const CHIPS: { id: Chip; label: string }[] = [
   { id: 'mixtapes', label: 'Mixtapes' },
+  { id: 'blends', label: 'Blends' },
   { id: 'albums', label: 'Albums' },
   { id: 'artists', label: 'Artists' },
 ];
@@ -18,10 +19,24 @@ export type CollectionRow = {
   meta: string;
   to: string;
   color?: string;
+  blendColors?: [string, string];
   imageUrl: string | null;
   round?: boolean;
   keywords: string;
 };
+
+export const blendRow = (b: BlendSummary): CollectionRow => ({
+  id: b.id,
+  title: b.title,
+  meta:
+    b.status === 'ACTIVE' && b.matchScore !== null
+      ? `Blend · ${b.matchScore}% match`
+      : 'Blend · Waiting',
+  to: `/blend/${b.id}`,
+  blendColors: [b.colorA, b.colorB],
+  imageUrl: null,
+  keywords: `${b.title} ${b.members.map((m) => m.displayName).join(' ')}`,
+});
 
 export const mixtapeRow = (m: PlaylistSummary, myId: string | undefined): CollectionRow => ({
   id: m.id,
