@@ -2,7 +2,6 @@ import { Pipette } from 'lucide-react';
 import { useId } from 'react';
 import { cn } from '@/lib/utils';
 
-/** Preset tape colours (ADR-070). The API accepts any #RRGGBB; "Custom" opens the browser picker. */
 const TAPE_COLORS = [
   { name: 'Blue', value: '#2E86AB' },
   { name: 'Red', value: '#E4572E' },
@@ -21,10 +20,6 @@ type Props = {
   error?: string;
 };
 
-/**
- * A radio group of colour swatches plus a custom colour. Arrow keys move between the swatches
- * (native radio buttons), so it works by keyboard without extra code.
- */
 export function TapeColorPicker({ label, value, onChange, error }: Props) {
   const name = useId();
   const isPreset = TAPE_COLORS.some((c) => c.value.toLowerCase() === value.toLowerCase());
@@ -60,7 +55,6 @@ export function TapeColorPicker({ label, value, onChange, error }: Props) {
           title="Custom colour"
         >
           {isPreset && <Pipette size={14} aria-hidden="true" />}
-          {/* The native picker: its own control, so the colour can be anything. */}
           <input
             type="color"
             value={value}

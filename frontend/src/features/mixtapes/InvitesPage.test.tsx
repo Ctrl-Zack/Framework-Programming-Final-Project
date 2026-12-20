@@ -8,7 +8,6 @@ import type { Invite } from '@/api/types';
 import { toast } from '@/lib/toast';
 import { InvitesPage } from './InvitesPage';
 
-// Toasts go through one function (lib/toast.ts); the tests check what it was asked to show.
 vi.mock('@/lib/toast', () => ({ toast: vi.fn() }));
 
 const invite = {
@@ -18,7 +17,6 @@ const invite = {
   invitedAt: '2026-12-18T10:00:00.000Z',
 } as Invite;
 
-// The owner withdrew the invite before it was answered.
 const gone = () => Promise.reject(new ApiError(404, 'Invite not found'));
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { invites: async () => [invite], accept: () => gone(), decline: () => gone() },

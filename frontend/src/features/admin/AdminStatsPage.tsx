@@ -18,7 +18,6 @@ const ROLE_LABEL: Record<Role, string> = {
   ADMIN: 'Admins',
 };
 
-/** Platform statistics (US-08): users by role, albums by status, open reports, plays today. */
 export function AdminStatsPage() {
   const stats = useQuery({ queryKey: queryKeys.adminStats, queryFn: adminApi.stats });
   const s = stats.data;
@@ -33,7 +32,6 @@ export function AdminStatsPage() {
       />
       {s && (
         <>
-          {/* The three that need work link to the page where it is done. */}
           <section
             aria-label="Key figures"
             className="grid grid-cols-2 gap-3 duration-300 animate-in fade-in-0 @3xl/main:grid-cols-4"
@@ -70,7 +68,6 @@ export function AdminStatsPage() {
   );
 }
 
-/** A card with a two-column table: what is counted, and how many. */
 function CountTable({ title, rows }: { title: string; rows: [string, number][] }) {
   return (
     <Card>

@@ -19,7 +19,6 @@ import { useListPlayback } from '@/features/player/useListPlayback';
 import { plural } from '@/lib/format';
 import { toast } from '@/lib/toast';
 
-/** Artist page (FRONTEND_PLAN 6, R3): hero with play and follow, top tracks, discography. */
 export function ArtistPage() {
   const { slug = '' } = useParams();
   const artist = useQuery({
@@ -43,7 +42,6 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
   return (
     <article className="flex flex-col gap-8">
       <PageHeader
-        // An artist has no colour of their own: the newest release's colour tints the header.
         color={a.albums[0]?.cassette.color}
         art={
           <Avatar name={a.artistName} url={a.avatarUrl} className="size-32 text-5xl sm:size-40" />
@@ -79,7 +77,6 @@ function Artist({ artist: a }: { artist: ArtistDetail }) {
   );
 }
 
-/** Follow or unfollow; `following` is null for guests. The follower count updates locally. */
 function FollowButton({ artist }: { artist: ArtistDetail }) {
   const queryClient = useQueryClient();
   const requireLogin = useRequireLogin();
@@ -99,7 +96,6 @@ function FollowButton({ artist }: { artist: ArtistDetail }) {
   const following = artist.following === true;
   return (
     <Button
-      // An outlined pill beside Play; the word stays, as a person icon alone is unclear.
       variant="outline"
       className="h-9 rounded-full px-4 active:scale-[0.97]"
       aria-pressed={following}

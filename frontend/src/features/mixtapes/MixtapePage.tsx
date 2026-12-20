@@ -25,10 +25,6 @@ import { CollaboratorsDialog } from './CollaboratorsDialog';
 import { MixtapeEntries } from './MixtapeEntries';
 import { MixtapeForm, type MixtapeDraft } from './MixtapeFormDialog';
 
-/**
- * Mixtape page (US-05, US-06): tracks with drag reorder, details, cover, collaborators. The owner
- * edits the details in place, next to the artwork, which follows the form (ADR-070).
- */
 export function MixtapePage() {
   const { id = '' } = useParams();
   const mixtape = useQuery({
@@ -57,7 +53,6 @@ const VISIBILITY_LABEL: Record<PlaylistDetail['visibility'], string> = {
 
 function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const [open, setOpen] = useState<Open>(null);
-  // The form's title and colour while editing; null shows the saved ones.
   const [draft, setDraft] = useState<MixtapeDraft | null>(null);
   const stopEditing = useCallback(() => setDraft(null), []);
   const requireLogin = useRequireLogin();
@@ -68,7 +63,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   const cover = useCoverUpload(mixtape);
   const close = () => setOpen(null);
 
-  // Audit F7: everything but Play in "more", Delete last and apart.
   const more: MoreItem[] = [];
   if (isOwner) {
     more.push(
@@ -107,7 +101,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
       <PageHeader
         color={draft?.color ?? mixtape.cassetteColor}
         art={
-          // While editing, the fallback shows the colour being tried.
           <Artwork
             src={mixtape.coverUrl}
             name={draft?.title || mixtape.title}
@@ -132,7 +125,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
           formatLength(mixtape.totalDurationSec),
         ]}
       >
-        {/* The owner edits in place, next to the artwork, which follows the form (ADR-070). */}
         {draft && (
           <section
             aria-labelledby="edit-mixtape"
@@ -145,7 +137,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
               mixtape={mixtape}
               onSaved={() => {
                 stopEditing();
-                // The form closes in place, so say that the change was kept.
                 toast('Mixtape saved');
               }}
               onCancel={stopEditing}
@@ -186,10 +177,6 @@ function Mixtape({ mixtape }: { mixtape: PlaylistDetail }) {
   );
 }
 
-/**
- * Cover upload with progress; the server stores a 640x640 WebP. The file dialog opens from the
- * "more" menu (`choose`), so the hidden file input is rendered by the page (`input`).
- */
 function useCoverUpload(mixtape: PlaylistDetail) {
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -211,7 +198,7 @@ function useCoverUpload(mixtape: PlaylistDetail) {
       hidden
       onChange={(e) => {
         const files = [...(e.target.files ?? [])];
-        e.target.value = ''; // choosing the same file again fires change again
+        e.target.value = '';
         pickFiles(files, IMAGE_TYPES, COVER_MAX_BYTES, 1, ([f]) => upload.mutate(f!));
       }}
     />

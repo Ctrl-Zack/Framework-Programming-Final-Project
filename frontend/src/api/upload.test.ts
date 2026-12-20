@@ -6,11 +6,9 @@ import { fileForm, upload } from './upload';
 
 const user = { id: 'u1', username: 'tester', displayName: 'Tester' } as Me;
 
-/** Answers for the fake XHR, by the token it was sent with. */
 let respond: (token: string | undefined) => { status: number; body: unknown };
 const sent: { method: string; url: string; token?: string }[] = [];
 
-/** Just enough of XMLHttpRequest for `upload`: open, header, upload progress, send, onload. */
 class FakeXhr {
   status = 0;
   statusText = '';

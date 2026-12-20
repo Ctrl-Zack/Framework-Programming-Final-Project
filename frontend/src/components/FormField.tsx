@@ -4,7 +4,6 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 
-/** What a control needs to be tied to its label and messages. */
 export type ControlProps = {
   id: string;
   'aria-invalid'?: true;
@@ -13,16 +12,11 @@ export type ControlProps = {
 
 type FieldProps = {
   label: string;
-  /** Validation message under the control. */
   error?: string;
   hint?: string;
   className?: string;
 };
 
-/**
- * shadcn's Field for one form control (SHADCN_PLAN 6): label, the control, then the error or the
- * hint, wired by id so screen readers read them with the control. `children` gets those props.
- */
 export function FormField({
   label,
   error,
@@ -45,7 +39,6 @@ export function FormField({
   );
 }
 
-/** A labelled input; takes React Hook Form's `register(...)` props. */
 export function TextField({
   label,
   error,
@@ -60,7 +53,6 @@ export function TextField({
   );
 }
 
-/** A labelled multi-line field; takes React Hook Form's `register(...)` props. */
 export function TextareaField({
   label,
   error,
@@ -75,7 +67,6 @@ export function TextareaField({
   );
 }
 
-/** A labelled select of `<option>`s; takes React Hook Form's `register(...)` props. */
 export function SelectField({
   label,
   error,

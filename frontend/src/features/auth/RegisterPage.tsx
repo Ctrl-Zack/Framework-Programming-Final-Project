@@ -15,13 +15,11 @@ export function RegisterPage() {
     defaultValues: { artistName: '' },
   });
   const register = useMutation({
-    // An empty artist name is left out, so the account is a listener (ARCHITECTURE 7.1).
     mutationFn: ({ artistName, ...rest }: RegisterValues) =>
       authApi.register(artistName ? { ...rest, artistName } : rest),
   });
   const { errors } = form.formState;
 
-  // Registration does not log in: the user verifies the email first, then logs in (ADR-049).
   if (register.isSuccess) return <CheckEmail email={register.data.user.email} />;
 
   return (
@@ -32,7 +30,6 @@ export function RegisterPage() {
         noValidate
         className="flex flex-col gap-4"
       >
-        {/* Server messages, for example "Email already registered" (409). */}
         <FormAlert error={register.error} />
         <TextField
           label="Email"

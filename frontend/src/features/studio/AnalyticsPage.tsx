@@ -30,17 +30,12 @@ import { DayLineChart, TopTracksChart } from './charts';
 import { STATUS_LABEL } from '@/lib/labels';
 import { StorageMeter } from './StorageMeter';
 
-/**
- * One range for the whole dashboard (audit F10). `chartDays`: the charts' range; a single day has
- * too few points for a chart, so Today's charts show the last 7 days.
- */
 const PERIODS: { id: Period; label: string; days: string; chartDays: number }[] = [
   { id: 'day', label: 'Today', days: 'yesterday', chartDays: 7 },
   { id: 'week', label: '7 days', days: 'the 7 days before', chartDays: 7 },
   { id: 'month', label: '30 days', days: 'the 30 days before', chartDays: 30 },
 ];
 
-/** Artist dashboard (US-10): KPIs with change, totals, storage, charts, release statuses, alerts. */
 export function AnalyticsPage() {
   const [period, setPeriod] = useState<Period>('week');
   const current = PERIODS.find((p) => p.id === period)!;
@@ -48,22 +43,22 @@ export function AnalyticsPage() {
   const summary = useQuery({
     queryKey: queryKeys.summary(period),
     queryFn: () => analyticsApi.summary(period),
-    placeholderData: keepPreviousData, // keep showing the last figures while the next load,
+    placeholderData: keepPreviousData,
   });
   const plays = useQuery({
     queryKey: queryKeys.series('plays', range),
     queryFn: () => analyticsApi.plays(range),
-    placeholderData: keepPreviousData, // keep showing the last figures while the next load,
+    placeholderData: keepPreviousData,
   });
   const followers = useQuery({
     queryKey: queryKeys.series('followers', range),
     queryFn: () => analyticsApi.followers(range),
-    placeholderData: keepPreviousData, // keep showing the last figures while the next load,
+    placeholderData: keepPreviousData,
   });
   const top = useQuery({
     queryKey: queryKeys.series('top-tracks', range),
     queryFn: () => analyticsApi.topTracks(range),
-    placeholderData: keepPreviousData, // keep showing the last figures while the next load,
+    placeholderData: keepPreviousData,
   });
   const statuses = useQuery({
     queryKey: queryKeys.statusBreakdown,
@@ -75,8 +70,6 @@ export function AnalyticsPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      {/* The Dashboard tab above already shows the page's name, so the heading is for screen
-          readers only (audit F10). */}
       <h1 className="sr-only">Dashboard</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Toggle
@@ -93,7 +86,6 @@ export function AnalyticsPage() {
         isPending={summary.isPending}
         error={summary.error}
         what="dashboard"
-        // Same rows and heights as the figures below, so nothing jumps when they arrive.
         skeleton={
           <div className="flex flex-col gap-8">
             <FiguresSkeleton className="h-30" />
@@ -103,7 +95,6 @@ export function AnalyticsPage() {
       />
       {s && (
         <>
-          {/* key: a new period fades the figures in again, so the change is seen. */}
           <section
             key={period}
             aria-label="Key figures"
@@ -141,9 +132,6 @@ export function AnalyticsPage() {
   );
 }
 
-/**
- * One choice out of a few, as chips (ChipGroup): a radio group, arrow keys move the choice. The values here are numbers or strings; the control works with strings.
- */
 function Toggle<T extends string | number>({
   label,
   options,
@@ -176,7 +164,6 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
     <StatCard label={label} value={kpi.value}>
       <p
         className={cn(
-          // Plain text flow (not flex), so it wraps like a sentence in a narrow card.
           pct !== null && pct > 0 && 'text-success',
           pct !== null && pct < 0 && 'text-destructive',
           (pct === null || pct === 0) && 'text-muted-foreground',
@@ -192,7 +179,6 @@ function KpiCard({ label, kpi, versus }: { label: string; kpi: Kpi; versus: stri
   );
 }
 
-/** All-time numbers and storage as one compact card under the period's figures (audit F10). */
 function Totals({ summary: s }: { summary: AnalyticsSummary }) {
   const items: [string, number][] = [
     ['Followers', s.totals.followers],
@@ -254,7 +240,6 @@ const ALERT_LOOK: Record<Alert['type'], { title: string; Icon: typeof AlertTrian
   REJECTED: { title: 'Release rejected', Icon: XCircle },
 };
 
-/** Alerts as callouts: what happened, how serious, and where to act. */
 function Alerts({ alerts }: { alerts: Alert[] }) {
   return (
     <section aria-labelledby="alerts-title">

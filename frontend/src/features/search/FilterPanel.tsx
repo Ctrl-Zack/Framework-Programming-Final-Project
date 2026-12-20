@@ -17,7 +17,6 @@ const chip =
   'has-checked:bg-foreground has-checked:text-background ' +
   'has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary';
 
-/** Track filters (US-03): genres, release years, duration in minutes, explicit, album type. */
 export function FilterPanel({ params, onApply }: Props) {
   const genres = useQuery({
     queryKey: queryKeys.genres,
@@ -43,7 +42,6 @@ export function FilterPanel({ params, onApply }: Props) {
   };
 
   return (
-    // `key` resets the uncontrolled inputs when the URL changes (for example "Clear filters").
     <form
       key={JSON.stringify(params)}
       onSubmit={submit}
@@ -54,8 +52,6 @@ export function FilterPanel({ params, onApply }: Props) {
         <legend className="mb-2 font-medium">Genres</legend>
         <div className="flex flex-wrap gap-2">
           {genres.data?.map((g) => (
-            // A toggle chip: the real checkbox is visually hidden (still focusable and announced),
-            // and the label styles itself from its state with has-checked / has-focus-visible.
             <label key={g.id} className={chip}>
               <input
                 type="checkbox"
@@ -130,7 +126,6 @@ export function FilterPanel({ params, onApply }: Props) {
           </NativeSelect>
         </label>
         <div className="flex items-center gap-2">
-          {/* Radix's checkbox adds a hidden input, so the form data still has "hideExplicit". */}
           <Checkbox
             id="hide-explicit"
             name="hideExplicit"

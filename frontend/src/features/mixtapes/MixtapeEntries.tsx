@@ -24,7 +24,7 @@ import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
 import type { PlaylistDetail, PlaylistEntry } from '@/api/types';
 import { Avatar } from '@/components/Cards';
-import { LIST_ROW } from '@/lib/styles';
+import { CURRENT_ROW, LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
@@ -34,19 +34,14 @@ import { toast } from '@/lib/toast';
 
 type Props = { mixtape: PlaylistDetail; editable: boolean };
 
-// Rows only move up and down.
 const lockToVertical: Modifier = ({ transform }) => ({ ...transform, x: 0 });
 const MODIFIERS = [lockToVertical];
 
-/**
- * The mixtape's tracks. Owners and editors drag to reorder (mouse, touch or keyboard: focus the
- * handle, Space, arrows, Space) and remove entries. Unavailable tracks stay listed but cannot play.
- */
 export function MixtapeEntries({ mixtape, editable }: Props) {
   const queryClient = useQueryClient();
   const key = queryKeys.playlist(mixtape.id);
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }), // a click is not a drag
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
@@ -68,7 +63,6 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
 
   const { entries } = mixtape;
   const collaborative = isCollaborative(mixtape);
-  // Stable between renders, so starting a drag does not redo work for all rows (50+ entries).
   const ids = useMemo(() => entries.map((e) => e.entryId), [entries]);
   const accessibility = useMemo(() => ({ announcements: announcementsFor(entries) }), [entries]);
   const play = useCallback(
@@ -115,7 +109,6 @@ export function MixtapeEntries({ mixtape, editable }: Props) {
   );
 }
 
-/** What screen readers hear while an entry moves: track titles and positions, not ids. */
 function announcementsFor(entries: PlaylistEntry[]): Announcements {
   const title = (id: UniqueIdentifier) =>
     entries.find((e) => e.entryId === id)?.track.title ?? 'The track';
@@ -139,16 +132,11 @@ type RowProps = {
   entry: PlaylistEntry;
   number: number;
   editable: boolean;
-  /** Show who added the entry (collaborative mixtapes, ADR-070). */
   showAdder: boolean;
   onPlay: (entry: PlaylistEntry) => void;
   onRemove: (entryId: string) => void;
 };
 
-/**
- * The sortable part of a row: dnd-kit re-renders it whenever a drag starts or moves, so it stays
- * small; the rest of the row is memoised in `EntryCells` (dnd-kit's advice for long lists).
- */
 function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: entry.entryId,
@@ -166,9 +154,8 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
       className={cn(
         'group grid grid-cols-[auto_2rem_1fr_auto] items-center gap-3 transition-[background-color,box-shadow,scale]',
         LIST_ROW,
-        // SHADCN_PLAN 5: the lifted row grows a little and casts a shadow while dragged.
         isDragging && 'relative z-10 scale-[1.02] bg-popover shadow-xl shadow-black/40',
-        isCurrent && !isDragging && 'bg-accent/40',
+        isCurrent && !isDragging && CURRENT_ROW,
         !entry.available && 'opacity-50',
       )}
     >
@@ -201,7 +188,6 @@ function EntryRow({ entry, number, editable, showAdder, onPlay, onRemove }: RowP
 
 type CellsProps = RowProps & { isCurrent: boolean; isPlaying: boolean };
 
-/** Play button, titles and remove button: re-rendered only when its own props change. */
 const EntryCells = memo(function EntryCells({
   entry,
   number,

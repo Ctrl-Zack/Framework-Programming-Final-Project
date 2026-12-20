@@ -6,19 +6,12 @@ import { Artwork } from './Artwork';
 type Props = {
   to: string;
   title: string;
-  /** The line under the title: artist and year, track count, followers. */
   subtitle: ReactNode;
   imageUrl: string | null;
-  /** The item's colour, the artwork's fallback (ADR-090). */
   color?: string;
-  /** Artists: round picture, text centred. */
   round?: boolean;
 };
 
-/**
- * One card of a grid (SHADCN_PLAN 6): artwork, title and a subtitle, all one link. On hover the
- * card lightens and the artwork lifts; a press sinks it a little.
- */
 export function MediaCard({ to, title, subtitle, imageUrl, color, round = false }: Props) {
   return (
     <Link

@@ -1,7 +1,6 @@
 import { request } from '../client';
 import type { AuthResponse, Me } from '../types';
 
-// The auth endpoints answer 401 for wrong credentials, so they never trigger a refresh.
 const noRefresh = { refresh: false } as const;
 
 export type RegisterBody = {

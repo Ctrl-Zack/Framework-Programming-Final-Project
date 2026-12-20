@@ -3,7 +3,6 @@ import type { Alert, AnalyticsSummary, DayValue, ReleaseStatus, TopTrack } from 
 import { toQuery } from './browse';
 
 export type Period = AnalyticsSummary['period'];
-/** A day range, both ends YYYY-MM-DD (Asia/Jakarta days on the server). */
 export type DayRange = { from: string; to: string };
 
 export const analyticsApi = {

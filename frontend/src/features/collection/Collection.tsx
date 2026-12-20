@@ -24,18 +24,11 @@ const EMPTY: Record<Chip, string> = {
 };
 
 type Props = {
-  /** Called when a link is followed (the phone menu closes). */
   onNavigate?: () => void;
 };
 
-/**
- * "Your library" (SHADCN_PLAN S1): the signed-in user's mixtapes, saved albums and followed
- * artists, with Liked tracks pinned on top. The full Library page stays for the long view.
- * Guests get an invitation to log in instead.
- */
 export function Collection({ onNavigate }: Props) {
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
-  // A plain block: the panel around it (an <aside>) or the Menu sheet names it.
   return (
     <div className="flex flex-col gap-3">
       <Header loggedIn={loggedIn} onNavigate={onNavigate} />
@@ -144,7 +137,6 @@ function Lists({ onNavigate }: Props) {
         </NativeSelect>
       </div>
 
-      {/* Keyed by chip: switching lists replaces the rows at once, filtering animates them. */}
       <AnimatedList key={chip} className="flex flex-col">
         {!filtering && (
           <AnimatedItem key="liked">
@@ -177,7 +169,6 @@ function Lists({ onNavigate }: Props) {
   );
 }
 
-/** Loading, error, empty and "only part searched" lines under the list. */
 function Status({
   list,
   empty,
@@ -225,19 +216,15 @@ function Status({
   );
 }
 
-/** A row of the list: tinted on hover and when its page is on screen (aria-current). */
 const ROW =
   'flex min-h-14 items-center gap-3 rounded-md px-2 py-1 transition-colors hover:bg-accent/60 aria-[current=page]:bg-accent active:bg-accent';
 
-/** Liked tracks, pinned on top, with its count. */
 function LikedRow({ onNavigate }: Props) {
-  // The Library page's first page of liked tracks: same key, so one request serves both.
   const liked = useQuery({
     queryKey: queryKeys.library('liked tracks', 1),
     queryFn: () => meApi.likedTracks(1),
   });
   return (
-    // A plain link: NavLink would mark it current on every Library tab.
     <Link to="/library?tab=liked" onClick={onNavigate} className={ROW}>
       <span
         aria-hidden="true"
@@ -272,7 +259,6 @@ function RowText({ title, meta }: { title: string; meta: string }) {
   return (
     <span className="min-w-0">
       <span className="block truncate font-medium">{title}</span>
-      {/* Read as "Night bus, 12 tracks", not "Night bus12 tracks". */}
       <span className="sr-only">, </span>
       <span className="block truncate text-sm text-muted-foreground">{meta}</span>
     </span>

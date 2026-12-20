@@ -15,7 +15,6 @@ describe('QueryState', () => {
       />,
     );
     expect(screen.getByRole('status')).toHaveTextContent('Loading history…');
-    // The placeholder shapes are hidden from screen readers.
     expect(container.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
 

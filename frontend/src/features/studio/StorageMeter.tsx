@@ -4,11 +4,6 @@ import { cn } from '@/lib/utils';
 
 type Props = { used: number; quota: number; pct: number };
 
-/**
- * Storage used, as a bar and a number; amber from 80%, red from 90%, with the warning in words too.
- * The bar is a meter for assistive technology (a level, not a task's progress), so the shadcn
- * Progress inside is only its picture and stays hidden.
- */
 export function StorageMeter({ used, quota, pct }: Props) {
   const tone = pct >= 90 ? 'danger' : pct >= 80 ? 'warn' : 'normal';
   const shown = Math.min(100, Math.max(0, Math.round(pct)));

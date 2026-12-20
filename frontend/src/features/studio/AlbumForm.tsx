@@ -17,26 +17,17 @@ import { albumSchema, type AlbumValues } from '@/lib/schemas';
 import { canChange } from './editRules';
 
 type Props = {
-  /** Edit this album; without it the form creates one. */
   album?: AlbumDetail;
   saving: boolean;
-  /** Receives only the fields the user changed (all of them when creating). */
   onSave: (fields: Partial<AlbumFields>) => void;
 };
 
-/**
- * Album details with a live artwork preview that follows the unsaved title and colour (ADR-090).
- * The cassette style is not shown (ADR-090): a new album keeps the default and an edit never sends
- * it. When editing, fields the status locks are disabled (PRODUCT_SPEC edit rules) and only changed
- * fields are sent, so an unchanged locked field never causes a 409.
- */
 export function AlbumForm(props: Props) {
   const genres = useQuery({
     queryKey: queryKeys.genres,
     queryFn: catalogApi.genres,
     staleTime: Infinity,
   });
-  // The genre select needs its options before the form sets its value, or it shows "Choose…".
   if (!genres.data)
     return <QueryState isPending={genres.isPending} error={genres.error} what="genres" />;
   return <AlbumFormFields {...props} genres={genres.data} />;
@@ -58,7 +49,6 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
   const { errors, dirtyFields, isDirty } = form.formState;
   const details = !album || canChange(album.status!, 'details');
   const structure = !album || canChange(album.status!, 'structure');
-  // useWatch (not form.watch) re-renders only this form and works with the React Compiler.
   const [title, color] = useWatch({ control: form.control, name: ['title', 'cassetteColor'] });
 
   const submit = (values: AlbumValues) => {
@@ -147,7 +137,6 @@ function AlbumFormFields({ album, saving, onSave, genres }: Props & { genres: Ge
           )}
         />
       </FieldSet>
-      {/* Last, under both columns: it also saves the colour. */}
       {details && (
         <Button
           type="submit"

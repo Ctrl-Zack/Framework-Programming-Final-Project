@@ -1,43 +1,33 @@
 @import 'tailwindcss';
-/* Enter / exit animations for the shadcn primitives (animate-in, fade-in-0, zoom-in-95, ...). */
 @import 'tw-animate-css';
-/* shadcn's custom variants (data-open:, data-checked:, ...) and accordion keyframes. */
 @import 'shadcn/tailwind.css';
-/* Geist, self-hosted from the npm package (no font CDN). */
 @import '@fontsource-variable/geist';
 
-/* shadcn primitives style their dark look with dark:; <html class="dark"> turns it on for good. */
 @custom-variant dark (&:is(.dark *));
 
-/*
- * Design tokens (SHADCN_PLAN 3): shadcn's names with a dark neutral palette (ADR-091): pure greys,
- * no blue or warm tint, and off-white as the main action colour. Ritmo is dark only, so there is
- * one set and no light theme. Colour comes from the statuses (success, warning, destructive) and
- * from each release's own colour in its artwork and page header.
- */
 :root {
   --radius: 0.625rem;
 
-  --background: #0a0a0a; /* the frame behind the panels */
+  --background: #0a0a0a;
   --foreground: #ededed;
-  --card: #161616; /* the panels: library, page, Now playing */
+  --card: #161616;
   --card-foreground: #ededed;
-  --popover: #1f1f1f; /* menus, dialogs, toasts: one step above the panels */
+  --popover: #1f1f1f;
   --popover-foreground: #ededed;
-  --primary: #fafafa; /* the main action, progress, the playing track: brighter than the text */
+  --primary: #fafafa;
   --primary-foreground: #0a0a0a;
   --secondary: #262626;
   --secondary-foreground: #ededed;
   --muted: #262626;
-  --muted-foreground: #a3a3a3; /* secondary text, about 7:1 on the panels */
-  --accent: #2e2e2e; /* hover and highlighted rows in menus and lists */
+  --muted-foreground: #a3a3a3;
+  --accent: #2e2e2e;
   --accent-foreground: #ededed;
   --destructive: #ef6b6b;
   --success: #6fc28a;
   --warning: #e9b949;
   --border: rgb(255 255 255 / 0.1);
   --input: rgb(255 255 255 / 0.15);
-  --ring: #a3a3a3; /* lighter than shadcn's neutral ring, so keyboard focus stays easy to see */
+  --ring: #a3a3a3;
 
   --chart-1: #fafafa;
   --chart-2: #6fc28a;
@@ -55,7 +45,6 @@
   --sidebar-ring: #a3a3a3;
 }
 
-/* Tailwind utilities from the tokens above (bg-card, text-muted-foreground, ring-ring, ...). */
 @theme inline {
   --font-sans: 'Geist Variable', system-ui, sans-serif;
   --font-heading: var(--font-sans);
@@ -108,32 +97,24 @@
     @apply border-border outline-ring/50;
   }
   html {
-    color-scheme: dark; /* native parts (date pickers, select lists) are drawn dark too */
+    color-scheme: dark;
   }
   body {
     @apply bg-background font-sans text-foreground antialiased;
   }
-  /* Sentence case (ADR-076): the hierarchy comes from size and weight, never capitals. */
   h1,
   h2,
   h3 {
     @apply font-heading font-bold tracking-tight;
   }
-  /* Links and other plain elements; shadcn's controls draw their own ring instead. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
   }
-  /* Buttons show the hand cursor, like links (the Nova preset's pointer option). */
   button:not(:disabled),
   [role='button']:not(:disabled) {
     cursor: pointer;
   }
 
-  /*
-   * Scrollbars: thin, with a rounded track and thumb, set once for every scroll container.
-   * Chrome, Edge and Safari use these; Firefox uses the rule at the end of this file (it cannot
-   * round corners).
-   */
   ::-webkit-scrollbar {
     width: 0.5rem;
     height: 0.5rem;
@@ -154,14 +135,10 @@
   }
 }
 
-/*
- * The app frame (SHADCN_PLAN S1): top bar, the panels, player bar. Children place themselves by
- * area name ([grid-area:main] and so on). Under 64rem only the page shows; from 64rem Your library
- * joins it; from 80rem the Now playing panel too, while open.
- */
 .app-frame {
   display: grid;
-  height: 100dvh; /* phones: follows the browser's toolbars as they show and hide */
+  height: 100dvh;
+  overflow: clip;
   gap: 0.5rem;
   padding: 0 0.5rem 0.5rem;
   grid-template-columns: minmax(0, 1fr);
@@ -176,15 +153,23 @@
 }
 @media (width >= 80rem) {
   .app-frame {
-    grid-template-columns: 20rem minmax(0, 1fr);
+    column-gap: 0;
+    grid-template-columns: 20rem 0.5rem minmax(0, 1fr) 0rem 0rem;
+    grid-template-areas: 'top top top top top' 'lib . main . np' 'bar bar bar bar bar';
   }
   .app-frame[data-now-playing='docked'] {
-    grid-template-columns: 20rem minmax(0, 1fr) 21rem;
-    grid-template-areas: 'top top top' 'lib main np' 'bar bar bar';
+    grid-template-columns: 20rem 0.5rem minmax(0, 1fr) 0.5rem 21rem;
+  }
+}
+@media (width >= 80rem) and (prefers-reduced-motion: no-preference) {
+  .app-frame {
+    transition: grid-template-columns 240ms cubic-bezier(0.4, 0, 1, 1);
+  }
+  .app-frame[data-now-playing='docked'] {
+    transition: grid-template-columns 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
-/* The playing row's equaliser bars (components/Equalizer.tsx). */
 @keyframes equalize {
   0%,
   100% {
@@ -195,10 +180,6 @@
   }
 }
 
-/*
- * Firefox only (-moz-appearance exists only there). Not set for Chrome: since Chrome 121 a
- * scrollbar-color or scrollbar-width turns the ::-webkit-scrollbar rules above off.
- */
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;

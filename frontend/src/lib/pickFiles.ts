@@ -1,7 +1,6 @@
 import { toast } from '@/lib/toast';
 import { checkFiles } from './uploadLimits';
 
-/** Checks the files, shows a toast per problem, and passes the good ones on. Also used for drops. */
 export function pickFiles(
   files: File[],
   accept: string[],

@@ -42,14 +42,8 @@ import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth';
 
-/** The round icon buttons of the bar: muted until hovered or active. */
 const ICON_BUTTON = 'relative size-10 rounded-full text-muted-foreground hover:text-foreground';
 
-/**
- * The top bar (SHADCN_PLAN S1): the wordmark and Home, the search field in the middle, then
- * invites and the account menu. Under 64rem a Menu button replaces the wordmark; its sheet holds
- * the navigation and Your library.
- */
 export function TopBar() {
   const loggedIn = useAuthStore((s) => s.status === 'authenticated');
   return (
@@ -127,7 +121,6 @@ function SearchField() {
   );
 }
 
-/** Under 64rem: the navigation and Your library in a sheet from the left. */
 function PhoneMenu() {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -159,7 +152,6 @@ function PhoneMenu() {
   );
 }
 
-/** The navigation links of the phone menu. */
 function NavLinks({ onNavigate }: { onNavigate: () => void }) {
   const user = useAuthStore((s) => s.user);
   const link = { onNavigate };
@@ -205,7 +197,6 @@ function MenuLink({ to, icon, label, end, onNavigate }: MenuLinkProps) {
   );
 }
 
-/** Invites with the number of pending ones (ADR-057); the badge pops in when the count changes. */
 function InvitesBell() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
   const count = invites.data?.length ?? 0;
@@ -239,10 +230,6 @@ function InvitesBell() {
   );
 }
 
-/**
- * The account button and its menu: Library, History, Invites, Studio or Admin, Settings, Log out.
- * shadcn's DropdownMenu: arrow keys move through it, Esc closes it and gives focus back.
- */
 function AccountMenu() {
   const user = useAuthStore((s) => s.user)!;
   const logout = useLogout();

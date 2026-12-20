@@ -18,6 +18,7 @@ import { PlayButton } from '@/components/PlayButton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { usePlaybackTime } from './usePlaybackTime';
 import { useTrackLike } from '@/features/library/useLikes';
 import { formatDuration } from '@/lib/format';
 import { fadeRise } from '@/lib/motion';
@@ -30,7 +31,6 @@ import { Queue } from './Queue';
 import { useMediaSession } from './useMediaSession';
 import { usePlayerShortcuts } from './usePlayerShortcuts';
 
-/** The global player bar (US-04). It lives in the app layout, so it survives page navigation. */
 export function PlayerBar() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
   usePlayerShortcuts();
@@ -44,7 +44,6 @@ export function PlayerBar() {
     );
   }
   return (
-    // Phones: the track and the buttons on one row, the transport and progress under them.
     <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-2 py-2 md:grid-cols-[1fr_2fr_1fr]">
       <NowPlaying />
       <div className="col-span-2 row-start-2 flex flex-col items-center gap-1 md:col-span-1 md:row-start-auto">
@@ -61,7 +60,6 @@ export function PlayerBar() {
   );
 }
 
-/** The bar's small round icon buttons; `on` marks a toggle that is active (primary colour). */
 function BarButton({ on, className, ...rest }: ComponentProps<typeof Button> & { on?: boolean }) {
   return (
     <Button
@@ -78,7 +76,6 @@ function BarButton({ on, className, ...rest }: ComponentProps<typeof Button> & {
   );
 }
 
-/** Cover, title and artist; a new track slides up and fades in (SHADCN_PLAN 5). */
 function NowPlaying() {
   const track = usePlayer((s) => s.queue[s.index]!.track);
   const previewOnly = usePlayer((s) => s.previewOnly);
@@ -155,7 +152,7 @@ function Controls() {
 }
 
 function Progress() {
-  const currentTime = usePlayer((s) => s.currentTime);
+  const currentTime = usePlaybackTime();
   const duration = usePlayer((s) => s.duration);
   const status = usePlayer((s) => s.status);
   const error = usePlayer((s) => s.error);
@@ -184,9 +181,9 @@ function Progress() {
       <span className="w-10 text-right">{formatDuration(currentTime)}</span>
       <Slider
         min={0}
-        max={Math.max(1, Math.floor(duration))}
+        max={Math.max(1, duration)}
         step={1}
-        value={[Math.floor(currentTime)]}
+        value={[Math.min(currentTime, duration)]}
         onValueChange={([seconds]) => playerStore.getState().seek(seconds!)}
         aria-label="Seek"
         aria-valuetext={`${formatDuration(currentTime)} of ${formatDuration(duration)}`}
@@ -210,7 +207,6 @@ function VolumeControl() {
       >
         {muted || volume === 0 ? <VolumeX /> : <Volume2 />}
       </BarButton>
-      {/* Phones set the volume with their own buttons; the mute button stays. */}
       <Slider
         min={0}
         max={100}
@@ -225,7 +221,6 @@ function VolumeControl() {
   );
 }
 
-/** Opens or closes the queue sheet. */
 function QueueToggle() {
   const open = useUiStore((s) => s.queueOpen);
   return (
@@ -240,10 +235,6 @@ function QueueToggle() {
   );
 }
 
-/**
- * Shows or hides the Now playing panel: beside the page on wide screens, over it on narrower
- * ones (each remembers its own state for the visit).
- */
 function NowPlayingToggle() {
   const docked = useDockedNowPlaying();
   const open = useUiStore((s) => (docked ? s.nowPlayingDocked : s.nowPlayingOverlay));

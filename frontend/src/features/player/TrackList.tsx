@@ -10,7 +10,7 @@ import { useRequireLogin } from '@/features/auth/useRequireLogin';
 import { useLikedIds, useToggleLike } from '@/features/library/useLikes';
 import { AddToMixtapeDialog } from '@/features/mixtapes/AddToMixtapeDialog';
 import { ReportDialog } from '@/features/report/ReportDialog';
-import { LIST_ROW } from '@/lib/styles';
+import { CURRENT_ROW, LIST_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { formatCount, formatDuration } from '@/lib/format';
 import { playerStore, usePlayer } from '@/stores/player';
@@ -18,22 +18,14 @@ import { toast } from '@/lib/toast';
 
 type Props = {
   tracks: TrackSummary[];
-  /** Number column: the album's track number, or the position in the list (charts, search). */
   numbering?: 'trackNumber' | 'position';
   showAlbum?: boolean;
-  /** False on an album by one artist: the artist is in the hero, featured artists still show. */
   showArtist?: boolean;
-  /** Play counts, only where they rank the list (charts, top tracks, search by plays). */
   showPlays?: boolean;
-  /** Ids that cannot be played (hidden, no audio): shown dimmed without a play button. */
   unavailableIds?: Set<string>;
-  /** Shown when there are no tracks. */
   empty?: string;
 };
 
-/**
- * A list of tracks. Playing one replaces the queue with this list, starting at that track (ADR-054).
- */
 export function TrackList({
   tracks,
   numbering = 'position',
@@ -112,16 +104,12 @@ function TrackRow({
   return (
     <li
       className={cn(
-        // Hover tints the row; the current row keeps a light tint (SHADCN_PLAN 5, track row).
         'group grid grid-cols-[2.5rem_1fr_auto] items-center gap-3 focus-within:bg-accent/60',
         LIST_ROW,
-        isCurrent && 'bg-accent/40',
+        isCurrent && CURRENT_ROW,
         !available && 'opacity-50',
       )}
     >
-      {/* The number is a sibling of the play button, not inside it: the button's name ("Play
-          <title>") would not contain its visible text, which screen reader users speaking
-          commands rely on (Lighthouse label-content-name-mismatch). */}
       <span className="relative grid h-8 place-items-center text-sm text-muted-foreground">
         <span
           aria-hidden={available && !isCurrent ? true : undefined}
@@ -133,7 +121,6 @@ function TrackRow({
         >
           {number}
         </span>
-        {/* The current row shows bouncing bars instead of its number until it is hovered. */}
         {isCurrent && (
           <Equalizer
             playing={isPlaying}
@@ -172,8 +159,6 @@ function TrackRow({
           )}
           {!available && <span className="ml-2 text-xs text-muted-foreground">(unavailable)</span>}
         </p>
-        {/* A flex row, so each part is cut short inside the column: inline links would run on
-            under the buttons beside it, which makes them hard to tap on a phone. */}
         <p className="flex min-w-0 text-sm whitespace-nowrap text-muted-foreground">
           {showArtist && (
             <Link to={`/artist/${track.artist.slug}`} className="truncate hover:underline">
@@ -187,7 +172,6 @@ function TrackRow({
             </span>
           )}
           {showAlbum && (
-            // Spacing, not a middle dot, between the parts (audit F9); hidden on phones.
             <Link
               to={`/album/${track.album.id}`}
               className="ml-3 hidden truncate hover:underline sm:inline"
@@ -207,7 +191,6 @@ function TrackRow({
           title={track.title}
           liked={liked}
           onToggle={requireLogin(() => toggleLike.mutate({ trackId: track.id, liked: !liked }))}
-          // Only liked hearts stay visible; the others show on hover, like the reference app.
           className={cn(
             !liked && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
           )}
@@ -231,7 +214,6 @@ type MenuProps = {
   onAddToMixtape: () => void;
 };
 
-/** The row's "more" menu: queue actions for playable tracks, then Report. */
 function TrackMenu({ track, available, onReport, onAddToMixtape }: MenuProps) {
   const queueItems: MoreItem[] = available
     ? [

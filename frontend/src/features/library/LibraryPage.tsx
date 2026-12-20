@@ -27,7 +27,6 @@ const TABS = [
 ] as const;
 type Tab = (typeof TABS)[number]['id'];
 
-/** The library (US-09): every library list, paginated, tab and page kept in the URL. */
 export function LibraryPage() {
   const [url, setUrl] = useSearchParams();
   const tab: Tab = TABS.some((t) => t.id === url.get('tab')) ? (url.get('tab') as Tab) : 'liked';
@@ -55,7 +54,6 @@ export function LibraryPage() {
 
 type ListProps = { page: number; onPage: (page: number) => void };
 
-/** Loads one page of a library list and renders loading, empty and pagination states around it. */
 function PagedList<T>({
   name,
   queryKey,
@@ -67,12 +65,10 @@ function PagedList<T>({
   skeleton,
 }: ListProps & {
   name: string;
-  /** Defaults to the library list key; mixtape lists use the my-mixtapes key, so their changes refresh them. */
   queryKey?: QueryKey;
   load: (page: number) => Promise<Paginated<T>>;
   empty: string;
   render: (items: T[]) => React.ReactNode;
-  /** The shape of the list while it loads. */
   skeleton: React.ReactNode;
 }) {
   const list = useQuery({

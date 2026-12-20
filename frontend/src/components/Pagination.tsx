@@ -3,7 +3,6 @@ import { Button } from '@/components/ui/button';
 
 type Props = { page: number; totalPages: number; onPage: (page: number) => void };
 
-/** Previous / next page under a list; hidden when everything fits on one page. */
 export function Pagination({ page, totalPages, onPage }: Props) {
   if (totalPages <= 1) return null;
   return (

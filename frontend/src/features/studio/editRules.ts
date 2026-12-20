@@ -1,15 +1,6 @@
 import type { ReleaseStatus } from '@/api/types';
 
-/**
- * What may change in each release status (PRODUCT_SPEC US-07, "Edit rules by status").
- * The UI uses it to show or disable controls; the server enforces the same rules with 409.
- */
-export type Change =
-  | 'details' // title, description and colour (the style is kept, not shown)
-  | 'structure' // genre, type, release date, cover; add, delete, replace and reorder tracks
-  | 'trackEdit' // track title, explicit, lyrics, featured artists
-  | 'visibility' // hide or unhide a track
-  | 'delete'; // delete the album
+export type Change = 'details' | 'structure' | 'trackEdit' | 'visibility' | 'delete';
 
 const ALLOWED: Record<Change, ReleaseStatus[]> = {
   details: ['DRAFT', 'PUBLISHED', 'REJECTED'],
@@ -22,7 +13,6 @@ const ALLOWED: Record<Change, ReleaseStatus[]> = {
 export const canChange = (status: ReleaseStatus, change: Change): boolean =>
   ALLOWED[change].includes(status);
 
-/** The owner's status actions: DRAFT -> submit, REJECTED -> reopen, PUBLISHED -> unpublish. */
 export function ownerAction(status: ReleaseStatus): 'submit' | 'reopen' | 'unpublish' | null {
   if (status === 'DRAFT') return 'submit';
   if (status === 'REJECTED') return 'reopen';

@@ -1,6 +1,5 @@
 import { request } from '../client';
 
-// Likes, saves and follows are idempotent PUT / DELETE calls that answer 204 (ARCHITECTURE 7.7).
 export const libraryApi = {
   likeTrack: (trackId: string, liked: boolean) =>
     request<void>(liked ? 'PUT' : 'DELETE', `/me/likes/tracks/${trackId}`),

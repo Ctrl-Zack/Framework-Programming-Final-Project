@@ -5,7 +5,6 @@ import { catalogApi } from '@/api/endpoints/catalog';
 import type { AlbumDetail } from '@/api/types';
 import { AlbumForm } from './AlbumForm';
 
-// Stands in for the artwork preview and remembers what it was asked to show.
 const preview = vi.hoisted(() => ({ props: null as Record<string, unknown> | null }));
 vi.mock('@/components/Artwork', () => ({
   Artwork: (props: Record<string, unknown>) => {

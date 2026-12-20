@@ -10,7 +10,6 @@ import { TextareaField } from '@/components/FormField';
 import { FormAlert } from '@/components/FormAlert';
 import { toast } from '@/lib/toast';
 
-// Mirrors the backend rules for POST /reports (US-08).
 const reportSchema = z.object({
   reason: z.enum(['COPYRIGHT', 'OFFENSIVE', 'SPAM', 'OTHER']),
   details: z.string().trim().max(1000, 'At most 1,000 characters'),
@@ -29,7 +28,6 @@ type Props = {
   onClose: () => void;
 };
 
-/** Report a track, album or mixtape to the admins. Open it by passing a target. */
 export function ReportDialog({ target, onClose }: Props) {
   return (
     <Modal open={target !== null} onClose={onClose} title="Report">

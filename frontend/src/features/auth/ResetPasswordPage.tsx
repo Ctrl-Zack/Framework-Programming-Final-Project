@@ -9,14 +9,12 @@ import { TextField } from '@/components/FormField';
 import { resetPasswordSchema, type ResetPasswordValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
 
-/** Opened from the link in the reset email (E2): /reset-password?token=... */
 export function ResetPasswordPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const form = useForm<ResetPasswordValues>({ resolver: zodResolver(resetPasswordSchema) });
   const reset = useMutation({
     mutationFn: (v: ResetPasswordValues) => authApi.resetPassword({ token, password: v.password }),
-    // The server logs out every session of the account, so this browser's session ends too.
     onSuccess: () => useAuthStore.getState().clear(),
   });
 
@@ -38,7 +36,6 @@ export function ResetPasswordPage() {
           noValidate
           className="flex flex-col gap-4"
         >
-          {/* 400 when the link is invalid, used or older than 1 hour. */}
           <FormAlert error={reset.error} />
           <TextField
             label="New password"

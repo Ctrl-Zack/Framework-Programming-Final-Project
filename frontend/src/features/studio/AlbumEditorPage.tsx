@@ -29,7 +29,6 @@ import { StatusBadge } from '@/components/StatusBadge';
 import { StatusTimeline } from './StatusTimeline';
 import { TracksSection } from './TracksSection';
 
-/** Release manager for one album (US-07, US-11). */
 export function AlbumEditorPage() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: queryKeys.album(id), queryFn: () => catalogApi.album(id) });
@@ -49,7 +48,6 @@ export function AlbumEditorPage() {
   return <Editor album={album.data} log={log.data ?? []} />;
 }
 
-/** After any change: the album, its timeline, the release lists and the dashboard may differ. */
 function useRefresh(albumId: string) {
   const queryClient = useQueryClient();
   return (album?: AlbumDetail) => {
@@ -57,7 +55,6 @@ function useRefresh(albumId: string) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.statusLog(albumId) });
     void queryClient.invalidateQueries({ queryKey: queryKeys.myAlbums });
     void queryClient.invalidateQueries({ queryKey: queryKeys.analytics });
-    // Lists that show this album's artwork (home, library) pick up a new colour.
     void queryClient.invalidateQueries({ queryKey: queryKeys.newReleases });
     void queryClient.invalidateQueries({ queryKey: queryKeys.libraryAll });
     return album
@@ -117,7 +114,6 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
 
       <Section title="Details">
         <FormAlert error={save.error} />
-        {/* key: a saved album remounts the form, so its "changed" state starts fresh. */}
         <AlbumForm
           key={JSON.stringify([
             album.title,
@@ -139,7 +135,6 @@ function Editor({ album, log }: { album: AlbumDetail; log: StatusLogEntry[] }) {
   );
 }
 
-/** Why the album is locked, or what the artist should do next; nothing for a draft or a live album. */
 function StatusNotice({ status, log }: { status: ReleaseStatus; log: StatusLogEntry[] }) {
   const last = [...log].reverse().find((e) => e.to === status);
   if (status === 'REJECTED')
@@ -173,7 +168,6 @@ function StatusNotice({ status, log }: { status: ReleaseStatus; log: StatusLogEn
   return null;
 }
 
-/** The one status action this status allows, plus delete when the rules allow it. */
 function StatusActions({
   album,
   onChanged,
@@ -229,7 +223,6 @@ type ActionDialogProps = {
   onDone: (a?: AlbumDetail) => Promise<unknown>;
 };
 
-/** Submit needs the rights confirmation; a 422 lists everything still missing. */
 function SubmitDialog({ album, open, onClose, onDone }: ActionDialogProps) {
   const [rights, setRights] = useState(false);
   const submit = useMutation({
@@ -319,7 +312,6 @@ function DeleteDialog({ album, open, onClose }: Omit<ActionDialogProps, 'onDone'
   );
 }
 
-/** Album cover: JPEG, PNG or WebP up to 5 MB, at least 500x500 and nearly square (checked by the server). */
 function CoverUpload({
   album,
   onUploaded,

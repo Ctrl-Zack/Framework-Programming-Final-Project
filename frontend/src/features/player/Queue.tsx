@@ -10,14 +10,11 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { formatDuration } from '@/lib/format';
+import { CURRENT_ROW } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { playerStore, usePlayer } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
 
-/**
- * The queue (SHADCN_PLAN S1): a sheet from the right with what plays now and next. Click a row to
- * jump to it; removed rows fade out and the rest glide up.
- */
 export function Queue() {
   const open = useUiStore((s) => s.queueOpen);
   const queue = usePlayer((s) => s.queue);
@@ -45,7 +42,7 @@ export function Queue() {
               key={item.key}
               className={cn(
                 'flex items-center gap-2 rounded-md p-1.5 transition-colors hover:bg-accent/60',
-                i === index && 'bg-accent/40',
+                i === index && CURRENT_ROW,
               )}
             >
               <button
@@ -70,7 +67,6 @@ export function Queue() {
                     {i === index && <span className="sr-only">Now playing: </span>}
                     {item.track.title}
                   </span>
-                  {/* Read as "Bus Ride, Pita Kaset". */}
                   <span className="sr-only">, </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {item.track.artist.artistName}

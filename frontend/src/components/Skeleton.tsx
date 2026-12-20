@@ -1,15 +1,9 @@
 import { Skeleton } from '@/components/ui/skeleton';
 
-/**
- * Loading placeholders shaped like what is coming (ADR-072), so the page does not jump when the
- * data arrives. Built on shadcn's Skeleton (a pulse that stops with reduced motion). They are
- * decoration: `QueryState` announces "Loading …" for screen readers.
- */
 export function Bone({ className }: { className?: string }) {
   return <Skeleton aria-hidden="true" className={className} />;
 }
 
-/** A grid of cards (albums, mixtapes) or round artist cards. */
 export function CardGridSkeleton({
   count = 6,
   round = false,
@@ -30,7 +24,6 @@ export function CardGridSkeleton({
   );
 }
 
-/** Rows of a track list. */
 export function TrackListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
     <div className="flex flex-col">
@@ -48,7 +41,6 @@ export function TrackListSkeleton({ rows = 6 }: { rows?: number }) {
   );
 }
 
-/** Table rows (studio and admin lists). */
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-2">
@@ -59,7 +51,6 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   );
 }
 
-/** A row of figure cards (dashboards); `className` sets the cards' height. */
 export function FiguresSkeleton({
   count = 4,
   className = 'h-28',
@@ -76,7 +67,6 @@ export function FiguresSkeleton({
   );
 }
 
-/** A detail page: the artwork, a title block, then a track list (album, artist, mixtape, editor). */
 export function PageSkeleton() {
   return (
     <div className="flex flex-col gap-8">

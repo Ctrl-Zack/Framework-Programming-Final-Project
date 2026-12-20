@@ -18,10 +18,6 @@ import {
 
 const PAGE_SIZE = 20;
 
-/**
- * One chip's list, a page at a time. The keys sit under the library and my-mixtapes keys, so
- * saving an album, following an artist or editing a mixtape anywhere refreshes the panel too.
- */
 function source(chip: Chip, myId: string | undefined) {
   switch (chip) {
     case 'mixtapes':
@@ -43,16 +39,10 @@ function source(chip: Chip, myId: string | undefined) {
   }
 }
 
-/** A page of API items as panel rows, with its paging data. */
 function rows<T>(page: Paginated<T>, toRow: (item: T) => CollectionRow) {
   return { rows: page.data.map(toRow), meta: page.meta };
 }
 
-/**
- * The collection panel's list. The API has no search or sort for these lists, so while a filter
- * or A-Z is on, the rest of the list loads (up to LOAD_CAP rows) and the browser does both.
- * Otherwise "Show more" loads the next page.
- */
 export function useCollection(chip: Chip, filter: string, sort: Sort) {
   const myId = useAuthStore((s) => s.user?.id);
   const { key, load } = source(chip, myId);
@@ -70,7 +60,6 @@ export function useCollection(chip: Chip, filter: string, sort: Sort) {
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = query;
   const belowCap = loaded.length < LOAD_CAP;
 
-  // One page after another until the whole list (or the cap) is in.
   useEffect(() => {
     if (wantsAll && hasNextPage && !isFetchingNextPage && belowCap) void fetchNextPage();
   }, [wantsAll, hasNextPage, isFetchingNextPage, belowCap, fetchNextPage]);
@@ -79,9 +68,7 @@ export function useCollection(chip: Chip, filter: string, sort: Sort) {
     query,
     rows: arrangeRows(loaded, filter, sort),
     total,
-    /** Filtering or sorting, but the list was longer than the cap: say only part was searched. */
     capped: wantsAll && total > LOAD_CAP,
-    /** Still loading pages to filter or sort. */
     loadingAll: wantsAll && hasNextPage && belowCap,
   };
 }

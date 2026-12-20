@@ -79,7 +79,6 @@ describe('NowPlayingPanel', () => {
     expect(screen.getByText('1 follower')).toBeInTheDocument();
     const next = screen.getByRole('heading', { name: 'Next in queue' }).parentElement!
       .parentElement!;
-    // The names leave out the artwork (aria-hidden). jsdom drops the space after the comma.
     expect(within(next).getAllByRole('listitem')).toHaveLength(3);
     for (const title of ['Bus Ride', 'Rain Loop', 'Night Shift'])
       expect(

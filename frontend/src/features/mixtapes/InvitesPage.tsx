@@ -14,7 +14,6 @@ import { formatDateTime } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import { PageTitle } from '@/components/PageTitle';
 
-/** Pending mixtape invites with accept and decline (US-06, ADR-057). */
 export function InvitesPage() {
   const invites = useQuery({ queryKey: queryKeys.invites, queryFn: playlistsApi.invites });
   return (
@@ -31,7 +30,6 @@ export function InvitesPage() {
           When someone invites you to a mixtape, it shows up here.
         </EmptyState>
       )}
-      {/* An accepted or declined invite fades out; the ones below move up. */}
       <AnimatedList className="flex flex-col gap-3">
         {invites.data?.map((invite) => (
           <AnimatedItem key={invite.playlist.id}>
@@ -57,7 +55,6 @@ function InviteRow({ invite }: { invite: Invite }) {
       toast(`You joined ${playlist.title}`);
       navigate(`/mixtape/${playlist.id}`);
     },
-    // For example, the owner withdrew the invite meanwhile.
     onError: (err) => toast(err.message, 'error'),
   });
   const decline = useMutation({

@@ -7,7 +7,6 @@ import type { Me, PlaylistSummary } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
 import { Collection } from './Collection';
 
-// 25 mixtapes over two pages of 20; "Tape 25" is only on the second page.
 const ALL = Array.from(
   { length: 25 },
   (_, i) =>
@@ -73,7 +72,6 @@ describe('Collection (Your library)', () => {
     await userEvent.type(screen.getByLabelText('Filter your mixtapes'), 'tape 25');
     expect(await screen.findByRole('link', { name: /Tape 25/ })).toBeInTheDocument();
     expect(mine).toHaveBeenCalledWith('all', 2, 20);
-    // Only the match is listed; Liked tracks is not pinned while filtering.
     expect(screen.queryByRole('link', { name: /^Tape 2,/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Liked tracks/ })).not.toBeInTheDocument();
   });

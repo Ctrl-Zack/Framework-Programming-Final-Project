@@ -4,7 +4,6 @@ import { plural } from '@/lib/format';
 import { Artwork } from './Artwork';
 import { MediaCard } from './MediaCard';
 
-/** An album: links to the album page. */
 export function AlbumCard({ album }: { album: AlbumSummary }) {
   return (
     <MediaCard
@@ -41,7 +40,6 @@ export function PlaylistCard({ playlist }: { playlist: PlaylistSummary }) {
   );
 }
 
-/** A person's round picture, or the first letter of the name when there is none. */
 export function Avatar({
   name,
   url,
@@ -54,7 +52,6 @@ export function Avatar({
   return <Artwork src={url} name={name} shape="round" className={className} />;
 }
 
-/** Responsive grid for cards. */
 export function CardGrid({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-1 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">

@@ -4,10 +4,6 @@ export const SEARCH_TYPES: SearchType[] = ['all', 'tracks', 'albums', 'artists',
 
 type SortOption = { value: string; label: string; order: 'asc' | 'desc' };
 
-/**
- * Sort options per type (ARCHITECTURE 7.5); the first one is the API default. `order` is the
- * direction the API uses when none is given (counts and dates high first, text and length A-Z).
- */
 export const SORTS: Record<Exclude<SearchType, 'all'>, SortOption[]> = {
   tracks: [
     { value: 'popularity', label: 'Most played', order: 'desc' },
@@ -36,10 +32,6 @@ const int = (value: string | null): number | undefined => {
   return Number.isInteger(n) ? n : undefined;
 };
 
-/**
- * Reads the search state from the URL (the URL is the single source of truth, so results can be
- * shared and the back button works). Unknown or malformed values are ignored.
- */
 export function readSearch(url: URLSearchParams): { type: SearchType; params: SearchParams } {
   const rawType = url.get('type') as SearchType | null;
   const type = rawType && SEARCH_TYPES.includes(rawType) ? rawType : 'all';
@@ -60,7 +52,6 @@ export function readSearch(url: URLSearchParams): { type: SearchType; params: Se
     page: Math.max(1, int(url.get('page')) ?? 1),
   };
   if (params.genreId?.length === 0) delete params.genreId;
-  // Filters only exist for tracks (US-03); sorts depend on the type.
   if (type !== 'tracks') {
     for (const key of [
       'genreId',
@@ -78,14 +69,12 @@ export function readSearch(url: URLSearchParams): { type: SearchType; params: Se
     delete params.order;
     delete params.page;
   } else if (params.sort && !SORTS[type].some((s) => s.value === params.sort)) delete params.sort;
-  // Drop keys whose value is undefined, so equal searches give equal query keys.
   return {
     type,
     params: Object.fromEntries(Object.entries(params).filter(([, v]) => v !== undefined)),
   };
 }
 
-/** Writes a search state back to URL parameters (repeated `genreId`, empty values left out). */
 export function writeSearch(type: SearchType, params: SearchParams): URLSearchParams {
   const url = new URLSearchParams();
   if (type !== 'all') url.set('type', type);
@@ -97,11 +86,6 @@ export function writeSearch(type: SearchType, params: SearchParams): URLSearchPa
   return url;
 }
 
-/**
- * `placeholderData` for the search query: keeps the previous result while the next page loads,
- * but only within the same tab. Another tab's result has a different shape (artists are not
- * mixtapes), so a tab switch shows the skeleton instead. The query key is ['search', type, params].
- */
 export const sameTabPlaceholder =
   (type: SearchType) =>
   <T>(prev: T | undefined, prevQuery?: { queryKey: readonly unknown[] }): T | undefined =>

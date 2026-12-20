@@ -13,7 +13,6 @@ type Props = {
   hint: string;
 };
 
-/** A drop area for files, with a button for people who do not drag (keyboard, touch). */
 export function UploadDropzone({ accept, maxBytes, maxFiles, onFiles, disabled, hint }: Props) {
   const [over, setOver] = useState(false);
   const onDrop = (e: DragEvent) => {
@@ -24,7 +23,7 @@ export function UploadDropzone({ accept, maxBytes, maxFiles, onFiles, disabled, 
   return (
     <div
       onDragOver={(e) => {
-        e.preventDefault(); // allows dropping
+        e.preventDefault();
         setOver(true);
       }}
       onDragLeave={() => setOver(false)}

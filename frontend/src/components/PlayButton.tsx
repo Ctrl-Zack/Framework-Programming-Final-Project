@@ -7,15 +7,9 @@ import { cn } from '@/lib/utils';
 
 type Props = Omit<ComponentProps<typeof Button>, 'children' | 'size' | 'variant'> & {
   playing: boolean;
-  /** md: the player bar; lg: page headers. */
   size?: 'md' | 'lg';
 };
 
-/**
- * The round play / pause button in the primary colour (SHADCN_PLAN 5). The icons cross-fade with a small scale
- * when the state changes, and the button sinks a little while pressed. The caller sets the
- * aria-label ("Play", "Pause", "Play Side A Stories").
- */
 export function PlayButton({ playing, size = 'md', className, ...rest }: Props) {
   const Icon = playing ? Pause : Play;
   return (

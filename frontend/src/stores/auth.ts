@@ -1,13 +1,11 @@
 import { create } from 'zustand';
 import type { AuthResponse, Me } from '@/api/types';
 
-/** `loading` only while the app checks the refresh cookie on start-up. */
 export type AuthStatus = 'loading' | 'authenticated' | 'anonymous';
 
 type AuthState = {
   status: AuthStatus;
   user: Me | null;
-  /** The access token lives only here, in memory; never in localStorage (FRONTEND_PLAN 5.2). */
   accessToken: string | null;
   setSession: (session: AuthResponse) => void;
   setUser: (user: Me) => void;

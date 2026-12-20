@@ -4,16 +4,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { cn } from '@/lib/utils';
 
 type Props = Omit<ComponentProps<typeof Button>, 'children' | 'size' | 'variant' | 'aria-label'> & {
-  /** What the button does: its accessible name and the tooltip on hover and focus. */
   label: string;
-  /** The icon. */
   children: ReactNode;
 };
 
-/**
- * A small ghost button with only an icon (row actions in the studio). Its label is the
- * accessible name and also shows as a tooltip, so sighted users can see what the icon does.
- */
 export function IconButton({ label, children, className, ...button }: Props) {
   return (
     <Tooltip>

@@ -7,7 +7,6 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 type Choice<T extends string> = { value: T; label: ReactNode; disabled?: boolean };
 
 type RadioProps<T extends string> = {
-  /** The question, read as the group's name ("Who can see it"). */
   legend: string;
   options: Choice<T>[];
   value: T;
@@ -15,10 +14,6 @@ type RadioProps<T extends string> = {
   error?: string;
 };
 
-/**
- * One answer out of a few, as radio buttons (shadcn RadioGroup): a mixtape's visibility, a report's
- * reason. Arrow keys move between the answers. Use it through React Hook Form's `Controller`.
- */
 export function RadioChoices<T extends string>({
   legend,
   options,
@@ -52,7 +47,6 @@ type CheckboxProps = {
   disabled?: boolean;
 };
 
-/** A labelled checkbox (shadcn Checkbox); use it through React Hook Form's `Controller`. */
 export function CheckboxField({ label, checked, onChange, disabled }: CheckboxProps) {
   const id = useId();
   return (

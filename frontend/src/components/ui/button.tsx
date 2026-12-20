@@ -53,7 +53,6 @@ function Button({
 }: React.ComponentProps<'button'> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
-    /** Ritmo: a request is running; the button is disabled, busy, and shows a spinner. */
     loading?: boolean;
   }) {
   const Comp = asChild ? Slot.Root : 'button';
@@ -68,12 +67,10 @@ function Button({
       aria-busy={loading || undefined}
       {...props}
     >
-      {/* Slot needs exactly one child, so the spinner is only added to a real button. */}
       {asChild ? (
         children
       ) : (
         <>
-          {/* Decoration: aria-busy tells screen readers, and the name stays the label. */}
           {loading && <Spinner data-icon="inline-start" aria-hidden="true" />}
           {children}
         </>

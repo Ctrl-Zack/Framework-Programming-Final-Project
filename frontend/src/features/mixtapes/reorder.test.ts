@@ -39,7 +39,6 @@ describe('isCollaborative', () => {
 
   it('is true with collaborators, or with an entry someone else added', () => {
     expect(isCollaborative(mixtape(1, [owner]))).toBe(true);
-    // A viewer sees no collaborator list, but the entries still tell.
     expect(isCollaborative(mixtape(0, [owner, friend]))).toBe(true);
   });
 });

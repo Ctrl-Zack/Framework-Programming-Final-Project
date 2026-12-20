@@ -23,7 +23,6 @@ import { TYPE_LABEL } from '@/lib/labels';
 import { formatLength, formatYear, plural } from '@/lib/format';
 import { toast } from '@/lib/toast';
 
-/** Album page (FRONTEND_PLAN 6, R3): header with the cover, play, save, report in "more", tracks. */
 export function AlbumPage() {
   const { id = '' } = useParams();
   const album = useQuery({ queryKey: queryKeys.album(id), queryFn: () => catalogApi.album(id) });
@@ -41,7 +40,6 @@ export function AlbumPage() {
 
 function Album({ album }: { album: AlbumDetail }) {
   const tracks = album.tracks.map((t) => toTrackSummary(album, t));
-  // Owners and admins also see hidden tracks and tracks without audio; those cannot be played.
   const unavailable = new Set(
     album.tracks.filter((t) => t.hidden || t.hasAudio === false).map((t) => t.id),
   );
@@ -49,7 +47,6 @@ function Album({ album }: { album: AlbumDetail }) {
   const playback = useListPlayback(playable);
   const [reporting, setReporting] = useState(false);
   const requireLogin = useRequireLogin();
-  // Audit F8: the artist under each row only when a track is by someone else.
   const oneArtist = tracks.every((t) => t.artist.id === album.artist.id);
 
   return (
@@ -122,7 +119,6 @@ function Album({ album }: { album: AlbumDetail }) {
   );
 }
 
-/** Save or unsave the album (idempotent PUT / DELETE); `saved` is null for guests. */
 function SaveButton({ album }: { album: AlbumDetail }) {
   const queryClient = useQueryClient();
   const requireLogin = useRequireLogin();
@@ -139,7 +135,6 @@ function SaveButton({ album }: { album: AlbumDetail }) {
     onError: () => toast('Could not update your library. Try again.', 'error'),
   });
   const saved = album.saved === true;
-  // An icon toggle beside Play (audit F7); the name says what pressing it means.
   return (
     <Button
       type="button"

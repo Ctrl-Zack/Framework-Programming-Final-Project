@@ -1,7 +1,6 @@
+/// <reference lib="dom" />
 import { expect, test } from '@playwright/test';
 import { LISTENER, logIn } from './helpers.ts';
-
-// Layout checks that need a real browser (jsdom has no CSS grid).
 
 test('phone: the page fills the width and the player bar stays at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -10,8 +9,7 @@ test('phone: the page fills the width and the player bar stays at the bottom', a
 
   const pageBox = (await page.locator('#main').boundingBox())!;
   const barBox = (await page.getByRole('contentinfo', { name: 'Player' }).boundingBox())!;
-  const MARGIN = 8; // .app-frame padding
-  // Your library is in the Menu sheet on phones, so the page takes the full width.
+  const MARGIN = 8;
   await expect(page.getByRole('complementary', { name: 'Your library' })).toHaveCount(0);
   expect(pageBox.x).toBe(MARGIN);
   expect(pageBox.width).toBe(390 - 2 * MARGIN);
@@ -19,7 +17,6 @@ test('phone: the page fills the width and the player bar stays at the bottom', a
   expect(pageBox.y + pageBox.height).toBeLessThanOrEqual(barBox.y);
 });
 
-/** Starts the first trending track on Home. */
 async function playFirst(page: import('@playwright/test').Page) {
   await page
     .getByRole('button', { name: /^Play / })
@@ -46,14 +43,39 @@ test('laptop: Your library, the page and Now playing side by side; Now playing c
   expect(mainBox.x + mainBox.width).toBeLessThanOrEqual(npBox.x);
   expect(npBox.x + npBox.width).toBeLessThanOrEqual(1440);
 
-  // Closing gives its column to the page; the bar's toggle brings it back.
   await nowPlaying.getByRole('button', { name: 'Close Now playing' }).click();
-  await expect(nowPlaying).toHaveCount(0); // after its slide-out
+  await expect(nowPlaying).toHaveCount(0);
   expect((await main.boundingBox())!.width).toBeGreaterThan(mainBox.width);
   const toggle = page.getByRole('button', { name: 'Now playing' });
   await expect(toggle).toBeFocused();
   await toggle.click();
   await expect(nowPlaying).toBeVisible();
+});
+
+test('1280 x 800: opening and closing Now playing never gives the page a scrollbar', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await logIn(page, LISTENER);
+  await playFirst(page);
+  const toggle = page.getByRole('button', { name: 'Now playing', exact: true });
+
+  const scrollbars = page.evaluate(async () => {
+    const d = document.documentElement;
+    const seen = new Set<string>();
+    const until = performance.now() + 2500;
+    while (performance.now() < until) {
+      await new Promise((r) => requestAnimationFrame(r));
+      if (d.scrollWidth > d.clientWidth) seen.add('horizontal');
+      if (d.scrollHeight > d.clientHeight) seen.add('vertical');
+    }
+    return [...seen];
+  });
+  await toggle.click();
+  await expect(page.getByRole('complementary', { name: 'Now playing' })).toHaveCount(0);
+  await toggle.click();
+  await expect(page.getByRole('complementary', { name: 'Now playing' })).toBeVisible();
+  expect(await scrollbars).toEqual([]);
 });
 
 test('1100 px: Now playing opens in a sheet over the page, Esc closes it and focus goes back', async ({
@@ -63,9 +85,8 @@ test('1100 px: Now playing opens in a sheet over the page, Esc closes it and foc
   await logIn(page, LISTENER);
   await playFirst(page);
 
-  // A modal sheet here (shadcn Sheet), so it is a dialog rather than a side panel.
   const nowPlaying = page.getByRole('dialog', { name: 'Now playing' });
-  await expect(nowPlaying).toHaveCount(0); // closed until opened on narrower screens
+  await expect(nowPlaying).toHaveCount(0);
   const toggle = page.getByRole('button', { name: 'Now playing' });
   await toggle.click();
   await expect(nowPlaying).toBeVisible();

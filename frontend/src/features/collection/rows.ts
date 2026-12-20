@@ -1,7 +1,6 @@
 import type { AlbumSummary, ArtistSummary, PlaylistSummary } from '@/api/types';
 import { plural } from '@/lib/format';
 
-/** The chips of Your library; exactly one is active. */
 export type Chip = 'mixtapes' | 'albums' | 'artists';
 export const CHIPS: { id: Chip; label: string }[] = [
   { id: 'mixtapes', label: 'Mixtapes' },
@@ -9,25 +8,18 @@ export const CHIPS: { id: Chip; label: string }[] = [
   { id: 'artists', label: 'Artists' },
 ];
 
-/** 'recent' keeps the server's order; 'az' sorts by name. */
 export type Sort = 'recent' | 'az';
 
-/** The most rows loaded to filter or sort a list (10 pages of 20). */
 export const LOAD_CAP = 200;
 
-/** One row of the panel, whatever it points to. */
 export type CollectionRow = {
   id: string;
   title: string;
   meta: string;
   to: string;
-  /** The item's colour, the artwork's fallback (mixtapes, albums); artists have none. */
   color?: string;
-  /** Cover or artist picture; null shows the first letter. */
   imageUrl: string | null;
-  /** Artists: a round picture. */
   round?: boolean;
-  /** What the filter looks in: the name plus the artist or owner. */
   keywords: string;
 };
 
@@ -61,7 +53,6 @@ export const artistRow = (a: ArtistSummary): CollectionRow => ({
   keywords: a.artistName,
 });
 
-/** The rows whose name, artist or owner contains the text (any case), in the chosen order. */
 export function arrangeRows(rows: CollectionRow[], filter: string, sort: Sort): CollectionRow[] {
   const needle = filter.trim().toLocaleLowerCase();
   const found = needle

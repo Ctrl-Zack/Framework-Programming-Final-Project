@@ -15,21 +15,15 @@ import { playerStore, usePlayer } from '@/stores/player';
 import { useUiStore } from '@/stores/ui';
 
 const NEXT_SHOWN = 3;
-const ARTIST_STALE_MS = 5 * 60_000; // the artist does not change while a track plays
+const ARTIST_STALE_MS = 5 * 60_000;
 
 type Props = {
-  /** In the sheet over the page (narrower screens): the close button takes the focus. */
   overlay: boolean;
   onClose: () => void;
 };
 
-/**
- * The Now playing panel (SHADCN_PLAN S1): the cover, the title and artist, a like button, About
- * the artist and the next tracks in the queue. A new track fades and rises in.
- */
 export function NowPlayingPanel({ overlay, onClose }: Props) {
   const track = usePlayer((s) => s.queue[s.index]?.track);
-  // A plain block: the <aside> or sheet around it is the landmark.
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between pl-1">
@@ -39,7 +33,6 @@ export function NowPlayingPanel({ overlay, onClose }: Props) {
           size="icon"
           onClick={onClose}
           aria-label="Close Now playing"
-          // Opened over the page: focus moves into it, and Esc or this button gives it back.
           autoFocus={overlay}
           className="rounded-full text-muted-foreground hover:text-foreground"
         >
@@ -86,7 +79,6 @@ function Playing({ track }: { track: TrackSummary }) {
             {track.artist.artistName}
           </Link>
         </div>
-        {/* Signed-in users only: guests like from a track list, which asks them to log in. */}
         {like && <LikeButton title={track.title} liked={like.liked} onToggle={like.toggle} />}
       </div>
       <AboutArtist slug={track.artist.slug} />
@@ -101,7 +93,7 @@ function AboutArtist({ slug }: { slug: string }) {
     queryFn: () => catalogApi.artist(slug),
     staleTime: ARTIST_STALE_MS,
   });
-  if (!artist.data) return null; // a side note: no spinner, no error line for it
+  if (!artist.data) return null;
   const a = artist.data;
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-secondary/60 p-4">

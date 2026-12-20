@@ -1,10 +1,6 @@
 import { useEffect } from 'react';
 import { playerStore, usePlayer } from '@/stores/player';
 
-/**
- * Media Session API: the operating system's media controls and lock screen show the track and
- * can play, pause, stop, skip and go back (FRONTEND_PLAN 5.3).
- */
 export function useMediaSession() {
   const track = usePlayer((s) => s.queue[s.index]?.track);
 

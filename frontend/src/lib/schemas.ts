@@ -1,9 +1,5 @@
 import { z } from 'zod';
 
-// These mirror the backend DTOs (backend/src/auth/dto), so most mistakes are caught before
-// the request. The server still validates everything; its messages are shown if it disagrees.
-
-// The symbol set of class-validator's IsStrongPassword, which the backend uses.
 const SYMBOL = /[-#!$@£%^&*()_+|~=`{}[\]:";'<>?,./\\ ]/;
 
 export const passwordRule = z
@@ -27,7 +23,6 @@ export const registerSchema = z.object({
   username: z.string().regex(/^[a-zA-Z0-9_]{3,20}$/, '3-20 letters, digits or underscores'),
   displayName: z.string().trim().min(1, 'Enter a display name').max(50, 'At most 50 characters'),
   password: passwordRule,
-  // Optional: filled in only when registering as an artist.
   artistName: z
     .string()
     .trim()
@@ -43,7 +38,6 @@ export type RegisterValues = z.infer<typeof registerSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordValues = z.infer<typeof resetPasswordSchema>;
 
-// Mixtapes (US-05): title 1-100, description up to 500, hex colour.
 export const mixtapeSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(100, 'At most 100 characters'),
   description: z.string().trim().max(500, 'At most 500 characters'),
@@ -52,7 +46,6 @@ export const mixtapeSchema = z.object({
   allowDuplicates: z.boolean(),
 });
 
-// Profile (US-12): display name 1-50, bio up to 300.
 export const profileSchema = z.object({
   displayName: z.string().trim().min(1, 'Enter a display name').max(50, 'At most 50 characters'),
   bio: z.string().trim().max(300, 'At most 300 characters'),
@@ -65,7 +58,6 @@ export const artistNameSchema = z.object({
 export type MixtapeValues = z.infer<typeof mixtapeSchema>;
 export type ProfileValues = z.infer<typeof profileSchema>;
 
-// Studio album (ARCHITECTURE 7.2): title 1-120, description up to 2000.
 export const albumSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(120, 'At most 120 characters'),
   type: z.enum(['SINGLE', 'EP', 'ALBUM']),
@@ -76,7 +68,6 @@ export const albumSchema = z.object({
   cassetteStyle: z.enum(['CLASSIC', 'CHROME', 'METAL', 'CLEAR']),
 });
 
-// Track fields: title 1-120, lyrics up to 10,000.
 export const trackSchema = z.object({
   title: z.string().trim().min(1, 'Enter a title').max(120, 'At most 120 characters'),
   explicit: z.boolean(),
@@ -86,7 +77,6 @@ export const trackSchema = z.object({
 export type AlbumValues = z.infer<typeof albumSchema>;
 export type TrackValues = z.infer<typeof trackSchema>;
 
-// Admin moderation (ReasonDto): reject and take-down reasons are 10-500 characters.
 export const reasonSchema = z.object({
   reason: z
     .string()
@@ -94,7 +84,6 @@ export const reasonSchema = z.object({
     .min(10, 'At least 10 characters, so the artist knows what to fix')
     .max(500, 'At most 500 characters'),
 });
-// Report resolution note (ResolveReportDto): optional, up to 500.
 export const resolveSchema = z.object({
   status: z.enum(['DISMISSED', 'ACTION_TAKEN']),
   note: z.string().trim().max(500, 'At most 500 characters'),

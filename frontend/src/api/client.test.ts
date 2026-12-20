@@ -5,7 +5,6 @@ import type { Me } from './types';
 
 const user = { id: 'u1', username: 'tester', displayName: 'Tester' } as Me;
 
-/** A fake Response with a JSON body. */
 const json = (status: number, body: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), {
     status,
@@ -73,7 +72,7 @@ describe('api client', () => {
     );
 
     await expect(request('GET', '/admin/stats')).rejects.toBeInstanceOf(ApiError);
-    expect(fetchMock).toHaveBeenCalledTimes(3); // request, refresh, retry
+    expect(fetchMock).toHaveBeenCalledTimes(3);
     expect(expired).toHaveBeenCalledTimes(1);
   });
 

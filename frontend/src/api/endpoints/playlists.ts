@@ -6,7 +6,6 @@ import { toQuery } from './browse';
 export type Visibility = PlaylistSummary['visibility'];
 export type CollaboratorRole = Collaborator['role'];
 
-/** Body of POST /playlists and PATCH /playlists/:id (ARCHITECTURE 7.6). */
 export type PlaylistFields = {
   title: string;
   description?: string;
@@ -37,7 +36,6 @@ export const playlistsApi = {
     request<Collaborator>('POST', `/playlists/${id}/collaborators`, { body: { username, role } }),
   changeRole: (id: string, userId: string, role: CollaboratorRole) =>
     request<Collaborator>('PATCH', `/playlists/${id}/collaborators/${userId}`, { body: { role } }),
-  /** The owner removes a collaborator, or a collaborator leaves (their own id). */
   removeCollaborator: (id: string, userId: string) =>
     request<void>('DELETE', `/playlists/${id}/collaborators/${userId}`),
 

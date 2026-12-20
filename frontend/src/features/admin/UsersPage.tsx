@@ -28,7 +28,6 @@ import { useSetSuspended } from './useModeration';
 const ROLE_LABEL: Record<Role, string> = { LISTENER: 'Listener', ARTIST: 'Artist', ADMIN: 'Admin' };
 const ROLES = Object.keys(ROLE_LABEL) as Role[];
 
-/** Users with search and filters; suspend and unsuspend (US-08). */
 export function UsersPage() {
   const [url, setUrl] = useSearchParams();
   const filters: UserFilters = {
@@ -136,7 +135,6 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
           </span>
           {user.suspended && <Badge variant="destructive">Suspended</Badge>}
         </p>
-        {/* Separate items, not a dot-joined string (audit F9). */}
         <ul className="flex flex-wrap gap-x-3 text-muted-foreground">
           <li className="truncate">{user.email}</li>
           <li>{ROLE_LABEL[user.role]}</li>
@@ -144,7 +142,6 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
           <li>Joined {formatDate(user.createdAt.slice(0, 10))}</li>
         </ul>
       </div>
-      {/* Admins cannot suspend themselves (the API answers 409). */}
       {user.id === me ? (
         <span className="text-muted-foreground">You</span>
       ) : (
@@ -156,16 +153,15 @@ function UserRow({ user, onChange }: { user: AdminUser; onChange: () => void }) 
   );
 }
 
-/** Asks before a suspend or unsuspend; the row's user is the target. */
 function SuspendDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const change = useSetSuspended(onClose);
-  const shown = useLastValue(user); // keeps its wording while it fades out
+  const shown = useLastValue(user);
   const suspending = !shown?.suspended;
   return (
     <ConfirmDialog
       open={user !== null}
       onClose={() => {
-        change.reset(); // a later dialog does not show this one's error
+        change.reset();
         onClose();
       }}
       title={suspending ? 'Suspend user' : 'Unsuspend user'}

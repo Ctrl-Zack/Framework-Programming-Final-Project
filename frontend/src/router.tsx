@@ -29,7 +29,6 @@ import {
   UsersPage,
 } from '@/lazyPages';
 
-// Routes from FRONTEND_PLAN section 6.
 export const router = createBrowserRouter([
   {
     element: <AuthLayout />,

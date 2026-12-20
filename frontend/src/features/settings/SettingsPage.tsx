@@ -23,10 +23,9 @@ import { useAuthStore } from '@/stores/auth';
 import { toast } from '@/lib/toast';
 import { PageTitle } from '@/components/PageTitle';
 
-/** Account settings (US-12). Each section saves on its own. */
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
-  if (!user) return null; // RequireAuth renders this page only with a user
+  if (!user) return null;
   return (
     <div className="flex max-w-2xl flex-col gap-10">
       <PageTitle>Settings</PageTitle>
@@ -39,7 +38,6 @@ export function SettingsPage() {
   );
 }
 
-/** Every successful save returns the new `Me`; keep the session's copy in step. */
 const saveUser = (me: Me) => useAuthStore.getState().setUser(me);
 
 function VerifyNotice() {
@@ -66,7 +64,6 @@ function VerifyNotice() {
           )}
         </AlertAction>
       </Alert>
-      {/* 429 when asked again too soon: the API's message explains the wait. */}
       <FormAlert error={resend.error} />
     </div>
   );
@@ -156,7 +153,6 @@ function AvatarUpload({ user }: { user: Me }) {
   );
 }
 
-/** Email preferences save as soon as a switch changes. */
 function EmailPrefsSection({ user }: { user: Me }) {
   const save = useMutation({
     mutationFn: (prefs: Partial<Me['emailPrefs']>) => meApi.update({ emailPrefs: prefs }),
@@ -165,7 +161,6 @@ function EmailPrefsSection({ user }: { user: Me }) {
       toast('Email preferences saved');
     },
   });
-  // Switches: each one saves at once (ADR-081).
   const box = (key: keyof Me['emailPrefs'], label: string) => (
     <SwitchRow
       label={label}
@@ -178,13 +173,11 @@ function EmailPrefsSection({ user }: { user: Me }) {
     <Section title="Email">
       <FormAlert error={save.error} />
       {box('newReleases', 'New releases from artists I follow')}
-      {/* The weekly report is about one's own releases, so only artists see it (audit F12). */}
       {user.artist && box('weeklyReport', 'Weekly report on my releases')}
     </Section>
   );
 }
 
-/** A labelled switch that acts at once (shadcn Switch; its thumb slides). */
 function SwitchRow({
   label,
   checked,
@@ -207,7 +200,6 @@ function SwitchRow({
   );
 }
 
-/** A listener becomes an artist (409 when already one, or the name is taken). Releases need a verified email later. */
 function BecomeArtistSection() {
   const navigate = useNavigate();
   const form = useForm<{ artistName: string }>({
@@ -217,7 +209,6 @@ function BecomeArtistSection() {
   const become = useMutation({
     mutationFn: (v: { artistName: string }) => meApi.becomeArtist(v.artistName),
     onSuccess: (me) => {
-      // The role is read from the database on each request, so the current token works for the studio.
       saveUser(me);
       toast(`Welcome, ${me.artist?.artistName}. Your studio is ready.`);
       navigate('/studio');
@@ -258,7 +249,6 @@ function DangerSection() {
       <Button variant="destructive" onClick={() => setOpen(true)} className="self-start">
         Delete my account
       </Button>
-      {/* A form dialog, not ConfirmDialog: the password must be typed to confirm. */}
       <Modal open={open} onClose={() => setOpen(false)} title="Delete account">
         <DeleteAccountForm />
       </Modal>
@@ -273,7 +263,6 @@ function DeleteAccountForm() {
   const remove = useMutation({
     mutationFn: () => meApi.deleteAccount(password),
     onSuccess: async () => {
-      // Same order as logout: leave the guarded page, then forget the session.
       await navigate('/', { replace: true, flushSync: true });
       useAuthStore.getState().clear();
       queryClient.clear();
@@ -287,7 +276,6 @@ function DeleteAccountForm() {
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
       <p>Enter your password to confirm.</p>
-      {/* A wrong password is a 403 with "Wrong password". */}
       <FormAlert error={remove.error} />
       <TextField
         label="Password"

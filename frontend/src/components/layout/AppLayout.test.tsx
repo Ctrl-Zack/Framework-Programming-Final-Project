@@ -12,7 +12,6 @@ import { AppLayout } from './AppLayout';
 
 const EMPTY_PAGE = { data: [], meta: { page: 1, limit: 20, total: 0, totalPages: 0 } };
 
-// The invites badge and Your library ask the API; all empty here.
 vi.mock('@/api/endpoints/playlists', () => ({
   playlistsApi: { invites: async () => [], mine: async () => EMPTY_PAGE },
 }));
@@ -23,12 +22,10 @@ vi.mock('@/api/endpoints/me', () => ({
     following: async () => EMPTY_PAGE,
   },
 }));
-// About the artist: not needed for these tests.
 vi.mock('@/api/endpoints/catalog', () => ({
   catalogApi: { artist: () => new Promise(() => {}) },
 }));
 
-// jsdom has <dialog> but not its modal methods (the New mixtape dialog still uses one).
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute('open', '');
@@ -98,7 +95,7 @@ describe('AppLayout navigation', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent?.trim()),
-    ).toEqual(['Library', 'History', 'Invites', 'Settings', 'Log out']); // a listener: no Studio, no Admin
+    ).toEqual(['Library', 'History', 'Invites', 'Settings', 'Log out']);
     expect(within(menu).getByRole('menuitem', { name: 'Library' })).toHaveAttribute(
       'href',
       '/library',

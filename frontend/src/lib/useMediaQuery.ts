@@ -1,11 +1,8 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
-// Without matchMedia (the test DOM) every query counts as matching: the full desktop layout.
 const supported = () => typeof window.matchMedia === 'function';
 
-/** True while the CSS media query matches; updates when it changes (window resize, rotation). */
 export function useMediaQuery(query: string): boolean {
-  // Stable per query, so React subscribes once rather than on every render.
   const subscribe = useCallback(
     (onChange: () => void) => {
       if (!supported()) return () => {};
@@ -18,8 +15,6 @@ export function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, () => !supported() || window.matchMedia(query).matches);
 }
 
-/** 80rem and up: the Now playing panel sits beside the page; narrower, it opens over it. */
 export const useDockedNowPlaying = () => useMediaQuery('(min-width: 80rem)');
 
-/** 64rem and up: Your library is beside the page; narrower, it is in the Menu sheet. */
 export const useCollectionPanel = () => useMediaQuery('(min-width: 64rem)');

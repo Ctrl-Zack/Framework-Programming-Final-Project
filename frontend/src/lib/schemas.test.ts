@@ -27,7 +27,7 @@ describe('form schemas (mirror the backend DTOs)', () => {
 
   it('uses the same symbol set as the backend: € is not a symbol there', () => {
     expect(passwordRule.safeParse('Str0ngPass€').success).toBe(false);
-    expect(passwordRule.safeParse('Str0ng Pass').success).toBe(true); // space counts
+    expect(passwordRule.safeParse('Str0ng Pass').success).toBe(true);
   });
 
   it.each(['ab', 'has space', 'x'.repeat(21), 'dash-name'])(

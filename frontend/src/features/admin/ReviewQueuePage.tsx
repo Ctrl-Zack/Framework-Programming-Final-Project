@@ -27,7 +27,6 @@ import { useApprove, type ReasonAction } from './useModeration';
 const STATUSES: ReleaseStatus[] = ['PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'TAKEN_DOWN'];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Reads the queue filters from the URL; the API default status is PENDING_REVIEW. */
 function readFilters(url: URLSearchParams): ReleaseFilters {
   const day = (k: string) => (DAY.test(url.get(k) ?? '') ? url.get(k)! : undefined);
   return {
@@ -38,7 +37,6 @@ function readFilters(url: URLSearchParams): ReleaseFilters {
   };
 }
 
-/** Review queue (US-08): pending releases oldest first, filters, approve / reject; take down published ones. */
 export function ReviewQueuePage() {
   const [url, setUrl] = useSearchParams();
   const filters = readFilters(url);
@@ -60,7 +58,7 @@ export function ReviewQueuePage() {
   const write = (next: Partial<ReleaseFilters> & { page?: number }) => {
     const params = new URLSearchParams();
     for (const [k, v] of Object.entries({ ...filters, ...next })) if (v) params.set(k, String(v));
-    if (params.get('status') === 'PENDING_REVIEW') params.delete('status'); // the default
+    if (params.get('status') === 'PENDING_REVIEW') params.delete('status');
     setUrl(params);
   };
   const apply = (d: FormData) =>
@@ -122,7 +120,6 @@ export function ReviewQueuePage() {
           No releases match this status and these filters.
         </EmptyState>
       )}
-      {/* An approved or rejected release leaves the list with a collapse, the rows below glide up. */}
       <AnimatedList className="flex flex-col gap-2">
         {releases.data?.data.map((album) => (
           <AnimatedItem key={album.id}>
@@ -154,7 +151,6 @@ function ReleaseRow({
 }) {
   const approve = useApprove(album.id);
   return (
-    // Narrow panel: the buttons move under the album.
     <Card
       size="sm"
       className="grid grid-cols-[4rem_1fr] items-center gap-x-4 gap-y-3 px-3 @xl/main:grid-cols-[4rem_1fr_auto]"
@@ -164,7 +160,6 @@ function ReleaseRow({
         <Link to={`/album/${album.id}`} className="font-semibold hover:underline">
           {album.title}
         </Link>
-        {/* Separate items, not a dot-joined string (audit F9). */}
         <ul className="flex flex-wrap gap-x-3 text-muted-foreground">
           <li className="text-foreground">{album.artist.artistName}</li>
           <li>

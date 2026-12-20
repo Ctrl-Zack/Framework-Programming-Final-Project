@@ -23,7 +23,6 @@ export default tseslint.config(
     },
   },
   {
-    // shadcn primitives export their variant helpers (buttonVariants) next to the component.
     files: ['src/components/ui/**/*.tsx'],
     rules: { 'react-refresh/only-export-components': 'off' },
   },

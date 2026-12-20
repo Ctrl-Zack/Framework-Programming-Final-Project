@@ -16,10 +16,6 @@ import { toast } from '@/lib/toast';
 
 type Props = { mixtape: PlaylistDetail; open: boolean; onClose: () => void };
 
-/**
- * Collaborators (US-06). The owner invites by username, changes roles and removes people;
- * a collaborator sees the accepted list and can leave.
- */
 export function CollaboratorsDialog({ mixtape, open, onClose }: Props) {
   return (
     <Modal open={open} onClose={onClose} title="Collaborators">
@@ -58,7 +54,6 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
       {mixtape.collaborators.length === 0 ? (
         <p className="text-sm text-muted-foreground">No collaborators yet.</p>
       ) : (
-        // A removed person fades out; one who joins fades in.
         <AnimatedList className="flex flex-col gap-2">
           {mixtape.collaborators.map((c) => (
             <AnimatedItem key={c.user.id} className="flex items-center gap-3">
@@ -105,7 +100,6 @@ function Collaborators({ mixtape }: { mixtape: PlaylistDetail }) {
   );
 }
 
-/** Invite by username as editor or viewer: 404 unknown user, 409 already invited, 422 over 20. */
 function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited: () => void }) {
   const [username, setUsername] = useState('');
   const [role, setRole] = useState<CollaboratorRole>('EDITOR');
@@ -147,7 +141,6 @@ function InviteForm({ mixtape, onInvited }: { mixtape: PlaylistDetail; onInvited
   );
 }
 
-/** Editor or viewer: in the invite form and on each collaborator's row. */
 function RoleSelect({
   value,
   onChange,

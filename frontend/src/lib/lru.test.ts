@@ -7,7 +7,7 @@ describe('LruCache', () => {
     const cache = new LruCache<string, number>(2, evicted);
     cache.set('a', 1);
     cache.set('b', 2);
-    cache.get('a'); // a is now newer than b
+    cache.get('a');
     cache.set('c', 3);
     expect(evicted).toHaveBeenCalledExactlyOnceWith(2);
     expect(cache.get('b')).toBeUndefined();

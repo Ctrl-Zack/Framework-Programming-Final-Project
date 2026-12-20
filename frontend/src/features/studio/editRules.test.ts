@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { ReleaseStatus } from '@/api/types';
 import { canChange, ownerAction, type Change } from './editRules';
 
-// The edit-rules table from PRODUCT_SPEC US-07, row by row ("Yes" and delete variants = true).
 const TABLE: Record<Change, Record<ReleaseStatus, boolean>> = {
   details: {
     DRAFT: true,

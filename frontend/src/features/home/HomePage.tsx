@@ -15,7 +15,6 @@ import { CardGridSkeleton, TrackListSkeleton } from '@/components/Skeleton';
 import { TrackList } from '@/features/player/TrackList';
 import { useAuthStore } from '@/stores/auth';
 
-/** Home (FRONTEND_PLAN 6, R3): a greeting hero, new releases, trending, genres. */
 export function HomePage() {
   const user = useAuthStore((s) => s.user);
   return (
@@ -42,7 +41,6 @@ export function HomePage() {
 }
 
 function NewReleases() {
-  // Pages of 12 albums; "Show more" loads the next page (US-03: new releases are paginated).
   const releases = useInfiniteQuery({
     queryKey: queryKeys.newReleases,
     queryFn: ({ pageParam }) => browseApi.newReleases(pageParam),

@@ -12,12 +12,11 @@ import type {
 } from '../types';
 import { toQuery } from './browse';
 
-/** Body of POST /albums; PATCH takes any subset (ARCHITECTURE 7.2). */
 export type AlbumFields = {
   title: string;
   type: AlbumSummary['type'];
   genreId: number;
-  releaseDate: string; // YYYY-MM-DD
+  releaseDate: string;
   description?: string;
   cassetteColor?: string;
   cassetteStyle?: CassetteStyle;
@@ -31,7 +30,6 @@ export type TrackFields = {
   featuredArtistIds?: string[];
 };
 
-/** The artist's own albums and tracks (studio). Every call is owner-only on the server. */
 export const studioApi = {
   myAlbums: (status: ReleaseStatus | undefined, page: number) =>
     request<Paginated<AlbumSummary>>('GET', `/me/albums${toQuery({ status, page, limit: 20 })}`),
@@ -42,7 +40,6 @@ export const studioApi = {
   uploadCover: (id: string, file: File, onProgress?: OnProgress) =>
     upload<AlbumDetail>('POST', `/albums/${id}/cover`, fileForm(file), onProgress),
 
-  /** One track with its title (and optional explicit flag and lyrics). */
   uploadTrack: (
     albumId: string,
     file: File,
@@ -59,7 +56,6 @@ export const studioApi = {
       }),
       onProgress,
     ),
-  /** 1-10 files; titles come from the file names. Not atomic: earlier files stay if a later one fails. */
   uploadTracks: (albumId: string, files: File[], onProgress?: OnProgress) => {
     const form = new FormData();
     for (const file of files) form.append('files', file);

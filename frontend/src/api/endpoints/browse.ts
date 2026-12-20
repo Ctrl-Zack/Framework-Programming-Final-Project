@@ -10,7 +10,6 @@ import type {
 
 export type SearchType = 'all' | 'tracks' | 'albums' | 'artists' | 'playlists';
 
-/** Query parameters of GET /search (ARCHITECTURE 7.5). Durations are in seconds. */
 export type SearchParams = {
   q?: string;
   genreId?: number[];
@@ -26,7 +25,6 @@ export type SearchParams = {
   limit?: number;
 };
 
-/** The result shape depends on the type: `all` gives the top 5 of each kind, the others a page. */
 export type SearchResult = {
   all: SearchAll;
   tracks: Paginated<TrackSummary>;
@@ -35,7 +33,6 @@ export type SearchResult = {
   playlists: Paginated<PlaylistSummary>;
 };
 
-/** Builds a query string; arrays become repeated keys (`genreId=1&genreId=3`), empty values are left out. */
 export function toQuery(params: Record<string, unknown>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {

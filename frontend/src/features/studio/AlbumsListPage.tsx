@@ -23,7 +23,6 @@ import { StatusBadge } from '@/components/StatusBadge';
 
 const STATUSES = Object.keys(STATUS_LABEL) as ReleaseStatus[];
 
-/** The artist's releases by status, with "New album" (US-07, US-11). */
 export function AlbumsListPage() {
   const [url, setUrl] = useSearchParams();
   const status = STATUSES.find((s) => s === url.get('status'));
@@ -82,7 +81,6 @@ export function AlbumsListPage() {
   );
 }
 
-/** A release as a card: artwork, title, then status, type and track count. */
 function StudioAlbumCard({ album }: { album: AlbumSummary }) {
   return (
     <MediaCard
@@ -91,7 +89,6 @@ function StudioAlbumCard({ album }: { album: AlbumSummary }) {
       imageUrl={album.coverUrl}
       color={album.cassette.color}
       subtitle={
-        // Each part keeps to one line and the row wraps between them (audit F21).
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1 whitespace-nowrap">
           {album.status && <StatusBadge status={album.status} />}
           <span>{TYPE_LABEL[album.type]}</span>
@@ -116,7 +113,6 @@ function CreateAlbumDialog({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <Modal open={open} onClose={onClose} title="New album" wide>
       <FormAlert error={create.error} />
-      {/* Creating sends every field, so the partial type is complete here. */}
       <AlbumForm saving={create.isPending} onSave={(f) => create.mutate(f as AlbumFields)} />
     </Modal>
   );

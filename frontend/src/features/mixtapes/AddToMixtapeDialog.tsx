@@ -13,10 +13,6 @@ import { MixtapeFormDialog } from './MixtapeFormDialog';
 
 type Props = { track: TrackSummary | null; onClose: () => void };
 
-/**
- * "Add to mixtape…" from a track's menu (ADR-056): your own and shared mixtapes, plus a new one.
- * Viewers of a shared mixtape get the API's 403 message; duplicates 409, a full mixtape 422.
- */
 export function AddToMixtapeDialog({ track, onClose }: Props) {
   const [creating, setCreating] = useState(false);
   return (
@@ -36,7 +32,6 @@ export function AddToMixtapeDialog({ track, onClose }: Props) {
   );
 }
 
-/** Adds after creating; errors become a toast because the dialog is already closed. */
 async function addTo(id: string, title: string, track: TrackSummary) {
   try {
     await playlistsApi.addTrack(id, track.id);

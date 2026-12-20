@@ -1,6 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Seed accounts (backend/prisma/seed.ts); development values only. */
 export const LISTENER = { email: 'listener@ritmo.local', password: 'Listener#12345' };
 export const ARTIST = { email: 'artist@ritmo.local', password: 'Artist#12345' };
 

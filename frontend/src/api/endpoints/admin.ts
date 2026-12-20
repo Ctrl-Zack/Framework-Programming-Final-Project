@@ -11,7 +11,6 @@ import type {
 } from '../types';
 import { toQuery } from './browse';
 
-/** Review queue filters; `from` / `to` are submission days (YYYY-MM-DD). */
 export type ReleaseFilters = {
   status: ReleaseStatus;
   genreId?: number;

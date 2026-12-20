@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import type { TrackSummary } from '@/api/types';
 import { createPlayer, type AudioLike } from './engine';
 
-/** A stand-in for HTMLAudioElement: plays instantly and lets the test move time. */
 class FakeAudio extends EventTarget {
   src = '';
   currentTime = 0;
@@ -18,7 +17,6 @@ class FakeAudio extends EventTarget {
     this.paused = true;
     this.dispatchEvent(new Event('pause'));
   });
-  /** Moves playback to `t` seconds and fires timeupdate. */
   tick(t: number) {
     this.currentTime = t;
     this.dispatchEvent(new Event('timeupdate'));
@@ -49,12 +47,10 @@ describe('player engine', () => {
   const ids = () => state().queue.map((q) => q.track.id);
   const now = () => state().queue[state().index]?.track.id;
 
-  /** Creates the player; `previewOnly` is what the stream-url endpoint answers. */
   function setup(previewOnly = false) {
     audio = new FakeAudio();
     streamUrl = vi.fn<StreamUrl>(async (id) => ({ url: `/api/tracks/${id}/stream`, previewOnly }));
     reportPlay = vi.fn(async () => ({ counted: true }));
-    // Deterministic "random": Fisher-Yates always swaps with slot 0, so [a, b, c] becomes [b, c, a].
     player = createPlayer({
       audio: audio as unknown as AudioLike,
       streamUrl,
@@ -80,10 +76,10 @@ describe('player engine', () => {
     await flush();
     expect(now()).toBe('t2');
     audio.tick(10);
-    state().previous(); // more than 3 s in: restart
+    state().previous();
     expect(now()).toBe('t2');
     expect(audio.currentTime).toBe(0);
-    state().previous(); // at the start: go back
+    state().previous();
     await flush();
     expect(now()).toBe('t1');
   });
@@ -95,12 +91,12 @@ describe('player engine', () => {
     expect(now()).toBe('t5');
     expect(state().status).toBe('paused');
 
-    state().cycleRepeat(); // all
+    state().cycleRepeat();
     audio.emit('ended');
     await flush();
     expect(now()).toBe('t1');
 
-    state().cycleRepeat(); // one
+    state().cycleRepeat();
     expect(state().repeat).toBe('one');
     audio.tick(119);
     audio.emit('ended');
@@ -120,10 +116,10 @@ describe('player engine', () => {
     expect(now()).toBe('t4');
     state().toggleShuffle();
     expect(ids()).toEqual(['t1', 't2', 't3', 't4', 't5']);
-    expect(now()).toBe('t4'); // still on the same track, now in list order
+    expect(now()).toBe('t4');
     state().next();
     await flush();
-    expect(now()).toBe('t5'); // and the list order continues from there
+    expect(now()).toBe('t5');
   });
 
   it('play next inserts after the current track, add to queue appends, remove drops an item', async () => {
@@ -134,7 +130,7 @@ describe('player engine', () => {
     expect(ids()).toEqual(['t1', 't8', 't2', 't3', 't9']);
     state().remove(state().queue[2]!.key);
     expect(ids()).toEqual(['t1', 't8', 't3', 't9']);
-    state().remove(state().queue[0]!.key); // the playing item stays
+    state().remove(state().queue[0]!.key);
     expect(ids()).toHaveLength(4);
   });
 
@@ -159,9 +155,9 @@ describe('player engine', () => {
     expect(audio.pause).toHaveBeenCalled();
     expect(state()).toMatchObject({ previewEnded: true, status: 'paused' });
 
-    state().toggle(); // play does nothing while the preview is over
+    state().toggle();
     expect(audio.play).toHaveBeenCalledTimes(1);
-    state().seek(100); // cannot seek past the preview
+    state().seek(100);
     expect(audio.currentTime).toBe(30);
     state().seek(5);
     expect(state().previewEnded).toBe(false);
@@ -185,15 +181,15 @@ describe('player engine', () => {
     expect(streamUrl).toHaveBeenCalledTimes(2);
     expect(audio.currentTime).toBe(42);
     expect(state().status).toBe('playing');
-    audio.emit('error'); // second failure: give up
+    audio.emit('error');
     expect(state().status).toBe('error');
   });
 
   it('ignores the answer for a track the user already skipped', async () => {
     let release: (v: { url: string; previewOnly: boolean }) => void = () => {};
     streamUrl.mockImplementationOnce(() => new Promise((r) => (release = r)));
-    state().playList(tracks, 0); // slow answer for t1
-    state().next(); // user moves on to t2
+    state().playList(tracks, 0);
+    state().next();
     await flush();
     release({ url: '/api/tracks/t1/stream', previewOnly: false });
     await flush();
@@ -216,11 +212,11 @@ describe('player engine', () => {
     await flush();
     expect(state().status).toBe('playing');
     expect(now()).toBe('t2');
-    expect(streamUrl).toHaveBeenCalledTimes(2); // a fresh start, so a new play can be counted
+    expect(streamUrl).toHaveBeenCalledTimes(2);
   });
 
   it('stop while a track is still loading keeps it from starting', async () => {
-    state().playList(tracks, 0); // the stream URL has not arrived yet
+    state().playList(tracks, 0);
     state().stop();
     await flush();
     expect(state().status).toBe('idle');

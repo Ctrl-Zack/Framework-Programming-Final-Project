@@ -1,6 +1,5 @@
 import type { AlbumDetail, TrackInAlbum, TrackSummary } from '@/api/types';
 
-/** Album pages list `TrackInAlbum` rows; the player needs the full `TrackSummary` (artist and album). */
 export function toTrackSummary(album: AlbumDetail, track: TrackInAlbum): TrackSummary {
   return {
     id: track.id,

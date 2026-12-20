@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from '@/lib/toast';
 import { FilePicker } from './FilePicker';
 
-// Toasts go through one function (lib/toast.ts); the tests check what it was asked to show.
 vi.mock('@/lib/toast', () => ({ toast: vi.fn() }));
 
 describe('FilePicker', () => {

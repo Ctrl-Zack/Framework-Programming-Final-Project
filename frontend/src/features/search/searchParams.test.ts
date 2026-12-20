@@ -52,7 +52,6 @@ describe('search placeholder data', () => {
   });
 
   it('drops the previous result when the tab changes', () => {
-    // Artists shown as mixtape cards crashed the page (no trackCount).
     const placeholder = sameTabPlaceholder('playlists');
     expect(placeholder(artists, { queryKey: ['search', 'artists', {}] })).toBeUndefined();
   });

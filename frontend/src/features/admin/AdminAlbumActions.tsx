@@ -6,10 +6,6 @@ import { useAuthStore } from '@/stores/auth';
 import { ReasonDialog } from './ReasonDialog';
 import { useApprove, type ReasonAction } from './useModeration';
 
-/**
- * Moderation on the album page, for admins only: approve or reject a release in review (after
- * listening to it), take down a published one (for example from a report link).
- */
 export function AdminAlbumActions({ album }: { album: AlbumDetail }) {
   const isAdmin = useAuthStore((s) => s.user?.role === 'ADMIN');
   const [action, setAction] = useState<ReasonAction | null>(null);
@@ -39,7 +35,6 @@ type ButtonsProps = {
   onAct: (action: ReasonAction) => void;
 };
 
-/** Approve and Reject for a release in review, Take down for a published one; nothing otherwise. */
 export function ModerationButtons({ status, approving, onApprove, onAct }: ButtonsProps) {
   if (status === 'PENDING_REVIEW')
     return (

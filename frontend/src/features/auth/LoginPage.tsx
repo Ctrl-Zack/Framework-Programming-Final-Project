@@ -31,7 +31,6 @@ export function LoginPage() {
         noValidate
         className="flex flex-col gap-4"
       >
-        {/* Server messages: wrong password (401), suspended (403), locked after 5 tries (429). */}
         <FormAlert error={login.error} />
         <TextField
           label="Email"

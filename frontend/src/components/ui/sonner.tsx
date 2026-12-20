@@ -10,7 +10,6 @@ import {
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
-      // Ritmo is dark only (SHADCN_PLAN 3), so the toasts are too.
       theme="dark"
       className="toaster group"
       icons={{

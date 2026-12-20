@@ -2,29 +2,18 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type Props = {
-  /** The page colour (ADR-090): tints the header from the top. Default: a plain grey band. */
   color?: string | null;
-  /** The artwork on the left: a cover, or an artist's round picture. */
   art?: ReactNode;
-  /** cover: a square slot that grows with the screen; avatar: the picture's own size. */
   artSize?: 'cover' | 'avatar';
-  /** A short line above the title ("Album, Electronic"). */
   kicker?: ReactNode;
   title: ReactNode;
   titleClassName?: string;
-  /** Facts under the title, each its own item (no dot-joined strings, ADR-076). */
   meta?: ReactNode[];
-  /** Replaces the title block, for example the mixtape's in-place edit form. */
   children?: ReactNode;
-  /** Under other content (the studio tabs): a rounded band in place, not bleeding to the panel's top. */
   inset?: boolean;
   className?: string;
 };
 
-/**
- * The top of a page (SHADCN_PLAN 6): a band that fades from the page colour into the panel, the
- * artwork, a large title and its facts. The action bar goes under it, outside the band.
- */
 export function PageHeader({
   color,
   art,
@@ -40,7 +29,6 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        // -mx/-mt: the band reaches the panel's edges; isolate keeps the tint behind the content.
         'relative isolate -mx-4 -mt-4 flex flex-wrap items-end gap-6 px-4 pt-12 pb-6 md:-mx-6 md:-mt-6 md:px-6 md:pt-16',
         inset && 'mx-0 mt-0 rounded-lg pt-8 md:mx-0 md:mt-0 md:pt-10',
         className,
@@ -80,10 +68,6 @@ export function PageHeader({
   );
 }
 
-/**
- * The colour at the top of the band. A quarter of the page colour mixed into the panel, so the
- * page keeps its own hue but the app still reads as neutral grey (ADR-091).
- */
 function bandTop(color?: string | null) {
   return color ? `color-mix(in oklab, ${color} 25%, var(--card))` : 'var(--accent)';
 }

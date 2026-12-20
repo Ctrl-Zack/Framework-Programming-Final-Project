@@ -3,7 +3,6 @@ import { Outlet, useLocation } from 'react-router';
 import { NavTabs } from '@/components/NavTabs';
 import { PageSkeleton } from '@/components/Skeleton';
 
-/** The studio frame: a sub-navigation above the dashboard and the release manager. */
 export function StudioLayout() {
   const { pathname } = useLocation();
   const onReleases = pathname.startsWith('/studio/albums');
@@ -16,7 +15,6 @@ export function StudioLayout() {
           { to: '/studio/albums', label: 'Releases', current: onReleases },
         ]}
       />
-      {/* Pages load on demand (ADR-072). */}
       <Suspense fallback={<PageSkeleton />}>
         <Outlet />
       </Suspense>

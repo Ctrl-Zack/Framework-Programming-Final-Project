@@ -5,12 +5,10 @@ import { queryKeys } from '@/api/queryKeys';
 import { FormAlert } from '@/components/FormAlert';
 import { useAuthStore } from '@/stores/auth';
 
-/** Opened from the link in the verification email (E1): /verify-email?token=... */
 export function VerifyEmailPage() {
   const [params] = useSearchParams();
   const token = params.get('token') ?? '';
   const loggedIn = useAuthStore((s) => s.user !== null);
-  // A query (not a mutation) so the request runs once on load, even when React mounts twice in dev.
   const verify = useQuery({
     queryKey: queryKeys.verifyEmail(token),
     enabled: token !== '',
@@ -18,7 +16,6 @@ export function VerifyEmailPage() {
     staleTime: Infinity,
     queryFn: async () => {
       const result = await authApi.verifyEmail(token);
-      // If this browser is logged in, refresh the user so `emailVerified` updates everywhere.
       if (useAuthStore.getState().status === 'authenticated') {
         useAuthStore.getState().setUser(await authApi.me());
       }

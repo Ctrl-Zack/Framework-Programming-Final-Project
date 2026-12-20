@@ -23,9 +23,8 @@ const TEXT: Record<ReasonAction, { title: string; button: string; help: string }
   },
 };
 
-/** Reject or take down a release with a reason of 10-500 characters (US-08). */
 export function ReasonDialog({ target, onClose }: { target: Target | null; onClose: () => void }) {
-  const shown = useLastValue(target); // keeps its wording while it fades out
+  const shown = useLastValue(target);
   return (
     <Modal open={target !== null} onClose={onClose} title={shown ? TEXT[shown.action].title : ''}>
       {shown && <ReasonForm key={shown.id + shown.action} target={shown} onDone={onClose} />}

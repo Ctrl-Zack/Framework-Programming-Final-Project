@@ -1,7 +1,6 @@
 import { useAuthStore } from '@/stores/auth';
 import type { ApiErrorBody, AuthResponse } from './types';
 
-/** A failed request: the HTTP status (0 for a network failure) and the server's message(s). */
 export class ApiError extends Error {
   readonly status: number;
   readonly messages: string[];
@@ -15,25 +14,19 @@ export class ApiError extends Error {
 }
 
 type RequestOptions = {
-  /** JSON body. */
   body?: unknown;
-  /** Multipart body (uploads); the browser sets the Content-Type with the boundary. */
   form?: FormData;
-  /** Set to false for the auth endpoints themselves, where a 401 means "wrong credentials". */
   refresh?: boolean;
 };
 
 let sessionExpiredHandler: () => void = () => {};
 
-/** Called when a request is still 401 after a refresh; the router sends the user to /login. */
 export function onSessionExpired(handler: () => void): void {
   sessionExpiredHandler = handler;
 }
 
-// One refresh at a time: parallel 401s all wait for the same promise (FRONTEND_PLAN 5.2).
 let refreshing: Promise<boolean> | null = null;
 
-/** Exchanges the refresh cookie for a new access token. Resolves true if the session is valid. */
 export function refreshSession(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
@@ -50,7 +43,6 @@ export function refreshSession(): Promise<boolean> {
   return refreshing;
 }
 
-/** Sends one request to `/api<path>` with the current access token, without any retry. */
 async function send<T>(method: string, path: string, options: RequestOptions): Promise<T> {
   const headers: Record<string, string> = {};
   const token = useAuthStore.getState().accessToken;
@@ -79,11 +71,6 @@ async function send<T>(method: string, path: string, options: RequestOptions): P
   return data as T;
 }
 
-/**
- * Runs `attempt`; on a 401 it refreshes the session once and runs it again. If the request still
- * fails with 401, the session is cleared and the session-expired handler runs. Used by `request`
- * and by uploads (`upload.ts`).
- */
 export async function withRefresh<T>(attempt: () => Promise<T>): Promise<T> {
   try {
     return await attempt();
@@ -102,7 +89,6 @@ export async function withRefresh<T>(attempt: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Calls the API (JSON). Auth endpoints pass `refresh: false`, so a 401 is returned as is. */
 export function request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
   if (options.refresh === false) return send<T>(method, path, options);
   return withRefresh(() => send<T>(method, path, options));

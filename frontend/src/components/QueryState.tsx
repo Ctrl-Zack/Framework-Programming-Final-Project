@@ -2,11 +2,6 @@ import type { ReactNode } from 'react';
 import { ApiError } from '@/api/client';
 import { PageTitle } from './PageTitle';
 
-/**
- * Loading and error states for a page's main query; 404 reads as "not found" (hidden or missing).
- * While loading, `skeleton` shows the shape of what is coming (ADR-072); screen readers hear
- * "Loading …" either way.
- */
 export function QueryState({
   isPending,
   error,

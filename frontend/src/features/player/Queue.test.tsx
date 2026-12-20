@@ -40,7 +40,6 @@ describe('Queue', () => {
       name: /^Now playing:\s?Rewind Morning,\s?Pita Kaset$/,
     });
     expect(current).toHaveAttribute('aria-current', 'true');
-    // The track playing now cannot be removed.
     expect(
       within(sheet).queryByRole('button', { name: 'Remove Rewind Morning from the queue' }),
     ).not.toBeInTheDocument();

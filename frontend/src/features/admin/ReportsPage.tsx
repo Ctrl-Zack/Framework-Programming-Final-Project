@@ -47,11 +47,10 @@ const TARGET_LABEL: Record<Report['targetType'], string> = {
 const STATUSES = Object.keys(STATUS_LABEL) as Report['status'][];
 const REASONS = Object.keys(REASON_LABEL) as Report['reason'][];
 
-/** Reports from listeners (US-08). Resolving records a status and note only (ADR-061). */
 export function ReportsPage() {
   const [url, setUrl] = useSearchParams();
   const filters: ReportFilters = {
-    status: STATUSES.find((s) => s === url.get('status')) ?? 'OPEN', // open ones first: what needs work
+    status: STATUSES.find((s) => s === url.get('status')) ?? 'OPEN',
     reason: REASONS.find((r) => r === url.get('reason')),
   };
   const page = Math.max(1, Number(url.get('page')) || 1);
@@ -77,7 +76,6 @@ export function ReportsPage() {
           value={filters.status ?? 'OPEN'}
           onChange={(s) => write({ status: s as Report['status'], page: undefined })}
         />
-        {/* Applies at once, like the status chips: one choice needs no Filter button. */}
         <SelectField
           label="Reason"
           value={filters.reason ?? ''}
@@ -108,7 +106,6 @@ export function ReportsPage() {
           Nothing matches this status and reason.
         </EmptyState>
       )}
-      {/* A resolved report leaves the Open list with a collapse. */}
       <AnimatedList className="flex flex-col gap-2">
         {reports.data?.data.map((r) => (
           <AnimatedItem key={r.id}>
@@ -158,10 +155,6 @@ function ReportRow({ report: r, onResolve }: { report: Report; onResolve: () => 
   );
 }
 
-/**
- * Where the reported thing can be seen: albums and mixtapes by id. A track has no page of its own,
- * so its album is looked up first. Album pages give admins "Take down" for published albums.
- */
 function TargetLink({ report }: { report: Report }) {
   const isTrack = report.targetType === 'TRACK';
   const track = useQuery({
@@ -170,7 +163,6 @@ function TargetLink({ report }: { report: Report }) {
     enabled: isTrack,
     retry: false,
   });
-  // Underlined: with the neutral palette a link is not told apart by its colour (ADR-091).
   const link = 'font-medium underline underline-offset-4 hover:text-primary';
   if (report.targetType === 'ALBUM')
     return (
@@ -194,7 +186,7 @@ function TargetLink({ report }: { report: Report }) {
 }
 
 function ResolveDialog({ report, onClose }: { report: Report | null; onClose: () => void }) {
-  const shown = useLastValue(report); // keeps its content while it fades out
+  const shown = useLastValue(report);
   return (
     <Modal open={report !== null} onClose={onClose} title="Resolve report">
       {shown && <ResolveForm key={shown.id} report={shown} onDone={onClose} />}
@@ -214,7 +206,6 @@ function ResolveForm({ report, onDone }: { report: Report; onDone: () => void })
       noValidate
       className="flex flex-col gap-4"
     >
-      {/* 409 when another admin resolved it first. */}
       <FormAlert error={resolve.error} />
       <Controller
         control={form.control}

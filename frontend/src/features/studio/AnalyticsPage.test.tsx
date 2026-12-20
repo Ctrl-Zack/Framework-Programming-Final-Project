@@ -84,11 +84,9 @@ describe('AnalyticsPage', () => {
     expect(await screen.findByRole('region', { name: 'Totals' })).toHaveTextContent(
       'All-time plays100',
     );
-    // One radio group (ChipGroup) on the page, the period.
     const controls = screen.getAllByRole('radiogroup');
     expect(controls).toHaveLength(1);
     expect(controls[0]).toHaveAccessibleName('Period');
-    // The default period (7 days) also sets the charts' range.
     expect(screen.getByRole('heading', { name: 'Last 7 days' })).toBeInTheDocument();
     expect(analyticsApi.summary).toHaveBeenCalledWith('week');
   });

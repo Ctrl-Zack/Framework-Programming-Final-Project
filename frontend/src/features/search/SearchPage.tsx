@@ -32,11 +32,9 @@ const TAB_LABELS: Record<SearchType, string> = {
   playlists: 'Mixtapes',
 };
 
-/** Search with URL-synced query, type tabs, track filters, sorting and pagination (US-03). */
 export function SearchPage() {
   const [url, setUrl] = useSearchParams();
   const { type, params } = readSearch(url);
-  // The current sort and its default order, so the menus show what the API really does.
   const sort =
     type === 'all'
       ? SORTS.tracks[0]!
@@ -44,10 +42,9 @@ export function SearchPage() {
   const results = useQuery({
     queryKey: queryKeys.search(type, params),
     queryFn: () => browseApi.search(type, params),
-    placeholderData: sameTabPlaceholder(type), // keep the old page visible, but not across tabs
+    placeholderData: sameTabPlaceholder(type),
   });
 
-  /** Changes some parameters; any change other than the page goes back to page 1. */
   const update = (changes: Partial<SearchParams>, nextType: SearchType = type) => {
     const page = 'page' in changes ? changes.page : 1;
     setUrl(writeSearch(nextType, { ...params, ...changes, page }));
@@ -95,7 +92,6 @@ export function SearchPage() {
           <NativeSelect
             size="sm"
             value={sort.value}
-            // A new sort starts in its own default direction.
             onChange={(e) => update({ sort: e.target.value, order: undefined })}
           >
             {SORTS[type].map((s) => (
@@ -120,7 +116,6 @@ export function SearchPage() {
         isPending={results.isPending}
         error={results.error}
         what="results"
-        // Track lists for tracks and "all"; card grids for albums, artists and mixtapes.
         skeleton={
           type === 'all' || type === 'tracks' ? (
             <TrackListSkeleton />
@@ -146,7 +141,6 @@ export function SearchPage() {
   );
 }
 
-/** `type=all`: the top 5 of each kind, each with a link to its full tab. */
 function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
   const empty =
     !data.tracks.length && !data.albums.length && !data.artists.length && !data.playlists.length;
@@ -195,7 +189,6 @@ function AllResults({ data, q }: { data: SearchResult['all']; q?: string }) {
   );
 }
 
-/** The link from a section of "All" to its own tab. */
 function SeeAll({ to, what }: { to: string; what: string }) {
   return (
     <Link

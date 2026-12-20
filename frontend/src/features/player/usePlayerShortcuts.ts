@@ -3,23 +3,23 @@ import { playerStore } from '@/stores/player';
 
 const SEEK_STEP_SEC = 5;
 
-/** True when the key press belongs to a field or control the user is typing in or pressing. */
-function isTyping(target: EventTarget | null): boolean {
+const ARROW_CONTROLS =
+  '[role="slider"], [role="radiogroup"], [role="tablist"], [role="menu"], [role="listbox"]';
+
+function isTyping(e: KeyboardEvent): boolean {
+  const target = e.target;
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+  if (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+    return true;
+  return e.key.startsWith('Arrow') && target.closest(ARROW_CONTROLS) !== null;
 }
 
-/**
- * Keyboard shortcuts (FRONTEND_PLAN 5.3): Space play/pause, Left/Right seek 5 s,
- * Shift+Left/Right previous/next, M mute. Ignored while typing in a field.
- */
 export function usePlayerShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isTyping(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const player = playerStore.getState();
       if (player.queue.length === 0) return;
-      // Space on a focused button or link already activates it; do not toggle twice.
       if (
         e.key === ' ' &&
         e.target instanceof HTMLElement &&

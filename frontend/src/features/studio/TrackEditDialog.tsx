@@ -22,7 +22,6 @@ type Props = {
   onSaved: () => void;
 };
 
-/** Edit a track's title, explicit flag, lyrics and featured artists (allowed unless in review or taken down). */
 export function TrackEditDialog({ trackId, ownArtistId, onClose, onSaved }: Props) {
   return (
     <Modal open={trackId !== null} onClose={onClose} title="Edit track" wide>
@@ -31,7 +30,6 @@ export function TrackEditDialog({ trackId, ownArtistId, onClose, onSaved }: Prop
   );
 }
 
-/** Lyrics are only in the track detail, so the dialog loads it first. */
 function LoadTrack({
   trackId,
   ownArtistId,

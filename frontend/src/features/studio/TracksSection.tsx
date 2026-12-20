@@ -28,14 +28,12 @@ import { UploadDropzone } from './UploadDropzone';
 
 type Props = { album: AlbumDetail; ownArtistId: string; onChanged: () => Promise<unknown> };
 
-/** The album's tracks: upload (single or bulk), order, edit, hide, replace audio, delete. */
 export function TracksSection({ album, ownArtistId, onChanged }: Props) {
   const status = album.status!;
   const structure = canChange(status, 'structure');
   const [editing, setEditing] = useState<string | null>(null);
   const tracks = [...album.tracks].sort((a, b) => a.trackNumber - b.trackNumber);
 
-  // Every track change reloads the album (numbers, durations and flags come from the server).
   const run = useMutation({
     mutationFn: (action: () => Promise<unknown>) => action(),
     onSettled: () => onChanged(),
@@ -55,7 +53,6 @@ export function TracksSection({ album, ownArtistId, onChanged }: Props) {
           No tracks yet. Upload at least one before submitting.
         </p>
       )}
-      {/* Animated: an uploaded row fades in, a deleted one collapses, a moved one glides. */}
       <AnimatedList as="ol" className="flex flex-col">
         {tracks.map((t, i) => (
           <TrackRow
@@ -210,7 +207,6 @@ function TrackRow({
   );
 }
 
-/** One track with its details, or up to 10 at once titled by file name. Both show progress. */
 function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => Promise<unknown> }) {
   const [file, setFile] = useState<File | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
@@ -272,7 +268,6 @@ function Uploads({ albumId, onUploaded }: { albumId: string; onUploaded: () => P
               maxBytes={AUDIO_MAX_BYTES}
               onFiles={([f]) => {
                 setFile(f!);
-                // Suggest the file name as the title when none is typed yet.
                 if (!form.getValues('title'))
                   form.setValue('title', f!.name.replace(/\.[^.]+$/, ''));
               }}

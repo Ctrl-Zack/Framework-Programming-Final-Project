@@ -6,11 +6,6 @@ import { cn } from '@/lib/utils';
 
 export type NavTab = { to: string; label: string; current: boolean };
 
-/**
- * Tabs that are links (Library, Search, Studio, Admin): each tab is its own URL, so the back
- * button and shared links work. The chosen tab gets `aria-current="page"`; the light pill behind
- * it slides to the new tab (motion layoutId), the same look as ChipGroup.
- */
 export function NavTabs({ label, tabs }: { label: string; tabs: NavTab[] }) {
   const pillId = useId();
   return (

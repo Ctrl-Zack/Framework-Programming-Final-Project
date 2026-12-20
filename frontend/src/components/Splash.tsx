@@ -1,6 +1,5 @@
 import { Spinner } from '@/components/ui/spinner';
 
-/** Shown while the app checks the refresh cookie on start-up. */
 export function Splash() {
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-live="polite">

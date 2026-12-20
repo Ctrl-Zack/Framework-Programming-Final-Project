@@ -1,7 +1,5 @@
 import { lazy } from 'react';
 
-// Studio and admin pages load in their own chunks (ADR-072): most visitors never open them, and
-// the charts library they use is the largest dependency. Their layouts show a skeleton meanwhile.
 export const AnalyticsPage = lazy(() =>
   import('@/features/studio/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
 );

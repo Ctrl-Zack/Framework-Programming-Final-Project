@@ -22,7 +22,6 @@ import { PageTitle } from '@/components/PageTitle';
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Play history with date and genre filters, plus "my top 5" of the last 30 days (US-09). */
 export function HistoryPage() {
   const [url, setUrl] = useSearchParams();
   const filters: HistoryFilters = {
@@ -59,7 +58,6 @@ export function HistoryPage() {
   const items = history.data?.data ?? [];
 
   return (
-    // Side by side only when the page panel itself is wide (`/main`: the panel's width).
     <div className="grid gap-8 @3xl/main:grid-cols-[1fr_18rem]">
       <section className="flex flex-col gap-4">
         <PageTitle>History</PageTitle>
@@ -126,7 +124,6 @@ export function HistoryPage() {
                   color={item.track.album.cassette.color}
                   className="size-10 rounded"
                 />
-                {/* The play icon appears over the artwork on hover. */}
                 <span className="absolute inset-0 grid place-items-center bg-black/50 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
                   <Play className="size-4 fill-current" />
                 </span>

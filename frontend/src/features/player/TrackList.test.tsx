@@ -4,7 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TrackSummary } from '@/api/types';
+import { CURRENT_ROW } from '@/lib/styles';
 import { useAuthStore } from '@/stores/auth';
+import { playerStore } from '@/stores/player';
 import { TrackList } from './TrackList';
 
 const track = {
@@ -24,7 +26,6 @@ const track = {
 } as unknown as TrackSummary;
 
 describe('TrackList menu', () => {
-  // As a guest, so no liked ids are fetched.
   beforeEach(() => useAuthStore.setState({ status: 'anonymous', accessToken: null, user: null }));
 
   it('closing the menu by choosing an item gives focus back to the menu button', async () => {
@@ -68,5 +69,15 @@ describe('TrackList rows (R3)', () => {
     renderList({ tracks: [featuring], showArtist: false, showAlbum: false });
     expect(screen.queryByRole('link', { name: 'Pita Kaset' })).not.toBeInTheDocument();
     expect(screen.getByText(/feat\. Reel Neighbours/)).toBeInTheDocument();
+  });
+
+  it('tints the row of the track that is playing, and only that row', () => {
+    const other = { ...track, id: 't2', title: 'Paper Sleeve' } as TrackSummary;
+    playerStore.setState({ queue: [{ key: 'q0', track }], index: 0, status: 'playing' });
+    renderList({ tracks: [track, other] });
+    const [playing, idle] = screen.getAllByRole('listitem');
+    expect(playing).toHaveClass(...CURRENT_ROW.split(' '));
+    expect(idle).not.toHaveClass('bg-accent');
+    playerStore.setState({ queue: [], index: 0, status: 'idle' });
   });
 });

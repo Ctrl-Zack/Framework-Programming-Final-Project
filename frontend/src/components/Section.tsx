@@ -3,13 +3,11 @@ import { cn } from '@/lib/utils';
 
 type Props = {
   title: string;
-  /** Beside the title on the right, for example "Show all" or a filter. */
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 };
 
-/** A titled part of a page (SHADCN_PLAN 6): an h2 that also names the section for screen readers. */
 export function Section({ title, action, children, className }: Props) {
   const id = useId();
   return (

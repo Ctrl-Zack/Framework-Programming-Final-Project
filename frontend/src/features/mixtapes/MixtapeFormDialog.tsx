@@ -15,7 +15,6 @@ import { TextareaField, TextField } from '@/components/FormField';
 import { mixtapeSchema, type MixtapeValues } from '@/lib/schemas';
 import { useAuthStore } from '@/stores/auth';
 
-/** What the artwork shows while the form is being filled in. */
 export type MixtapeDraft = { title: string; color: string };
 
 type DialogProps = {
@@ -24,10 +23,6 @@ type DialogProps = {
   onSaved: (mixtape: PlaylistDetail) => void;
 };
 
-/**
- * "New mixtape" (US-05) with a live artwork preview. Editing an existing mixtape happens on its
- * page instead, in place, next to its artwork (ADR-070).
- */
 export function MixtapeFormDialog({ open, onClose, onSaved }: DialogProps) {
   return (
     <Modal open={open} onClose={onClose} title="New mixtape" wide>
@@ -40,7 +35,6 @@ function NewMixtape({ onSaved }: Pick<DialogProps, 'onSaved'>) {
   const [draft, setDraft] = useState<MixtapeDraft>({ title: '', color: DEFAULT_COLOR });
   return (
     <div className="grid gap-6 sm:grid-cols-[14rem_1fr]">
-      {/* A preview of the new mixtape's artwork: its first letter on the chosen colour. */}
       <Artwork
         src={null}
         name={draft.title || 'Untitled'}
@@ -52,19 +46,15 @@ function NewMixtape({ onSaved }: Pick<DialogProps, 'onSaved'>) {
   );
 }
 
-const DEFAULT_COLOR = '#2E86AB'; // the API default
+const DEFAULT_COLOR = '#2E86AB';
 
 type FormProps = {
-  /** Edit this mixtape; without it the form creates a new one. */
   mixtape?: PlaylistDetail;
   onSaved: (mixtape: PlaylistDetail) => void;
-  /** Shows a Cancel button (the inline editor on the mixtape page). */
   onCancel?: () => void;
-  /** Called as the title or colour changes, for a live artwork preview. */
   onDraft?: (draft: MixtapeDraft) => void;
 };
 
-/** Create or edit a mixtape's details. Only the owner edits (the page hides the button otherwise). */
 export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) {
   const queryClient = useQueryClient();
   const verified = useAuthStore((s) => s.user?.emailVerified === true);
@@ -89,7 +79,6 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
   });
   const { errors } = form.formState;
 
-  // Report the title and colour as they change, for the artwork preview.
   const [title, color] = useWatch({ control: form.control, name: ['title', 'cassetteColor'] });
   useEffect(() => onDraft?.({ title: title.trim(), color }), [title, color, onDraft]);
 
@@ -99,7 +88,6 @@ export function MixtapeForm({ mixtape, onSaved, onCancel, onDraft }: FormProps) 
       noValidate
       className="flex flex-col gap-4"
     >
-      {/* For example 403 "verify your email to make a mixtape public". */}
       <FormAlert error={save.error} />
       <TextField label="Title" error={errors.title?.message} {...form.register('title')} />
       <TextareaField

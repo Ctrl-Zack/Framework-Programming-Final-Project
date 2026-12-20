@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { PlayReporter } from './playReporter';
 
-/** Plays from `from` to `to` seconds in 250 ms steps, like real `timeupdate` events. */
 function play(r: PlayReporter, from: number, to: number, duration: number) {
   for (let t = from; t <= to + 1e-9; t += 0.25) r.update(Number(t.toFixed(2)), duration);
 }
@@ -22,7 +21,7 @@ describe('PlayReporter', () => {
     const r = new PlayReporter(report);
     play(r, 0, 10, 180);
     r.seeked();
-    play(r, 70, 85, 180); // 10 s + 15 s listened, not 85
+    play(r, 70, 85, 180);
     expect(r.listenedSec).toBeCloseTo(25, 5);
     expect(report).not.toHaveBeenCalled();
   });
@@ -37,9 +36,9 @@ describe('PlayReporter', () => {
   it('a track shorter than 30 s counts when it is heard to the end', () => {
     const report = vi.fn();
     const r = new PlayReporter(report);
-    play(r, 0, 5.5, 5.6); // last timeupdate a little before the end
-    r.update(5.6, 5.6); // the player adds the end on `ended`
-    expect(report).toHaveBeenCalledWith(6); // 5.6 s rounded up; the API rounds durations too
+    play(r, 0, 5.5, 5.6);
+    r.update(5.6, 5.6);
+    expect(report).toHaveBeenCalledWith(6);
   });
 
   it('reset starts a new count (repeat one, replay)', () => {

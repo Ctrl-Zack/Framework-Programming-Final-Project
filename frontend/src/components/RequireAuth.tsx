@@ -3,7 +3,6 @@ import { Navigate, useLocation } from 'react-router';
 import type { Role } from '@/api/types';
 import { useAuthStore } from '@/stores/auth';
 
-/** Sends anonymous visitors to /login?next=<this page>. */
 export function RequireAuth({ children }: { children: ReactNode }) {
   const status = useAuthStore((s) => s.status);
   const location = useLocation();
@@ -14,7 +13,6 @@ export function RequireAuth({ children }: { children: ReactNode }) {
   return children;
 }
 
-/** Like RequireAuth, and the user must have one of `roles`; others see a "not allowed" message. */
 export function RequireRole({ roles, children }: { roles: Role[]; children: ReactNode }) {
   const user = useAuthStore((s) => s.user);
   return (

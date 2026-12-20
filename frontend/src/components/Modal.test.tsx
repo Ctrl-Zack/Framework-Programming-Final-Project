@@ -6,7 +6,6 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { Modal } from './Modal';
 import { MoreMenu } from './MoreMenu';
 
-/** A "…" menu whose item opens a dialog, as on a track row (Add to mixtape…). */
 function MenuWithDialog() {
   const [open, setOpen] = useState(false);
   return (

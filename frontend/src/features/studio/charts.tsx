@@ -11,7 +11,6 @@ import {
 import { formatCount } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
-/** "2026-12-17" -> "17 Dec" for axis ticks. */
 const shortDay = (day: string) =>
   new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', {
     day: 'numeric',
@@ -19,10 +18,6 @@ const shortDay = (day: string) =>
     timeZone: 'UTC',
   });
 
-/**
- * A chart in a card, with its numbers as a table under "Show data": the chart is for the eye
- * (hidden from screen readers), the table for screen readers and anyone who wants exact values.
- */
 function ChartCard({
   title,
   rows,
@@ -31,7 +26,6 @@ function ChartCard({
 }: {
   title: string;
   rows: [string, number][];
-  /** The chart's height. */
   className: string;
   children: ReactNode;
 }) {
@@ -67,10 +61,6 @@ function ChartCard({
   );
 }
 
-/**
- * A value per day as a filled line, in the primary colour (`--chart-1`). Recharts draws it in on
- * load and on a new range (its default "auto" animation, off with reduced motion).
- */
 export function DayLineChart({
   title,
   data,
@@ -80,14 +70,11 @@ export function DayLineChart({
   data: DayValue[];
   name: string;
 }) {
-  // SVG ids must be unique on the page and contain no punctuation from useId.
   const fill = `fill-${useId().replace(/\W/g, '')}`;
   const config = { value: { label: name, color: 'var(--chart-1)' } } satisfies ChartConfig;
   return (
     <ChartCard title={title} rows={data.map((d) => [d.date, d.value])} className="h-56">
       <ChartContainer config={config} className="aspect-auto size-full">
-        {/* No accessibility layer: the chart is hidden (the table is the accessible version), so
-            it must not take keyboard focus either. */}
         <AreaChart
           data={data}
           margin={{ top: 8, right: 8, bottom: 0, left: -16 }}
@@ -124,7 +111,6 @@ export function DayLineChart({
   );
 }
 
-/** The most played tracks as horizontal bars, longest first. */
 export function TopTracksChart({ data }: { data: TopTrack[] }) {
   const rows = data.map((t) => ({ title: t.track.title, plays: t.plays }));
   const config = { plays: { label: 'Plays', color: 'var(--chart-1)' } } satisfies ChartConfig;
@@ -139,7 +125,6 @@ export function TopTracksChart({ data }: { data: TopTrack[] }) {
         >
           <CartesianGrid horizontal={false} />
           <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} />
-          {/* interval 0: every track gets its name, none is skipped to save room. */}
           <YAxis
             type="category"
             dataKey="title"

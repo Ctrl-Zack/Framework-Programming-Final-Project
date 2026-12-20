@@ -14,13 +14,11 @@ import { cn } from '@/lib/utils';
 type Props = {
   value: ArtistRef[];
   onChange: (artists: ArtistRef[]) => void;
-  /** The album's own artist cannot be featured on it. */
   ownArtistId: string;
 };
 
-const MAX_FEATURED = 5; // UpdateTrackDto: at most 5 featured artists
+const MAX_FEATURED = 5;
 
-/** Pick featured artists by name from artist search; chosen ones show as removable chips (ADR-060). */
 export function FeaturedPicker({ value, onChange, ownArtistId }: Props) {
   const [q, setQ] = useState('');
   const term = q.trim();

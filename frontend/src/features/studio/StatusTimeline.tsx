@@ -3,7 +3,6 @@ import { Section } from '@/components/Section';
 import { formatDateTime } from '@/lib/format';
 import { STATUS_LABEL } from '@/lib/labels';
 
-/** Every status change with who made it and why, newest first (US-07). */
 export function StatusTimeline({ entries }: { entries: StatusLogEntry[] }) {
   const newestFirst = [...entries].reverse();
   return (

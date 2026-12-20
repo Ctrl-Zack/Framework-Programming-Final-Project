@@ -18,7 +18,6 @@ export function ForgotPasswordPage() {
     <>
       <h1 className="mb-4 text-2xl font-bold tracking-tight">Forgot password</h1>
       {forgot.isSuccess ? (
-        // The API answers 202 whether or not the account exists, so the message cannot say which.
         <p role="status">
           If an account exists for that email, we sent a link to reset the password. It is valid for
           1 hour.

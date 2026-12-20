@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router';
 import { Toaster } from '@/components/ui/sonner';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
@@ -11,51 +11,37 @@ import { useCollectionPanel, useDockedNowPlaying } from '@/lib/useMediaQuery';
 import { useUiStore } from '@/stores/ui';
 import { TopBar } from './TopBar';
 
-/** One flat panel of the frame: the card colour on the darker frame. */
-const PANEL = 'min-h-0 rounded-lg bg-card';
+const PANEL = 'relative min-h-0 rounded-lg bg-card';
 
-/**
- * The frame (SHADCN_PLAN S1): the top bar; Your library, the page and Now playing as three
- * panels; the player bar along the bottom. The grid areas are in index.css (.app-frame).
- */
 export function AppLayout() {
   const docked = useDockedNowPlaying();
   const dockedOpen = useUiStore((s) => s.nowPlayingDocked);
   const { pathname } = useLocation();
-  // The third column stays until the panel's slide-out ends, so it does not jump while leaving.
-  const [column, setColumn] = useState(dockedOpen);
-  if (dockedOpen && !column) setColumn(true);
 
-  // Following a link closes the Now playing panel over the page, to show the new page.
   useEffect(() => {
     useUiStore.getState().setNowPlaying({ overlay: false });
   }, [pathname]);
 
   return (
     <>
-      <div data-now-playing={docked && column ? 'docked' : undefined} className="app-frame">
+      <div data-now-playing={docked && dockedOpen ? 'docked' : undefined} className="app-frame">
         <SkipLink />
         <TopBar />
         <LibraryPanel />
         <main
           id="main"
-          // Focusable by script only, for the skip link; it is not a control, so no outline.
-          // @container/main: pages lay out by this panel's width (`@3xl/main:`), not the
-          // window's, because Your library and Now playing take room beside it.
           tabIndex={-1}
           className={`${PANEL} @container/main overflow-y-auto p-4 outline-none [grid-area:main] md:p-6`}
         >
-          {/* Each page fades and rises in when the path changes (SHADCN_PLAN 5). */}
           <motion.div key={pathname} initial={fadeRise.initial} animate={fadeRise.animate}>
             <Outlet />
           </motion.div>
         </main>
-        <NowPlaying docked={docked} onExitComplete={() => setColumn(false)} />
+        <NowPlaying docked={docked} />
         <footer aria-label="Player" className="relative [grid-area:bar]">
           <PlayerBar />
         </footer>
       </div>
-      {/* Outside the grid (its <section> would take a grid row); bottom right, above the player bar. */}
       <Toaster
         position="bottom-right"
         offset={{ bottom: 96, right: 16 }}
@@ -65,10 +51,6 @@ export function AppLayout() {
   );
 }
 
-/**
- * The first Tab stop: jumps past the navigation to the page content. It waits above the top of
- * the window and slides in when focused. Focus moves by script, so the URL keeps no #main.
- */
 function SkipLink() {
   return (
     <a
@@ -84,7 +66,6 @@ function SkipLink() {
   );
 }
 
-/** 64rem and up: Your library beside the page. Narrower, it is in the Menu sheet (TopBar). */
 function LibraryPanel() {
   const shown = useCollectionPanel();
   if (!shown) return null;
@@ -95,12 +76,7 @@ function LibraryPanel() {
   );
 }
 
-/**
- * Now playing: a third panel on wide screens (open until closed), a sheet over the page on
- * narrower ones (closed until opened; Esc closes it). Closing gives focus back to the player
- * bar's toggle.
- */
-function NowPlaying({ docked, onExitComplete }: { docked: boolean; onExitComplete: () => void }) {
+function NowPlaying({ docked }: { docked: boolean }) {
   const open = useUiStore((s) => (docked ? s.nowPlayingDocked : s.nowPlayingOverlay));
   const toggle = () => document.getElementById('now-playing-toggle');
 
@@ -133,16 +109,15 @@ function NowPlaying({ docked, onExitComplete }: { docked: boolean; onExitComplet
     toggle()?.focus();
   };
   return (
-    // Slides in from the right edge and out again (SHADCN_PLAN 5).
-    <AnimatePresence initial={false} onExitComplete={onExitComplete}>
+    <AnimatePresence initial={false}>
       {open && (
         <motion.aside
           key="now-playing"
           aria-label="Now playing"
-          initial={{ opacity: 0, x: 24 }}
-          animate={{ opacity: 1, x: 0, transition: { duration: duration.slow, ease: ease.out } }}
-          exit={{ opacity: 0, x: 24, transition: { duration: duration.quick, ease: ease.in } }}
-          className={`${PANEL} overflow-y-auto p-4 [grid-area:np]`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: { duration: duration.slow, ease: ease.out } }}
+          exit={{ opacity: 0, transition: { duration: duration.base, ease: ease.in } }}
+          className={`${PANEL} w-[21rem] justify-self-start overflow-y-auto p-4 [grid-area:np]`}
         >
           <NowPlayingPanel overlay={false} onClose={close} />
         </motion.aside>
