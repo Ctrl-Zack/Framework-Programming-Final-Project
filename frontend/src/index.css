@@ -10,47 +10,49 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens (SHADCN_PLAN 3): shadcn's names, Ritmo's dark and slightly cold palette
- * (ADR-073). Ritmo is dark only, so there is one set and no light theme.
+ * Design tokens (SHADCN_PLAN 3): shadcn's names with a dark neutral palette (ADR-091): pure greys,
+ * no blue or warm tint, and off-white as the main action colour. Ritmo is dark only, so there is
+ * one set and no light theme. Colour comes from the statuses (success, warning, destructive) and
+ * from each release's own colour in its artwork and page header.
  */
 :root {
   --radius: 0.625rem;
 
-  --background: #0b0d10; /* the frame behind the panels */
-  --foreground: #e8ecf3;
-  --card: #15181e; /* the panels: library, page, Now playing */
-  --card-foreground: #e8ecf3;
-  --popover: #1d212a; /* menus, dialogs, toasts: one step above the panels */
-  --popover-foreground: #e8ecf3;
-  --primary: #6cb4ee; /* Signal: the main action, progress, links */
-  --primary-foreground: #0b0d10;
-  --secondary: #232833;
-  --secondary-foreground: #e8ecf3;
-  --muted: #232833;
-  --muted-foreground: #9aa3b2; /* secondary text, at least 5:1 on the panels */
-  --accent: #2a2f3a; /* hover and highlighted rows in menus and lists */
-  --accent-foreground: #e8ecf3;
+  --background: #0a0a0a; /* the frame behind the panels */
+  --foreground: #ededed;
+  --card: #161616; /* the panels: library, page, Now playing */
+  --card-foreground: #ededed;
+  --popover: #1f1f1f; /* menus, dialogs, toasts: one step above the panels */
+  --popover-foreground: #ededed;
+  --primary: #fafafa; /* the main action, progress, the playing track: brighter than the text */
+  --primary-foreground: #0a0a0a;
+  --secondary: #262626;
+  --secondary-foreground: #ededed;
+  --muted: #262626;
+  --muted-foreground: #a3a3a3; /* secondary text, about 7:1 on the panels */
+  --accent: #2e2e2e; /* hover and highlighted rows in menus and lists */
+  --accent-foreground: #ededed;
   --destructive: #ef6b6b;
   --success: #6fc28a;
   --warning: #e9b949;
-  --border: rgb(232 236 243 / 0.1);
-  --input: rgb(232 236 243 / 0.15);
-  --ring: #6cb4ee;
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.15);
+  --ring: #a3a3a3; /* lighter than shadcn's neutral ring, so keyboard focus stays easy to see */
 
-  --chart-1: #6cb4ee;
+  --chart-1: #fafafa;
   --chart-2: #6fc28a;
   --chart-3: #e9b949;
   --chart-4: #ef6b6b;
-  --chart-5: #9aa3b2;
+  --chart-5: #a3a3a3;
 
-  --sidebar: #15181e;
-  --sidebar-foreground: #e8ecf3;
-  --sidebar-primary: #6cb4ee;
-  --sidebar-primary-foreground: #0b0d10;
-  --sidebar-accent: #2a2f3a;
-  --sidebar-accent-foreground: #e8ecf3;
-  --sidebar-border: rgb(232 236 243 / 0.1);
-  --sidebar-ring: #6cb4ee;
+  --sidebar: #161616;
+  --sidebar-foreground: #ededed;
+  --sidebar-primary: #fafafa;
+  --sidebar-primary-foreground: #0a0a0a;
+  --sidebar-accent: #2e2e2e;
+  --sidebar-accent-foreground: #ededed;
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: #a3a3a3;
 }
 
 /* Tailwind utilities from the tokens above (bg-card, text-muted-foreground, ring-ring, ...). */
@@ -138,14 +140,14 @@
   }
   ::-webkit-scrollbar-track {
     border-radius: 9999px;
-    background: rgb(232 236 243 / 0.04);
+    background: rgb(255 255 255 / 0.04);
   }
   ::-webkit-scrollbar-thumb {
     border-radius: 9999px;
-    background: rgb(232 236 243 / 0.2);
+    background: rgb(255 255 255 / 0.2);
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: rgb(232 236 243 / 0.32);
+    background: rgb(255 255 255 / 0.32);
   }
   ::-webkit-scrollbar-corner {
     background: transparent;
@@ -200,6 +202,6 @@
 @supports (-moz-appearance: none) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(232 236 243 / 0.2) transparent;
+    scrollbar-color: rgb(255 255 255 / 0.2) transparent;
   }
 }

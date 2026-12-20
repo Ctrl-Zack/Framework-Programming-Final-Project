@@ -61,7 +61,7 @@ export function PlayerBar() {
   );
 }
 
-/** The bar's small round icon buttons; `on` marks a toggle that is active (Signal). */
+/** The bar's small round icon buttons; `on` marks a toggle that is active (primary colour). */
 function BarButton({ on, className, ...rest }: ComponentProps<typeof Button> & { on?: boolean }) {
   return (
     <Button

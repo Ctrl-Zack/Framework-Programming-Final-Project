@@ -12,7 +12,7 @@ type Props = Omit<ComponentProps<typeof Button>, 'children' | 'size' | 'variant'
 };
 
 /**
- * The round Signal play / pause button (SHADCN_PLAN 5). The icons cross-fade with a small scale
+ * The round play / pause button in the primary colour (SHADCN_PLAN 5). The icons cross-fade with a small scale
  * when the state changes, and the button sinks a little while pressed. The caller sets the
  * aria-label ("Play", "Pause", "Play Side A Stories").
  */

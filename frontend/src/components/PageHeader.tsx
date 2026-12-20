@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type Props = {
-  /** The page colour (ADR-090): tints the header from the top. Default: Signal. */
+  /** The page colour (ADR-090): tints the header from the top. Default: a plain grey band. */
   color?: string | null;
   /** The artwork on the left: a cover, or an artist's round picture. */
   art?: ReactNode;
@@ -50,7 +50,7 @@ export function PageHeader({
         aria-hidden="true"
         className={cn('absolute inset-0 -z-1 rounded-t-lg', inset && 'rounded-lg')}
         style={{
-          background: `linear-gradient(to bottom, color-mix(in oklab, ${color ?? 'var(--primary)'} 55%, var(--card)), var(--card))`,
+          background: `linear-gradient(to bottom, ${bandTop(color)}, var(--card))`,
         }}
       />
       {art && (
@@ -78,4 +78,12 @@ export function PageHeader({
       )}
     </header>
   );
+}
+
+/**
+ * The colour at the top of the band. A quarter of the page colour mixed into the panel, so the
+ * page keeps its own hue but the app still reads as neutral grey (ADR-091).
+ */
+function bandTop(color?: string | null) {
+  return color ? `color-mix(in oklab, ${color} 25%, var(--card))` : 'var(--accent)';
 }

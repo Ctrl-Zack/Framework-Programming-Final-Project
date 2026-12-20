@@ -16,7 +16,7 @@ type Props = {
 
 /**
  * The heart toggle for a track (SHADCN_PLAN 5): liking pops the heart with a spring and fills it
- * with Signal; unliking shrinks it a little. The caller owns the data (useLikedIds, useToggleLike).
+ * with the primary colour; unliking shrinks it a little. The caller owns the data (useLikedIds, useToggleLike).
  */
 export function LikeButton({ title, liked, onToggle, size = 'default', className }: Props) {
   return (

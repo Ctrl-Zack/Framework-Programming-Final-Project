@@ -170,7 +170,8 @@ function TargetLink({ report }: { report: Report }) {
     enabled: isTrack,
     retry: false,
   });
-  const link = 'font-medium text-primary hover:underline';
+  // Underlined: with the neutral palette a link is not told apart by its colour (ADR-091).
+  const link = 'font-medium underline underline-offset-4 hover:text-primary';
   if (report.targetType === 'ALBUM')
     return (
       <Link to={`/album/${report.targetId}`} className={link}>
