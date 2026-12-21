@@ -106,3 +106,20 @@ export class TrendingQueryDto {
   @Max(50)
   limit: number = 20;
 }
+
+export class SuggestQueryDto {
+  /** What the user has typed so far; suggestions start at 2 characters. */
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
+  @IsString()
+  @Length(2, 100)
+  q!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  limit: number = 8;
+}

@@ -5,6 +5,7 @@ import type {
   Paginated,
   PlaylistSummary,
   SearchAll,
+  SearchSuggestion,
   TrackSummary,
 } from '../types';
 
@@ -47,6 +48,8 @@ export function toQuery(params: Record<string, unknown>): string {
 export const browseApi = {
   search: <T extends SearchType>(type: T, params: SearchParams) =>
     request<SearchResult[T]>('GET', `/search${toQuery({ type, ...params })}`),
+  suggest: (q: string, limit = 8) =>
+    request<SearchSuggestion[]>('GET', `/search/suggest${toQuery({ q, limit })}`),
   newReleases: (page: number, limit = 12) =>
     request<Paginated<AlbumSummary>>('GET', `/browse/new-releases${toQuery({ page, limit })}`),
   trending: (limit = 20) => request<TrackSummary[]>('GET', `/browse/trending${toQuery({ limit })}`),

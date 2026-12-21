@@ -152,6 +152,16 @@ export type SearchAll = {
   artists: ArtistSummary[];
   playlists: PlaylistSummary[];
 };
+export type SearchSuggestion = {
+  kind: 'track' | 'album' | 'artist' | 'playlist';
+  id: string;
+  name: string;
+  subtitle: string | null;
+  imageUrl: string | null;
+  /** Album id for tracks and albums, artist slug, or mixtape id. */
+  targetId: string;
+  score: number;
+};
 export type HistoryItem = {
   playId: string;
   playedAt: string;

@@ -12,6 +12,7 @@ export const queryKeys = {
   newReleases: ['browse', 'new-releases'] as const,
   trending: ['browse', 'trending'] as const,
   search: (type: SearchType, params: SearchParams) => ['search', type, params] as const,
+  suggest: (q: string) => ['search-suggest', q] as const,
   likedIds: ['liked-ids'] as const,
   likedIdsFor: (ids: string[]) => ['liked-ids', ids] as const,
   playlist: (id: string) => ['playlist', id] as const,

@@ -14,8 +14,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { AnimatePresence, m } from 'motion/react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router';
+import { useState, type ReactNode } from 'react';
+import { Link, NavLink } from 'react-router';
 import { blendsApi } from '@/api/endpoints/blends';
 import { playlistsApi } from '@/api/endpoints/playlists';
 import { queryKeys } from '@/api/queryKeys';
@@ -29,7 +29,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
 import {
   Sheet,
   SheetContent,
@@ -40,6 +39,7 @@ import {
 } from '@/components/ui/sheet';
 import { useLogout } from '@/features/auth/useLogout';
 import { Collection } from '@/features/collection/Collection';
+import { SearchBox } from '@/features/search/SearchBox';
 import { spring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/stores/auth';
@@ -74,7 +74,7 @@ export function TopBar() {
           <Home className="size-5" />
         </NavLink>
       </Button>
-      <SearchField />
+      <SearchBox />
       {loggedIn ? (
         <div className="flex shrink-0 items-center gap-1">
           <InvitesBell />
@@ -91,35 +91,6 @@ export function TopBar() {
         </div>
       )}
     </header>
-  );
-}
-
-function SearchField() {
-  const navigate = useNavigate();
-  const onSearch = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const q = new FormData(e.currentTarget).get('q')?.toString().trim() ?? '';
-    navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
-  };
-  return (
-    <form role="search" onSubmit={onSearch} className="flex min-w-0 flex-1 justify-center">
-      <label htmlFor="top-search" className="sr-only">
-        Search tracks, albums, artists and mixtapes
-      </label>
-      <div className="relative w-full max-w-lg">
-        <Search
-          aria-hidden
-          className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          id="top-search"
-          name="q"
-          type="search"
-          placeholder="Search tracks, albums, artists, mixtapes"
-          className="h-10 rounded-full border-transparent bg-secondary pl-10 transition-colors hover:bg-accent focus-visible:bg-accent"
-        />
-      </div>
-    </form>
   );
 }
 
