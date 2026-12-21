@@ -43,6 +43,7 @@ All documents are in `docs/`; references to them elsewhere in this file and in t
 | --- | --- |
 | `PRODUCT_SPEC.md` | What to build: roles, permissions, 12 user stories, edit rules, limits |
 | `ARCHITECTURE.md` | The contract: endpoints, status codes, response shapes, flows |
+| `DATABASE_SCHEMA.md` | The database: tables, columns, enums, relations, delete behaviour, migrations (source of truth: `schema.prisma`) |
 | `BACKEND_PLAN.md` | Backend steps B0-B12, verbatim schema and code, gates, pitfalls |
 | `FRONTEND_PLAN.md` | Frontend iterations F0-F8, 3D asset contract, player engine |
 | `IMPLEMENTATION_PLAN.md` | Phase overview and timeline |
